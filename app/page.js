@@ -10,10 +10,10 @@ import Icone from '@/components/Icones';
 import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/lib/bible';
 
 const TUILES = [
-  { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#1FA463' },
-  { href: '/evenements', texte: 'Événements', icone: 'calendrier', fond: '#D6336C' },
-  { href: '/bible', texte: 'Bible', icone: 'livre', fond: '#2F7BF5' },
-  { href: '/favoris', texte: 'Favoris', icone: 'coeur', fond: '#E8892B' },
+  { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#16348C' },
+  { href: '/evenements', texte: 'Événements', icone: 'calendrier', fond: '#2F5BD6' },
+  { href: '/bible', texte: 'Bible', icone: 'livre', fond: '#F2A93B' },
+  { href: '/favoris', texte: 'Favoris', icone: 'coeur', fond: '#16348C' },
 ];
 
 export default function Accueil() {

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUtilisateur } from '@/lib/auth';
 import Icone from '@/components/Icones';
+import Logo from '@/components/Logo';
 
 const LIENS = [
   { href: '/', texte: 'Accueil', exact: true },
@@ -24,7 +25,7 @@ export default function EnTete() {
     <header className="entete">
       <div className="conteneur entete-ligne">
         <Link href="/" className="logo">
-          <span className="logo-marque" aria-hidden="true"><Icone nom="pin" taille={20} /></span>
+          <span className="logo-marque" aria-hidden="true"><Logo taille={38} /></span>
           MYCHURCH
         </Link>
         <nav className="menu" aria-label="Navigation principale">

@@ -39,11 +39,11 @@ export default function Compte() {
       </div>
 
       <div className="menu-liste">
-        <Ligne href="/favoris" icone="coeur" texte="Mes favoris" couleur="#D63A5B" />
-        <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte="Mes événements" couleur="#1A7A47" />
-        <Ligne href="/mes-avis" icone="etoile" texte="Mes avis" couleur="#E0A410" />
-        <Ligne href="/notifications" icone="cloche" texte="Notifications" couleur="#2F7BF5" />
-        <Ligne href="/langue" icone="globe" texte="Langue" couleur="#6B7488" />
+        <Ligne href="/favoris" icone="coeur" texte="Mes favoris" couleur="#16348C" />
+        <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte="Mes événements" couleur="#2F5BD6" />
+        <Ligne href="/mes-avis" icone="etoile" texte="Mes avis" couleur="#F2A93B" />
+        <Ligne href="/notifications" icone="cloche" texte="Notifications" couleur="#2F5BD6" />
+        <Ligne href="/langue" icone="globe" texte="Langue" couleur="#16348C" />
       </div>
 
       {estResponsable ? (

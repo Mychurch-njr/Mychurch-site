@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import Icone from '@/components/Icones';
+import Logo from '@/components/Logo';
 
 export default function Bienvenue() {
   const router = useRouter();
@@ -14,7 +14,7 @@ export default function Bienvenue() {
     <div className="accueil-plein">
       <div />
       <div>
-        <div className="logo-marque" style={{ width: 76, height: 76, borderRadius: 24, margin: '0 auto 18px', background: 'rgba(255,255,255,.18)' }}><Icone nom="pin" taille={42} /></div>
+        <div style={{ margin: '0 auto 18px', width: 110 }}><Logo taille={110} /></div>
         <h1>MYCHURCH</h1>
         <p>Votre église, où que vous soyez.</p>
       </div>
