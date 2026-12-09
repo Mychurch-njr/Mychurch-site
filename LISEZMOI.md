@@ -12,11 +12,18 @@ proposition de nouveaux lieux. Construit avec Next.js 14 et relié à la base Su
 | `/lieu/[id]` | Fiche : statut de vérification, adresse, horaires, itinéraire, branches, événements, avis |
 | `/proposer` | Formulaire « Proposer un lieu » (enregistré dans la table `propositions`) |
 | `/a-propos` | Neutralité, données personnelles, publicité |
+| `/connexion` | Connexion, inscription, lien par e-mail (Supabase Auth) |
+| `/compte` | Mon compte : lieux suivis, accès à l'espace responsable |
+| `/espace-responsable` | Le responsable modifie son lieu et gère ses événements |
+| `/contact`, `/confidentialite`, `/conditions` | Contact et pages légales (versions provisoires) |
+
+Sur la fiche d'un lieu : bouton « Suivre », « Partager » et formulaire d'avis (publié après modération).
 
 ## 1. Préparer la base Supabase
 
 1. Si ce n'est pas déjà fait, exécutez `sql/001-base-de-donnees.sql` dans **SQL Editor**.
 2. Exécutez ensuite `sql/002-fonctions-site.sql` (vue `lieux_publics`, fonction `rechercher_lieux`, sécurité).
+   Puis `sql/003-comptes-et-espace-responsable.sql` (comptes, avis, espace responsable, contact).
 3. Ajoutez quelques lieux avec leur position (`st_makepoint(longitude, latitude)::geography`) et le statut
    `verifie` ou `en_attente` : seuls ces deux statuts apparaissent sur le site.
 
@@ -48,8 +55,7 @@ npm run dev                  # http://localhost:3000
 
 ## À venir
 
-- Comptes utilisateurs (code SMS, Google, Apple), favoris et abonnements
-- Publication d'avis avec modération
-- Espace responsables et tableaux de bord d'administration (4 niveaux)
+- Connexion par SMS, Google et Apple
+- Tableaux de bord d'administration (4 niveaux) et modération des avis
 - Traductions anglais, lingala, arabe
 - Fournisseur de tuiles de carte dédié quand le trafic augmentera

@@ -76,6 +76,17 @@ export default function Accueil() {
 
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="conteneur">
+          <h2>Comment ça marche</h2>
+          <div className="etapes">
+            <div className="etape"><span className="etape-num">1</span><strong>Cherchez</strong><span className="discret">Par nom, quartier, religion ou autour de vous, sur la carte.</span></div>
+            <div className="etape"><span className="etape-num">2</span><strong>Vérifiez</strong><span className="discret">Le badge « Vérifié » confirme que les informations ont été contrôlées.</span></div>
+            <div className="etape"><span className="etape-num">3</span><strong>Rejoignez</strong><span className="discret">Horaires, itinéraire, événements : retrouvez votre communauté.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="conteneur">
           <div className="encadre" style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
             <span><strong>Un lieu manque ?</strong> Proposez-le : il sera vérifié par téléphone, documents puis visite avant publication.</span>
             <Link className="bouton petit" href="/proposer">Proposer un lieu</Link>

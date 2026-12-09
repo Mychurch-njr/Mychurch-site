@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { KINSHASA, RELIGIONS, adresse, distanceKm, formatKm, initiales } from '@/lib/outils';
 import { NonConfigure, PointReligion, Statut } from '@/components/Elements';
+import { useUtilisateur } from '@/lib/auth';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
   ssr: false,
@@ -20,6 +21,12 @@ export default function FicheLieu() {
   const [evenements, setEvenements] = useState([]);
   const [avis, setAvis] = useState([]);
   const [erreur, setErreur] = useState('');
+  const { utilisateur } = useUtilisateur();
+  const [suivi, setSuivi] = useState(false);
+  const [note, setNote] = useState(0);
+  const [texteAvis, setTexteAvis] = useState('');
+  const [etatAvis, setEtatAvis] = useState('');
+  const [copie, setCopie] = useState(false);
 
   useEffect(() => {
     if (!supabase || !id) return;
@@ -41,6 +48,34 @@ export default function FicheLieu() {
       setAvis(a.data || []);
     })();
   }, [id]);
+
+  useEffect(() => {
+    if (!supabase || !utilisateur || !id) { setSuivi(false); return; }
+    supabase.from('abonnements').select('lieu_id').eq('utilisateur', utilisateur.id).eq('lieu_id', id).maybeSingle()
+      .then(({ data }) => setSuivi(!!data));
+  }, [utilisateur, id]);
+
+  async function basculerSuivi() {
+    if (!utilisateur) { window.location.href = `/connexion?retour=/lieu/${id}`; return; }
+    if (suivi) await supabase.from('abonnements').delete().eq('utilisateur', utilisateur.id).eq('lieu_id', id);
+    else await supabase.from('abonnements').insert({ utilisateur: utilisateur.id, lieu_id: id });
+    setSuivi(!suivi);
+  }
+
+  async function partager() {
+    const adresseFiche = window.location.href;
+    if (navigator.share) { try { await navigator.share({ title: lieu.nom, url: adresseFiche }); } catch {} return; }
+    try { await navigator.clipboard.writeText(adresseFiche); setCopie(true); setTimeout(() => setCopie(false), 2000); } catch {}
+  }
+
+  async function envoyerAvis(e) {
+    e.preventDefault();
+    if (!note) { setEtatAvis('Choisissez une note de 1 à 5.'); return; }
+    setEtatAvis('envoi');
+    const { error } = await supabase.from('avis').insert({ lieu_id: id, auteur: utilisateur.id, note, texte: texteAvis.trim() || null });
+    if (error) { setEtatAvis(error.code === '23505' ? 'Vous avez déjà donné votre avis sur ce lieu.' : `Échec : ${error.message}`); return; }
+    setEtatAvis('ok');
+  }
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
   if (lieu === undefined) return <div className="conteneur section discret">Chargement…</div>;
@@ -80,6 +115,10 @@ export default function FicheLieu() {
               <a className="bouton secondaire" href={`https://maps.apple.com/?daddr=${coords}`} target="_blank" rel="noopener noreferrer">Apple Plans</a>
             </div>
           ) : null}
+          <div className="ligne">
+            <button type="button" className="bouton jaune" aria-pressed={suivi} onClick={basculerSuivi}>{suivi ? '✓ Lieu suivi' : '+ Suivre ce lieu'}</button>
+            <button type="button" className="bouton secondaire" onClick={partager}>{copie ? 'Lien copié' : 'Partager'}</button>
+          </div>
 
           {lieu.statut === 'verifie' ? (
             <div className="verif ok"><strong>Profil vérifié par MYCHURCH.</strong> Le badge confirme l’exactitude des informations ; il ne constitue pas une reconnaissance religieuse.</div>
@@ -128,6 +167,27 @@ export default function FicheLieu() {
                 ))}
               </div>
             ) : <p className="discret">Pas encore d’avis.</p>}
+            {!utilisateur ? (
+              <p className="discret"><Link href={`/connexion?retour=/lieu/${id}`}>Connectez-vous</Link> pour donner votre avis.</p>
+            ) : etatAvis === 'ok' ? (
+              <p className="encadre" role="status">Merci ! Votre avis sera publié après modération.</p>
+            ) : (
+              <form className="panneau" onSubmit={envoyerAvis} style={{ marginTop: 12 }}>
+                <strong>Donner votre avis</strong>
+                <div className="puces" role="group" aria-label="Note">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button key={n} type="button" className="puce" aria-pressed={note === n} aria-label={`${n} sur 5`} onClick={() => setNote(n)}>{'★'.repeat(n)}</button>
+                  ))}
+                </div>
+                <div className="champ"><label htmlFor="avis-texte">Commentaire (facultatif, respectueux)</label>
+                  <textarea id="avis-texte" value={texteAvis} onChange={(e) => setTexteAvis(e.target.value)} maxLength={600} />
+                </div>
+                <div className="ligne">
+                  <button className="bouton petit" type="submit" disabled={etatAvis === 'envoi'}>Publier mon avis</button>
+                  {etatAvis && etatAvis !== 'envoi' ? <span className="erreur">{etatAvis}</span> : null}
+                </div>
+              </form>
+            )}
           </section>
         </div>
 

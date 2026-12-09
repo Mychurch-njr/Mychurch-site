@@ -25,7 +25,8 @@ export default function Proposer() {
     setErreur('');
     setEtat('envoi');
     const propre = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() || null]));
-    const { error } = await supabase.from('propositions').insert({ ...propre, propose_par_responsable: responsable });
+    const { data: sess } = await supabase.auth.getSession();
+    const { error } = await supabase.from('propositions').insert({ ...propre, propose_par_responsable: responsable, auteur: sess.session?.user?.id ?? null });
     if (error) { setErreur(`L’envoi a échoué : ${error.message}`); setEtat('saisie'); return; }
     setEtat('envoye');
   }
