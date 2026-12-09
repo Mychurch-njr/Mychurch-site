@@ -5,28 +5,34 @@ import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { KINSHASA, RELIGIONS, adresse, distanceKm, formatKm, initiales } from '@/lib/outils';
-import { NonConfigure, PointReligion, Statut } from '@/components/Elements';
 import { useUtilisateur } from '@/lib/auth';
+import { KINSHASA, RELIGIONS, adresse, distanceKm, formatKm, initiales, note1 } from '@/lib/outils';
+import { LigneEvenement, NonConfigure, PointReligion, Statut } from '@/components/Elements';
+import FeuilleItineraire from '@/components/FeuilleItineraire';
+import Icone from '@/components/Icones';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
   ssr: false,
-  loading: () => <div className="carte" style={{ height: 300 }} />,
+  loading: () => <div className="carte" style={{ height: 260 }} />,
 });
+
+const ONGLETS = [['infos', 'Infos'], ['avis', 'Avis'], ['evenements', 'Événements'], ['medias', 'Médias']];
 
 export default function FicheLieu() {
   const { id } = useParams();
+  const { utilisateur } = useUtilisateur();
   const [lieu, setLieu] = useState(undefined);
   const [branches, setBranches] = useState([]);
   const [evenements, setEvenements] = useState([]);
   const [avis, setAvis] = useState([]);
   const [erreur, setErreur] = useState('');
-  const { utilisateur } = useUtilisateur();
+  const [onglet, setOnglet] = useState('infos');
   const [suivi, setSuivi] = useState(false);
   const [note, setNote] = useState(0);
   const [texteAvis, setTexteAvis] = useState('');
   const [etatAvis, setEtatAvis] = useState('');
   const [copie, setCopie] = useState(false);
+  const [feuille, setFeuille] = useState(false);
 
   useEffect(() => {
     if (!supabase || !id) return;
@@ -35,13 +41,13 @@ export default function FicheLieu() {
       if (error) { setErreur(error.message); setLieu(null); return; }
       setLieu(data);
       if (!data) return;
-
+      supabase.rpc('compter_vue', { p_lieu: id }).then(() => {}, () => {});
       const [b, e, a] = await Promise.all([
         data.organisation_id
           ? supabase.from('lieux_publics').select('id, nom, commune, religion_id, statut, lat, lng').eq('organisation_id', data.organisation_id)
           : Promise.resolve({ data: [] }),
-        supabase.from('evenements').select('id, titre, type, debut').eq('lieu_id', id).gte('debut', new Date().toISOString()).order('debut').limit(10),
-        supabase.from('avis').select('id, note, texte, cree_le').eq('lieu_id', id).order('cree_le', { ascending: false }).limit(20),
+        supabase.from('evenements').select('id, titre, type, debut, lieu_id').eq('lieu_id', id).gte('debut', new Date().toISOString()).order('debut').limit(20),
+        supabase.from('avis').select('id, note, texte, cree_le').eq('lieu_id', id).eq('modere', true).order('cree_le', { ascending: false }).limit(100),
       ]);
       setBranches(b.data || []);
       setEvenements(e.data || []);
@@ -94,121 +100,143 @@ export default function FicheLieu() {
     .map((x) => ({ ...x, distance_km: x.lat != null ? distanceKm(KINSHASA, x) : null }))
     .sort((x, y) => (x.distance_km ?? 1e9) - (y.distance_km ?? 1e9));
   const moyenne = avis.length ? avis.reduce((s, x) => s + x.note, 0) / avis.length : null;
-  const coords = lieu.lat != null ? `${lieu.lat},${lieu.lng}` : null;
+  const repartition = [5, 4, 3, 2, 1].map((n) => ({ n, nb: avis.filter((x) => x.note === n).length }));
 
   return (
     <>
-      <div className="fiche-bandeau" style={{ background: r.couleur }}>{initiales(lieu.nom)}</div>
-      <div className="conteneur fiche">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
-          <Link href="/recherche" className="discret">← Retour à la recherche</Link>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="ligne"><Statut statut={lieu.statut} /><span className="tag"><PointReligion religion={lieu.religion_id} />&nbsp;{r.nom}</span></div>
-            <h1>{lieu.nom}</h1>
-            <span className="discret">{[lieu.confession, lieu.denomination, lieu.organisation].filter(Boolean).join(' · ')}</span>
-            {moyenne != null ? <span><strong>★ {moyenne.toFixed(1).replace('.', ',')}</strong> <span className="discret">({avis.length} avis)</span></span> : null}
-          </div>
+      <div className="fiche-bandeau" style={{ background: `linear-gradient(135deg, ${r.couleur}, ${r.couleur}99)` }}>
+        {initiales(lieu.nom)}
+        <div className="fiche-actions-haut">
+          <Link href="/recherche" className="rond" aria-label="Retour"><Icone nom="retour" /></Link>
+          <span className="ligne" style={{ flexWrap: 'nowrap' }}>
+            <button type="button" className="rond" aria-pressed={suivi} aria-label={suivi ? 'Ne plus suivre' : 'Suivre ce lieu'} onClick={basculerSuivi}><Icone nom="coeur" rempli={suivi} /></button>
+            <button type="button" className="rond" aria-label="Partager" onClick={partager}><Icone nom="partage" /></button>
+          </span>
+        </div>
+      </div>
 
-          {coords ? (
-            <div className="ligne">
-              <a className="bouton" href={`https://www.google.com/maps/dir/?api=1&destination=${coords}`} target="_blank" rel="noopener noreferrer">Itinéraire Google Maps</a>
-              <a className="bouton secondaire" href={`https://maps.apple.com/?daddr=${coords}`} target="_blank" rel="noopener noreferrer">Apple Plans</a>
-            </div>
-          ) : null}
-          <div className="ligne">
-            <button type="button" className="bouton jaune" aria-pressed={suivi} onClick={basculerSuivi}>{suivi ? '✓ Lieu suivi' : '+ Suivre ce lieu'}</button>
-            <button type="button" className="bouton secondaire" onClick={partager}>{copie ? 'Lien copié' : 'Partager'}</button>
-          </div>
-
-          {lieu.statut === 'verifie' ? (
-            <div className="verif ok"><strong>Profil vérifié par MYCHURCH.</strong> Le badge confirme l’exactitude des informations ; il ne constitue pas une reconnaissance religieuse.</div>
-          ) : (
-            <div className="verif attente"><strong>Vérification en cours.</strong> Ces informations n’ont pas encore été confirmées par un modérateur.</div>
-          )}
-
-          <dl className="faits">
-            <dt>Adresse</dt><dd>{adresse(lieu) || '—'}</dd>
-            {lieu.horaires ? (<><dt>Horaires</dt><dd>{lieu.horaires}</dd></>) : null}
-            {lieu.langues ? (<><dt>Langues</dt><dd>{lieu.langues}</dd></>) : null}
-            {lieu.telephone ? (<><dt>Téléphone</dt><dd><a href={`tel:${lieu.telephone.replace(/\s/g, '')}`}>{lieu.telephone}</a></dd></>) : null}
-            {lieu.email ? (<><dt>E-mail</dt><dd>{lieu.email}</dd></>) : null}
-          </dl>
-          {lieu.presentation ? <p style={{ margin: 0 }}>{lieu.presentation}</p> : null}
-
-          <section>
-            <h2 style={{ fontSize: 20, marginBottom: 10 }}>Événements à venir</h2>
-            {evenements.length ? (
-              <div className="liste">
-                {evenements.map((ev) => (
-                  <div key={ev.id} className="element">
-                    <span className="element-info">
-                      <strong>{ev.titre}</strong>
-                      <span className="discret">
-                        {new Date(ev.debut).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
-                        {ev.type ? ` · ${ev.type}` : ''}
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : <p className="discret">Aucun événement publié.</p>}
-          </section>
-
-          <section>
-            <h2 style={{ fontSize: 20, marginBottom: 10 }}>Avis</h2>
-            {avis.length ? (
-              <div className="liste">
-                {avis.map((x) => (
-                  <div key={x.id} style={{ borderTop: '1px solid var(--trait)', paddingTop: 10 }}>
-                    <strong style={{ color: '#C99A1E' }}>{'★'.repeat(x.note)}</strong>{' '}
-                    <span className="discret">{new Date(x.cree_le).toLocaleDateString('fr-FR')}</span>
-                    {x.texte ? <p style={{ margin: '4px 0 0' }}>{x.texte}</p> : null}
-                  </div>
-                ))}
-              </div>
-            ) : <p className="discret">Pas encore d’avis.</p>}
-            {!utilisateur ? (
-              <p className="discret"><Link href={`/connexion?retour=/lieu/${id}`}>Connectez-vous</Link> pour donner votre avis.</p>
-            ) : etatAvis === 'ok' ? (
-              <p className="encadre" role="status">Merci ! Votre avis sera publié après modération.</p>
-            ) : (
-              <form className="panneau" onSubmit={envoyerAvis} style={{ marginTop: 12 }}>
-                <strong>Donner votre avis</strong>
-                <div className="puces" role="group" aria-label="Note">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" className="puce" aria-pressed={note === n} aria-label={`${n} sur 5`} onClick={() => setNote(n)}>{'★'.repeat(n)}</button>
-                  ))}
-                </div>
-                <div className="champ"><label htmlFor="avis-texte">Commentaire (facultatif, respectueux)</label>
-                  <textarea id="avis-texte" value={texteAvis} onChange={(e) => setTexteAvis(e.target.value)} maxLength={600} />
-                </div>
-                <div className="ligne">
-                  <button className="bouton petit" type="submit" disabled={etatAvis === 'envoi'}>Publier mon avis</button>
-                  {etatAvis && etatAvis !== 'envoi' ? <span className="erreur">{etatAvis}</span> : null}
-                </div>
-              </form>
-            )}
-          </section>
+      <div className="conteneur">
+        <div className="fiche-tete">
+          <h1>{lieu.nom}{lieu.statut === 'verifie' ? <span className="verifie-icone" title="Profil vérifié"><Icone nom="verifie" taille={26} /></span> : null}</h1>
+          <span className="discret"><PointReligion religion={lieu.religion_id} /> {[lieu.confession || r.nom, lieu.denomination, lieu.organisation].filter(Boolean).join(' · ')}</span>
+          <span className="ligne">
+            {moyenne != null ? <span><span className="etoile">★ {note1(moyenne)}</span> <span className="discret">({avis.length} avis)</span></span> : <span className="discret">Pas encore d’avis</span>}
+            {lieu.statut !== 'verifie' ? <Statut statut={lieu.statut} /> : null}
+            {copie ? <span className="tag tag-ok">Lien copié</span> : null}
+          </span>
         </div>
 
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {lieu.lat != null ? (
-            <Carte lieux={branchesTriees.length ? branchesTriees : [lieu]} centre={{ lat: lieu.lat, lng: lieu.lng }} focusId={lieu.id} hauteur={300} afficherCentre={false} />
-          ) : null}
-          {branchesTriees.length > 1 ? (
-            <div className="panneau" style={{ gap: 0 }}>
-              <h2 style={{ fontSize: 18, marginBottom: 8 }}>{branchesTriees.length} branches {lieu.organisation}</h2>
-              {branchesTriees.map((b) => (
-                <Link key={b.id} href={`/lieu/${b.id}`} className="branche">
-                  <span><strong>{b.nom}</strong><br /><span className="discret">{b.commune}{b.id === lieu.id ? ' · cette fiche' : ''}</span></span>
-                  <span className="distance">{formatKm(b.distance_km)}</span>
-                </Link>
-              ))}
-              <p className="discret" style={{ margin: '10px 0 0' }}>Distances depuis le centre de Kinshasa.</p>
-            </div>
-          ) : null}
-        </aside>
+        <div role="tablist" className="onglets-fiche" aria-label="Sections de la fiche">
+          {ONGLETS.map(([k, t]) => (
+            <button key={k} role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)}>{t}{k === 'avis' && avis.length ? ` (${avis.length})` : ''}</button>
+          ))}
+        </div>
+
+        <div className="actions-fiche">
+          {lieu.telephone ? (
+            <a className="action" href={`tel:${lieu.telephone.replace(/\s/g, '')}`}><Icone nom="tel" />Appeler</a>
+          ) : <span className="action" style={{ opacity: .5 }}><Icone nom="tel" />Appeler</span>}
+          <button type="button" className="action" onClick={() => setFeuille(true)} disabled={lieu.lat == null}><Icone nom="itineraire" />Itinéraire</button>
+          <button type="button" className="action" aria-pressed={suivi} onClick={basculerSuivi}><Icone nom="coeur" rempli={suivi} />{suivi ? 'Abonné' : 'S’abonner'}</button>
+        </div>
+
+        <div className="fiche-corps">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
+            {onglet === 'infos' ? (
+              <>
+                {lieu.statut === 'verifie' ? (
+                  <div className="verif ok"><strong>Profil vérifié par MYCHURCH.</strong> Le badge confirme l’exactitude des informations ; il ne constitue pas une reconnaissance religieuse.</div>
+                ) : (
+                  <div className="verif attente"><strong>Vérification en cours.</strong> Ces informations n’ont pas encore été confirmées par un modérateur.</div>
+                )}
+                {lieu.presentation ? (<section><h2 style={{ fontSize: 18, marginBottom: 6 }}>Présentation</h2><p style={{ margin: 0 }}>{lieu.presentation}</p></section>) : null}
+                <dl className="faits">
+                  <dt>Adresse</dt><dd>{adresse(lieu) || '—'}</dd>
+                  {lieu.horaires ? (<><dt>Horaires</dt><dd>{lieu.horaires}</dd></>) : null}
+                  {lieu.langues ? (<><dt>Langues</dt><dd>{lieu.langues}</dd></>) : null}
+                  {lieu.telephone ? (<><dt>Téléphone</dt><dd><a href={`tel:${lieu.telephone.replace(/\s/g, '')}`}>{lieu.telephone}</a></dd></>) : null}
+                  {lieu.email ? (<><dt>E-mail</dt><dd>{lieu.email}</dd></>) : null}
+                </dl>
+              </>
+            ) : null}
+
+            {onglet === 'avis' ? (
+              <>
+                {avis.length ? (
+                  <div className="note-grande">
+                    <div><b>{note1(moyenne)}</b><div className="etoile">{'★'.repeat(Math.round(moyenne))}</div><span className="discret">({avis.length} avis)</span></div>
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {repartition.map(({ n, nb }) => (
+                        <div key={n} className="barre-note"><span>{n} ★</span><i><span style={{ width: `${Math.round((nb / avis.length) * 100)}%`, display: 'block' }} /></i><span>{Math.round((nb / avis.length) * 100)}%</span></div>
+                      ))}
+                    </div>
+                  </div>
+                ) : <p className="discret" style={{ margin: 0 }}>Pas encore d’avis.</p>}
+
+                {!utilisateur ? (
+                  <Link className="bouton secondaire" href={`/connexion?retour=/lieu/${id}`}>Connectez-vous pour ajouter un avis</Link>
+                ) : etatAvis === 'ok' ? (
+                  <p className="encadre" role="status" style={{ margin: 0 }}>Merci ! Votre avis sera publié après modération.</p>
+                ) : (
+                  <form className="panneau" onSubmit={envoyerAvis}>
+                    <strong>Ajouter un avis</strong>
+                    <div className="puces" role="group" aria-label="Note">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button key={n} type="button" className="puce" aria-pressed={note === n} aria-label={`${n} sur 5`} onClick={() => setNote(n)}>{'★'.repeat(n)}</button>
+                      ))}
+                    </div>
+                    <div className="champ"><label htmlFor="avis-texte">Commentaire (facultatif, respectueux)</label>
+                      <textarea id="avis-texte" value={texteAvis} onChange={(e) => setTexteAvis(e.target.value)} maxLength={600} />
+                    </div>
+                    <div className="ligne">
+                      <button className="bouton petit" type="submit" disabled={etatAvis === 'envoi'}>Publier mon avis</button>
+                      {etatAvis && etatAvis !== 'envoi' ? <span className="erreur">{etatAvis}</span> : null}
+                    </div>
+                  </form>
+                )}
+
+                <div className="liste">
+                  {avis.map((x) => (
+                    <div key={x.id} style={{ borderTop: '1px solid var(--trait)', paddingTop: 10 }}>
+                      <span className="etoile">{'★'.repeat(x.note)}</span>{' '}
+                      <span className="discret">{new Date(x.cree_le).toLocaleDateString('fr-FR')}</span>
+                      {x.texte ? <p style={{ margin: '4px 0 0' }}>{x.texte}</p> : null}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+
+            {onglet === 'evenements' ? (
+              evenements.length ? <div className="liste">{evenements.map((ev) => <LigneEvenement key={ev.id} evenement={ev} />)}</div>
+                : <div className="vide">Aucun événement publié.</div>
+            ) : null}
+
+            {onglet === 'medias' ? (
+              <div className="vide"><Icone nom="media" taille={36} /><br />Les photos et vidéos de ce lieu arriveront bientôt.</div>
+            ) : null}
+          </div>
+
+          <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {lieu.lat != null ? (
+              <Carte lieux={branchesTriees.length ? branchesTriees : [lieu]} centre={{ lat: lieu.lat, lng: lieu.lng }} focusId={lieu.id} hauteur={260} afficherCentre={false} />
+            ) : null}
+            {branchesTriees.length > 1 ? (
+              <div className="panneau" style={{ gap: 0 }}>
+                <h2 style={{ fontSize: 18, marginBottom: 8 }}>{branchesTriees.length} branches {lieu.organisation}</h2>
+                {branchesTriees.map((b) => (
+                  <Link key={b.id} href={`/lieu/${b.id}`} className="branche">
+                    <span><strong>{b.nom}</strong><br /><span className="discret">{b.commune}{b.id === lieu.id ? ' · cette fiche' : ''}</span></span>
+                    <span className="distance">{formatKm(b.distance_km)}</span>
+                  </Link>
+                ))}
+                <p className="discret" style={{ margin: '10px 0 0' }}>Distances depuis le centre de Kinshasa.</p>
+              </div>
+            ) : null}
+          </aside>
+        </div>
       </div>
+      {feuille ? <FeuilleItineraire lieu={lieu} fermer={() => setFeuille(false)} /> : null}
     </>
   );
 }

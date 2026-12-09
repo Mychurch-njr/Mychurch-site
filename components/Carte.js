@@ -20,7 +20,7 @@ const STYLE = {
   layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
 };
 
-export default function Carte({ lieux = [], centre, focusId = null, hauteur = 440, afficherCentre = true }) {
+export default function Carte({ lieux = [], centre, focusId = null, hauteur = 440, afficherCentre = true, onSelect = null }) {
   const boite = useRef(null);
   const carte = useRef(null);
   const marqueurs = useRef([]);
@@ -55,8 +55,9 @@ export default function Carte({ lieux = [], centre, focusId = null, hauteur = 44
 
     lieux.forEach((l) => {
       if (l.lat == null || l.lng == null) return;
-      const el = document.createElement('a');
-      el.href = `/lieu/${l.id}`;
+      const el = document.createElement(onSelect ? 'button' : 'a');
+      if (onSelect) { el.type = 'button'; el.addEventListener('click', () => onSelect(l)); }
+      else el.href = `/lieu/${l.id}`;
       el.className = l.id === focusId ? 'pin pin-focus' : 'pin';
       el.style.background = (RELIGIONS[l.religion_id] || RELIGIONS.aut).couleur;
       el.title = l.nom;
@@ -67,7 +68,7 @@ export default function Carte({ lieux = [], centre, focusId = null, hauteur = 44
 
     if (lieux.length) m.fitBounds(limites, { padding: 60, maxZoom: 15, duration: 0 });
     else m.jumpTo({ center: [centre.lng, centre.lat], zoom: 12 });
-  }, [lieux, centre.lat, centre.lng, focusId, afficherCentre]);
+  }, [lieux, centre.lat, centre.lng, focusId, afficherCentre]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={boite} className="carte" style={{ height: hauteur }} />;
 }

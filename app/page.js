@@ -5,22 +5,42 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { KINSHASA } from '@/lib/outils';
-import { ElementLieu, NonConfigure } from '@/components/Elements';
+import { CarteLieu, LigneEvenement, NonConfigure } from '@/components/Elements';
+import Icone from '@/components/Icones';
+
+const TUILES = [
+  { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#1FA463' },
+  { href: '/evenements', texte: 'Événements', icone: 'calendrier', fond: '#D6336C' },
+  { href: '/notifications', texte: 'Actualités', icone: 'annonce', fond: '#2F7BF5' },
+  { href: '/favoris', texte: 'Favoris', icone: 'coeur', fond: '#E8892B' },
+];
 
 export default function Accueil() {
   const router = useRouter();
   const [texte, setTexte] = useState('');
   const [proches, setProches] = useState(null);
+  const [evts, setEvts] = useState(null);
   const [erreur, setErreur] = useState('');
+
+  // Première visite sur téléphone : écran de bienvenue
+  useEffect(() => {
+    try {
+      if (window.innerWidth < 760 && !localStorage.getItem('mc_bienvenue')) router.replace('/bienvenue');
+    } catch {}
+  }, [router]);
 
   useEffect(() => {
     if (!supabase) return;
     supabase
       .rpc('rechercher_lieux', { p_lat: KINSHASA.lat, p_lng: KINSHASA.lng, p_rayon_km: 15, p_limite: 6 })
-      .then(({ data, error }) => {
-        if (error) setErreur(error.message);
-        setProches(data || []);
-      });
+      .then(({ data, error }) => { if (error) setErreur(error.message); setProches(data || []); });
+    supabase
+      .from('evenements')
+      .select('id, titre, type, debut, lieu_id, lieux(nom, commune)')
+      .gte('debut', new Date().toISOString())
+      .order('debut')
+      .limit(4)
+      .then(({ data }) => setEvts(data || []));
   }, []);
 
   function chercher(e) {
@@ -34,61 +54,57 @@ export default function Accueil() {
       <section className="bandeau">
         <div className="conteneur">
           <h1>Votre lieu de culte, où que vous soyez.</h1>
-          <p>
-            Retrouvez votre communauté après un déménagement ou un voyage, et découvrez les églises, mosquées,
-            synagogues et temples près de chez vous.
-          </p>
           <form className="barre-recherche" role="search" onSubmit={chercher}>
+            <Icone nom="recherche" />
             <label htmlFor="q" style={{ position: 'absolute', left: -9999 }}>Nom, communauté, quartier</label>
-            <input id="q" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Nom, communauté, quartier, avenue…" />
-            <button className="bouton jaune" type="submit">Rechercher</button>
+            <input id="q" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Rechercher un lieu de culte…" />
+            <button className="bouton jaune petit" type="submit">Rechercher</button>
           </form>
-          <div className="raccourcis">
-            <Link href="/recherche?religion=chr">Églises</Link>
-            <Link href="/recherche?religion=isl">Mosquées</Link>
-            <Link href="/recherche?religion=jud">Synagogues</Link>
-            <Link href="/recherche?religion=hin">Temples</Link>
+          <div className="proximite">
+            <span className="ligne" style={{ gap: 6 }}><Icone nom="pin" taille={16} /> À proximité de Kinshasa</span>
+            <button type="button" onClick={() => router.push('/recherche?moi=1')}>Autour de moi</button>
+          </div>
+          <div className="tuiles">
+            {TUILES.map((t) => (
+              <Link key={t.href} href={t.href} className="tuile">
+                <span className="tuile-icone" style={{ background: t.fond }}><Icone nom={t.icone} taille={26} /></span>
+                {t.texte}
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
       <section className="section">
         <div className="conteneur">
-          <div className="ligne" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
-            <h2 style={{ margin: 0 }}>Lieux de culte à Kinshasa</h2>
-            <Link className="bouton secondaire petit" href="/recherche">Rechercher autour de moi</Link>
-          </div>
-          {!supabase ? (
-            <NonConfigure />
-          ) : erreur ? (
+          <div className="tete-section"><h2>Lieux à proximité</h2><Link className="voir-tout" href="/recherche">Voir tout ›</Link></div>
+          {!supabase ? <NonConfigure /> : erreur ? (
             <div className="encadre">Impossible de charger les lieux : {erreur}</div>
-          ) : proches === null ? (
-            <p className="discret">Chargement…</p>
-          ) : proches.length === 0 ? (
-            <div className="vide">
-              Aucun lieu publié pour le moment. <Link href="/proposer">Proposez le premier</Link>.
-            </div>
-          ) : (
-            <div className="liste">{proches.map((l) => <ElementLieu key={l.id} lieu={l} />)}</div>
-          )}
+          ) : proches === null ? <p className="discret">Chargement…</p> : proches.length === 0 ? (
+            <div className="vide">Aucun lieu publié pour le moment. <Link href="/proposer">Proposez le premier</Link>.</div>
+          ) : <div className="grille-cartes">{proches.map((l) => <CarteLieu key={l.id} lieu={l} />)}</div>}
         </div>
       </section>
 
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="conteneur">
-          <h2>Comment ça marche</h2>
+          <div className="tete-section"><h2>Événements à venir</h2><Link className="voir-tout" href="/evenements">Voir tout ›</Link></div>
+          {evts === null ? <p className="discret">Chargement…</p> : evts.length === 0 ? (
+            <div className="vide">Aucun événement publié pour le moment.</div>
+          ) : <div className="liste">{evts.map((e) => <LigneEvenement key={e.id} evenement={e} />)}</div>}
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="conteneur">
+          <h2 style={{ marginBottom: 12 }}>Comment ça marche</h2>
           <div className="etapes">
             <div className="etape"><span className="etape-num">1</span><strong>Cherchez</strong><span className="discret">Par nom, quartier, religion ou autour de vous, sur la carte.</span></div>
             <div className="etape"><span className="etape-num">2</span><strong>Vérifiez</strong><span className="discret">Le badge « Vérifié » confirme que les informations ont été contrôlées.</span></div>
             <div className="etape"><span className="etape-num">3</span><strong>Rejoignez</strong><span className="discret">Horaires, itinéraire, événements : retrouvez votre communauté.</span></div>
           </div>
-        </div>
-      </section>
-
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="conteneur">
-          <div className="encadre" style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span><strong>Un lieu manque ?</strong> Proposez-le : il sera vérifié par téléphone, documents puis visite avant publication.</span>
+          <div className="encadre ligne entre" style={{ marginTop: 16 }}>
+            <span><strong>Un lieu manque ?</strong> Proposez-le : il sera vérifié avant publication.</span>
             <Link className="bouton petit" href="/proposer">Proposer un lieu</Link>
           </div>
         </div>

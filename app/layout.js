@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Inter, Manrope } from 'next/font/google';
 import EnTete from '@/components/EnTete';
+import BarreOnglets from '@/components/BarreOnglets';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--police-corps' });
@@ -12,7 +13,7 @@ export const metadata = {
     'Trouvez une église, une mosquée, une synagogue ou un temple près de chez vous et retrouvez votre communauté où que vous soyez.',
 };
 
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#16348C' };
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#16348C', viewportFit: 'cover' };
 
 export default function RootLayout({ children }) {
   return (
@@ -32,6 +33,7 @@ export default function RootLayout({ children }) {
             <span className="discret">Carte © contributeurs OpenStreetMap</span>
           </div>
         </footer>
+        <BarreOnglets />
       </body>
     </html>
   );

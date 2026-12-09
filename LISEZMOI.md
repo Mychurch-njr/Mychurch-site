@@ -3,27 +3,29 @@
 Site public de MYCHURCH : recherche des lieux de culte, carte, fiches, branches, événements, avis et
 proposition de nouveaux lieux. Construit avec Next.js 14 et relié à la base Supabase (PostgreSQL + PostGIS).
 
-## Pages
+## Pages (interface alignée sur la maquette mobile)
 
 | Adresse | Contenu |
 | --- | --- |
-| `/` | Accueil, barre de recherche, lieux de Kinshasa |
-| `/recherche` | Recherche par texte, commune, religion et rayon ; bouton « Autour de moi » ; carte OpenStreetMap |
-| `/lieu/[id]` | Fiche : statut de vérification, adresse, horaires, itinéraire, branches, événements, avis |
-| `/proposer` | Formulaire « Proposer un lieu » (enregistré dans la table `propositions`) |
-| `/a-propos` | Neutralité, données personnelles, publicité |
-| `/connexion` | Connexion, inscription, lien par e-mail (Supabase Auth) |
-| `/compte` | Mon compte : lieux suivis, accès à l'espace responsable |
-| `/espace-responsable` | Le responsable modifie son lieu et gère ses événements |
-| `/contact`, `/confidentialite`, `/conditions` | Contact et pages légales (versions provisoires) |
+| `/bienvenue`, `/langue` | Écran d'accueil et choix de la langue (français disponible, autres langues à venir) |
+| `/` | Accueil : recherche, tuiles Carte / Événements / Actualités / Favoris, lieux à proximité, événements à venir |
+| `/recherche` | Filtres (religion, confession, distance), carte, résultats triés par distance |
+| `/carte` | Carte plein écran, fiche flottante, Voir détails, Itinéraire (Google Maps, Apple Plans, Waze) |
+| `/lieu/[id]` | Fiche à onglets Infos / Avis / Événements / Médias, Appeler, Itinéraire, S'abonner, avis |
+| `/evenements` | Calendrier mensuel et liste des événements |
+| `/notifications` | Actualités des lieux suivis (événements, annonces) |
+| `/favoris`, `/mes-avis`, `/compte` | Profil, lieux suivis, avis |
+| `/espace-responsable` | Espace professionnel : statistiques, informations, événements, annonces |
+| `/connexion`, `/proposer`, `/contact`, `/a-propos`, `/confidentialite`, `/conditions` | Compte, proposition d'un lieu, pages d'information |
 
-Sur la fiche d'un lieu : bouton « Suivre », « Partager » et formulaire d'avis (publié après modération).
+Sur téléphone, une barre d'onglets (Accueil, Carte, Événements, Profil) s'affiche en bas ; sur ordinateur, le menu est en haut.
 
 ## 1. Préparer la base Supabase
 
 1. Si ce n'est pas déjà fait, exécutez `sql/001-base-de-donnees.sql` dans **SQL Editor**.
 2. Exécutez ensuite `sql/002-fonctions-site.sql` (vue `lieux_publics`, fonction `rechercher_lieux`, sécurité).
-   Puis `sql/003-comptes-et-espace-responsable.sql` (comptes, avis, espace responsable, contact).
+   Puis `sql/003-comptes-et-espace-responsable.sql` (comptes, avis, espace responsable, contact),
+   puis `sql/004-maquette-notes-annonces-stats.sql` (notes moyennes, annonces, vues et statistiques).
 3. Ajoutez quelques lieux avec leur position (`st_makepoint(longitude, latitude)::geography`) et le statut
    `verifie` ou `en_attente` : seuls ces deux statuts apparaissent sur le site.
 

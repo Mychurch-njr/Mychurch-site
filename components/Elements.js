@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { RELIGIONS, formatKm, initiales, adresse } from '@/lib/outils';
+import { RELIGIONS, formatKm, initiales, adresse, jourMois, quand, note1 } from '@/lib/outils';
+import Icone from '@/components/Icones';
 
 export function Statut({ statut }) {
   if (statut === 'verifie') return <span className="tag tag-ok">✓ Vérifié</span>;
@@ -12,21 +13,67 @@ export function PointReligion({ religion }) {
   return <span className="point" style={{ background: r.couleur }} aria-hidden="true" />;
 }
 
-export function ElementLieu({ lieu }) {
+export function Note({ note, nb }) {
+  if (note == null) return null;
+  return (
+    <span>
+      <span className="etoile">★ {note1(note)}</span>
+      {nb != null ? <span className="discret"> ({nb} avis)</span> : null}
+    </span>
+  );
+}
+
+// Ligne de résultat (liste de recherche, favoris)
+export function ElementLieu({ lieu, action }) {
   const r = RELIGIONS[lieu.religion_id] || RELIGIONS.aut;
   return (
-    <Link href={`/lieu/${lieu.id}`} className="element">
-      <span className="vignette" style={{ background: r.couleur }}>{initiales(lieu.nom)}</span>
-      <span className="element-info">
-        <strong>{lieu.nom}</strong>
-        <span className="discret">
-          <PointReligion religion={lieu.religion_id} /> {[lieu.confession, lieu.denomination].filter(Boolean).join(' · ') || r.nom}
+    <div className="element">
+      <Link href={`/lieu/${lieu.id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
+        <span className="vignette" style={{ background: r.couleur }}>{initiales(lieu.nom)}</span>
+        <span className="element-info">
+          <strong>{lieu.nom}</strong>
+          <span className="discret"><PointReligion religion={lieu.religion_id} /> {[lieu.confession || r.nom, lieu.distance_km != null ? formatKm(lieu.distance_km) : null].filter(Boolean).join(' · ')}</span>
+          <span className="discret">{lieu.quartier || lieu.commune || adresse(lieu)}</span>
+          <span className="ligne"><Note note={lieu.note_moyenne} />{lieu.statut === 'verifie' ? <span className="tag tag-ok">✓ Vérifié</span> : null}</span>
         </span>
-        <span className="discret">{adresse(lieu)}</span>
-        <span className="ligne"><Statut statut={lieu.statut} />{lieu.organisation ? <span className="tag">{lieu.organisation}</span> : null}</span>
-      </span>
-      {lieu.distance_km != null ? <span className="distance">{formatKm(lieu.distance_km)}</span> : null}
+      </Link>
+      {action || <Icone nom="chevron" />}
+    </div>
+  );
+}
+
+// Grande carte (accueil)
+export function CarteLieu({ lieu }) {
+  const r = RELIGIONS[lieu.religion_id] || RELIGIONS.aut;
+  return (
+    <Link href={`/lieu/${lieu.id}`} className="carte-lieu">
+      <div className="carte-lieu-image" style={{ background: `linear-gradient(135deg, ${r.couleur}, ${r.couleur}AA)` }}>{initiales(lieu.nom)}</div>
+      <div className="carte-lieu-corps">
+        <div className="carte-lieu-ligne"><strong>{lieu.nom}</strong>{lieu.statut === 'verifie' ? <span className="verifie-icone"><Icone nom="verifie" taille={18} /></span> : null}</div>
+        <div className="carte-lieu-ligne discret">
+          <span><PointReligion religion={lieu.religion_id} /> {lieu.confession || r.nom}{lieu.distance_km != null ? ` · ${formatKm(lieu.distance_km)}` : ''}</span>
+          <Note note={lieu.note_moyenne} />
+        </div>
+      </div>
     </Link>
+  );
+}
+
+export function LigneEvenement({ evenement, action }) {
+  const { jour, mois } = jourMois(evenement.debut);
+  const lieu = evenement.lieux;
+  return (
+    <div className="element">
+      <Link href={`/lieu/${evenement.lieu_id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
+        <span className="date-bloc"><b>{jour}</b><span>{mois}</span></span>
+        <span className="element-info">
+          <strong>{evenement.titre}</strong>
+          <span className="discret">{quand(evenement.debut)}{evenement.type ? ` · ${evenement.type}` : ''}</span>
+          {lieu ? <span className="discret">{lieu.nom}{lieu.commune ? ` · ${lieu.commune}` : ''}</span> : null}
+        </span>
+      </Link>
+      {action || <Icone nom="chevron" />}
+    </div>
   );
 }
 

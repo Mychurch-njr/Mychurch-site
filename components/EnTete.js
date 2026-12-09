@@ -1,56 +1,39 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUtilisateur } from '@/lib/auth';
+import Icone from '@/components/Icones';
 
 const LIENS = [
+  { href: '/', texte: 'Accueil', exact: true },
   { href: '/recherche', texte: 'Rechercher' },
+  { href: '/carte', texte: 'Carte' },
+  { href: '/evenements', texte: 'Événements' },
   { href: '/proposer', texte: 'Proposer un lieu' },
-  { href: '/a-propos', texte: 'À propos' },
 ];
 
 export default function EnTete() {
-  const [ouvert, setOuvert] = useState(false);
   const chemin = usePathname();
   const { utilisateur } = useUtilisateur();
-  const ferme = () => setOuvert(false);
+  if (chemin === '/bienvenue' || chemin === '/langue') return null;
+  const actif = (l) => (l.exact ? chemin === l.href : chemin.startsWith(l.href));
 
   return (
     <header className="entete">
       <div className="conteneur entete-ligne">
-        <Link href="/" className="logo" onClick={ferme}>
-          <span className="logo-marque" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4BE3A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z" />
-              <path d="M9.5 12v-2a2.5 2.5 0 015 0v2" />
-            </svg>
-          </span>
+        <Link href="/" className="logo">
+          <span className="logo-marque" aria-hidden="true"><Icone nom="pin" taille={20} /></span>
           MYCHURCH
         </Link>
-        <button
-          type="button"
-          className="burger"
-          aria-expanded={ouvert}
-          aria-controls="menu-principal"
-          aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'}
-          onClick={() => setOuvert(!ouvert)}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            {ouvert ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-          </svg>
-        </button>
-        <nav id="menu-principal" className={`menu${ouvert ? ' ouvert' : ''}`} aria-label="Navigation principale">
+        <nav className="menu" aria-label="Navigation principale">
           {LIENS.map((l) => (
-            <Link key={l.href} href={l.href} onClick={ferme} aria-current={chemin.startsWith(l.href) ? 'page' : undefined}>{l.texte}</Link>
+            <Link key={l.href} href={l.href} aria-current={actif(l) ? 'page' : undefined}>{l.texte}</Link>
           ))}
-          {utilisateur ? (
-            <Link href="/compte" onClick={ferme} className="menu-compte" aria-current={chemin.startsWith('/compte') ? 'page' : undefined}>Mon compte</Link>
-          ) : (
-            <Link href="/connexion" onClick={ferme} className="menu-compte">Se connecter</Link>
-          )}
+          <Link href="/notifications" aria-label="Notifications"><Icone nom="cloche" taille={20} /></Link>
+          {utilisateur ? <Link href="/compte" className="menu-compte">Mon compte</Link> : <Link href="/connexion" className="menu-compte">Se connecter</Link>}
         </nav>
+        <Link href="/notifications" className="cloche" aria-label="Notifications"><Icone nom="cloche" /></Link>
       </div>
     </header>
   );
