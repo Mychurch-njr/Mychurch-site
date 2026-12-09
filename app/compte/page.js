@@ -7,9 +7,11 @@ import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import { useLangue } from '@/lib/i18n';
 
 export default function Compte() {
   const router = useRouter();
+  const { t } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
   const [roles, setRoles] = useState([]);
 
@@ -20,7 +22,7 @@ export default function Compte() {
   }, [utilisateur]);
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
-  if (!utilisateur) return <div className="conteneur section discret">Chargement…</div>;
+  if (!utilisateur) return <div className="conteneur section discret">{t('Chargement…')}</div>;
 
   async function deconnexion() { await supabase.auth.signOut(); router.replace('/'); }
   const estResponsable = roles.some((r) => r.niveau === 'responsable');
@@ -34,26 +36,26 @@ export default function Compte() {
     <div className="conteneur section" style={{ maxWidth: 620, display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
         <div className="avatar">{nom.slice(0, 2).toUpperCase()}</div>
-        <h1 style={{ fontSize: 24, marginTop: 8 }}>Mon profil</h1>
+        <h1 style={{ fontSize: 24, marginTop: 8 }}>{t('Mon profil')}</h1>
         <span className="discret">{utilisateur.email}</span>
       </div>
 
       <div className="menu-liste">
-        <Ligne href="/favoris" icone="coeur" texte="Mes favoris" couleur="#16348C" />
-        <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte="Mes événements" couleur="#2F5BD6" />
-        <Ligne href="/mes-avis" icone="etoile" texte="Mes avis" couleur="#F2A93B" />
-        <Ligne href="/notifications" icone="cloche" texte="Notifications" couleur="#2F5BD6" />
-        <Ligne href="/langue" icone="globe" texte="Langue" couleur="#16348C" />
+        <Ligne href="/favoris" icone="coeur" texte={t('Mes favoris')} couleur="#16348C" />
+        <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte={t('Mes événements')} couleur="#2F5BD6" />
+        <Ligne href="/mes-avis" icone="etoile" texte={t('Mes avis')} couleur="#F2A93B" />
+        <Ligne href="/notifications" icone="cloche" texte={t('Notifications')} couleur="#2F5BD6" />
+        <Ligne href="/langue" icone="globe" texte={t('Langue')} couleur="#16348C" />
       </div>
 
       {estResponsable ? (
-        <div className="menu-liste"><Ligne href="/espace-responsable" icone="stats" texte="Espace professionnel" couleur="#16348C" /></div>
+        <div className="menu-liste"><Ligne href="/espace-responsable" icone="stats" texte={t('Espace professionnel')} couleur="#16348C" /></div>
       ) : (
-        <div className="encadre ligne entre"><span><strong>Vous gérez un lieu de culte ?</strong> Proposez-le pour accéder à l’espace professionnel.</span><Link className="bouton petit" href="/proposer">Proposer mon lieu</Link></div>
+        <div className="encadre ligne entre"><span><strong>{t('Vous gérez un lieu de culte ?')}</strong> {t('Proposez-le pour accéder à l’espace professionnel.')}</span><Link className="bouton petit" href="/proposer">{t('Proposer mon lieu')}</Link></div>
       )}
       {estAdmin ? <div className="encadre"><strong>Rôle d’administration détecté.</strong> Le tableau de bord d’administration arrive dans une prochaine version.</div> : null}
 
-      <button type="button" className="bouton secondaire" onClick={deconnexion}>Se déconnecter</button>
+      <button type="button" className="bouton secondaire" onClick={deconnexion}>{t('Se déconnecter')}</button>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Icone from '@/components/Icones';
+import { useLangue } from '@/lib/i18n';
 import {
   LIVRES, VERSIONS, chargerChapitre, ecrirePref, ecrireVersetsSauves, lirePref, lireReference, lireVersetsSauves, nomLivre,
 } from '@/lib/bible';
@@ -17,6 +18,7 @@ export default function PageBible() {
 
 function Bible() {
   const params = useSearchParams();
+  const { t, langue: langueSite } = useLangue();
   const [version, setVersion] = useState('ls1910');
   const [livreNr, setLivreNr] = useState(43);
   const [chapitre, setChapitre] = useState(1);
@@ -30,7 +32,7 @@ function Bible() {
 
   // Préférences et lien direct (?ref=Jean 3:16)
   useEffect(() => {
-    setVersion(lirePref('mc_bible_version', 'ls1910') === 'web' ? 'web' : 'ls1910');
+    setVersion(lirePref('mc_bible_version', langueSite === 'en' ? 'web' : 'ls1910') === 'web' ? 'web' : 'ls1910');
     setSauves(lireVersetsSauves());
     const ref = params.get('ref');
     const dernier = lirePref('mc_bible_position', '');
@@ -42,7 +44,7 @@ function Bible() {
       const [l, c] = dernier.split('/').map(Number);
       if (l >= 1 && l <= 66 && c >= 1) { setLivreNr(l); setChapitre(c); }
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [langueSite]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const livre = LIVRES.find((l) => l.nr === livreNr);
   const langue = VERSIONS[version].langue;
@@ -78,7 +80,7 @@ function Bible() {
   function chercher(e) {
     e.preventDefault();
     const r = lireReference(recherche);
-    if (!r) { setMessageRecherche('Référence non reconnue. Exemples : Jean 3:16, Psaumes 23, 1 Corinthiens 13.'); return; }
+    if (!r) { setMessageRecherche(t('Référence non reconnue. Exemples : Jean 3:16, Psaumes 23, 1 Corinthiens 13.')); return; }
     setMessageRecherche('');
     allerA(r.livre.nr, r.chapitre, r.verset);
   }
@@ -96,14 +98,14 @@ function Bible() {
     const texte = `« ${v.texte} » — ${nomLivre(livre, langue)} ${chapitre}:${v.verset} (${VERSIONS[version].court})\nMYCHURCH`;
     try {
       if (navigator.share) await navigator.share({ text: texte });
-      else { await navigator.clipboard.writeText(texte); setInfo('Verset copié.'); setTimeout(() => setInfo(''), 2000); }
+      else { await navigator.clipboard.writeText(texte); setInfo(t('Verset copié.')); setTimeout(() => setInfo(''), 2000); }
     } catch {}
   }
 
   const groupes = useMemo(() => [
-    ['Ancien Testament', LIVRES.filter((l) => l.testament === 'AT')],
-    ['Nouveau Testament', LIVRES.filter((l) => l.testament === 'NT')],
-  ], []);
+    [t('Ancien Testament'), LIVRES.filter((l) => l.testament === 'AT')],
+    [t('Nouveau Testament'), LIVRES.filter((l) => l.testament === 'NT')],
+  ], [t]);
 
   return (
     <div className="conteneur section" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 760 }}>
@@ -120,20 +122,20 @@ function Bible() {
       <form className="barre-recherche" style={{ border: '1px solid var(--trait)' }} onSubmit={chercher} role="search">
         <Icone nom="recherche" />
         <label htmlFor="ref" style={{ position: 'absolute', left: -9999 }}>Référence biblique</label>
-        <input id="ref" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Aller à… ex. Jean 3:16" />
+        <input id="ref" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder={t('Aller à… ex. Jean 3:16')} />
       </form>
       {messageRecherche ? <p className="discret" style={{ margin: 0 }}>{messageRecherche}</p> : null}
 
       <div className="filtres">
-        <select aria-label="Livre" value={livreNr} onChange={(e) => allerA(Number(e.target.value), 1)}>
+        <select aria-label={t('Livre')} value={livreNr} onChange={(e) => allerA(Number(e.target.value), 1)}>
           {groupes.map(([titre, liste]) => (
             <optgroup key={titre} label={titre}>
               {liste.map((l) => <option key={l.nr} value={l.nr}>{nomLivre(l, langue)}</option>)}
             </optgroup>
           ))}
         </select>
-        <select aria-label="Chapitre" value={chapitre} onChange={(e) => allerA(livreNr, Number(e.target.value))}>
-          {Array.from({ length: livre.chapitres }, (_, i) => <option key={i + 1} value={i + 1}>Chapitre {i + 1}</option>)}
+        <select aria-label={t('Chapitre')} value={chapitre} onChange={(e) => allerA(livreNr, Number(e.target.value))}>
+          {Array.from({ length: livre.chapitres }, (_, i) => <option key={i + 1} value={i + 1}>{t('Chapitre')} {i + 1}</option>)}
         </select>
       </div>
 
@@ -141,10 +143,10 @@ function Bible() {
         <h2 style={{ marginBottom: 12 }}>{nomLivre(livre, langue)} {chapitre}</h2>
         {erreur ? (
           <div className="encadre">
-            <strong>Le texte n’a pas pu être chargé.</strong> {erreur}. Vérifiez votre connexion internet puis réessayez.
-            <div style={{ marginTop: 8 }}><button type="button" className="bouton petit" onClick={() => allerA(livreNr, chapitre, surligne)}>Réessayer</button></div>
+            <strong>{t('Le texte n’a pas pu être chargé.')}</strong> {erreur}. {t('Vérifiez votre connexion internet puis réessayez.')}
+            <div style={{ marginTop: 8 }}><button type="button" className="bouton petit" onClick={() => allerA(livreNr, chapitre, surligne)}>{t('Réessayer')}</button></div>
           </div>
-        ) : versets === null ? <p className="discret">Chargement…</p> : (
+        ) : versets === null ? <p className="discret">{t('Chargement…')}</p> : (
           <div style={{ lineHeight: 1.75, fontSize: 17 }}>
             {versets.map((v) => (
               <p key={v.verset} id={`v${v.verset}`} style={{ margin: '0 0 8px', padding: '4px 6px', borderRadius: 8, background: surligne === v.verset ? 'rgba(232,137,43,.18)' : 'transparent' }}>
@@ -168,13 +170,13 @@ function Bible() {
       </article>
 
       <div className="ligne entre">
-        <button type="button" className="bouton petit" onClick={precedent} disabled={livreNr === 1 && chapitre === 1}>← Précédent</button>
-        <button type="button" className="bouton petit" onClick={suivant} disabled={livreNr === 66 && chapitre === livre.chapitres}>Suivant →</button>
+        <button type="button" className="bouton petit" onClick={precedent} disabled={livreNr === 1 && chapitre === 1}>{t('← Précédent')}</button>
+        <button type="button" className="bouton petit" onClick={suivant} disabled={livreNr === 66 && chapitre === livre.chapitres}>{t('Suivant →')}</button>
       </div>
 
       {sauves.length ? (
         <section>
-          <h2 style={{ fontSize: 18, marginBottom: 8 }}>Mes versets enregistrés</h2>
+          <h2 style={{ fontSize: 18, marginBottom: 8 }}>{t('Mes versets enregistrés')}</h2>
           <div className="puces">
             {sauves.map((s) => {
               const l = LIVRES.find((x) => x.nr === s.livre);
@@ -185,12 +187,12 @@ function Bible() {
               );
             })}
           </div>
-          <p className="discret" style={{ fontSize: 13 }}>Enregistrés sur cet appareil.</p>
+          <p className="discret" style={{ fontSize: 13 }}>{t('Enregistrés sur cet appareil.')}</p>
         </section>
       ) : null}
 
       <p className="discret" style={{ fontSize: 13 }}>
-        Textes dans le domaine public : Louis Segond 1910 et World English Bible. Source technique : API ouverte getBible.
+        {t('Textes dans le domaine public : Louis Segond 1910 et World English Bible. Source technique : API ouverte getBible.')}
       </p>
     </div>
   );

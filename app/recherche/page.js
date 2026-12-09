@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { useLangue } from '@/lib/i18n';
 import { KINSHASA, RAYONS, formatKm } from '@/lib/outils';
 import { ElementLieu, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
@@ -23,6 +24,7 @@ export default function PageRecherche() {
 }
 
 function Recherche() {
+  const { t } = useLangue();
   const params = useSearchParams();
   const [texte, setTexte] = useState(params.get('q') || '');
   const [confession, setConfession] = useState('');
@@ -71,24 +73,24 @@ function Recherche() {
 
   return (
     <div className="conteneur section" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <h1 style={{ fontSize: 26 }}>Recherche</h1>
+      <h1 style={{ fontSize: 26 }}>{t('Recherche')}</h1>
       <form className="barre-recherche" style={{ border: '1px solid var(--trait)' }} role="search" onSubmit={(e) => e.preventDefault()}>
         <Icone nom="recherche" />
         <label htmlFor="texte" style={{ position: 'absolute', left: -9999 }}>Nom, communauté, ville</label>
-        <input id="texte" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Nom, communauté, ville…" />
+        <input id="texte" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t('Nom, communauté, ville…')} />
       </form>
 
       <div className="filtres">
-        <strong style={{ marginRight: 4 }}>Filtres</strong>
+        <strong style={{ marginRight: 4 }}>{t('Filtres')}</strong>
         <select aria-label="Confession" value={confession} onChange={(e) => setConfession(e.target.value)}>
-          <option value="">Confession / dénomination</option>
+          <option value="">{t('Confession / dénomination')}</option>
           {confessions.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select aria-label="Distance" value={rayon} onChange={(e) => setRayon(Number(e.target.value))}>
-          {RAYONS.map((r) => <option key={r} value={r}>{r ? `Distance : ${r} km` : 'Distance : sans limite'}</option>)}
+          {RAYONS.map((r) => <option key={r} value={r}>{r ? `Distance : ${r} km` : t('Distance : sans limite')}</option>)}
         </select>
-        <button type="button" className="puce" onClick={autourDeMoi}>Autour de moi</button>
-        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', marginLeft: 'auto' }} onClick={reinitialiser}>Réinitialiser</button>
+        <button type="button" className="puce" onClick={autourDeMoi}>{t('Autour de moi')}</button>
+        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', marginLeft: 'auto' }} onClick={reinitialiser}>{t('Réinitialiser')}</button>
       </div>
       {geo ? <p className="discret" style={{ margin: 0 }}>{geo}</p> : null}
 
@@ -96,8 +98,8 @@ function Recherche() {
         <div className="recherche-grille" aria-live="polite">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, order: 2 }} id="resultats">
             <div className="ligne entre">
-              <strong>{lieux === null ? 'Recherche…' : `${affiches.length} résultat${affiches.length > 1 ? 's' : ''}`}</strong>
-              <span className="discret">Trier par : Distance</span>
+              <strong>{lieux === null ? t('Recherche…') : `${affiches.length} ${affiches.length > 1 ? t('résultats') : t('résultat')}`}</strong>
+              <span className="discret">{t('Trier par : Distance')}</span>
             </div>
             {erreur ? <div className="encadre">Erreur : {erreur}</div> : null}
             <div className="liste">
@@ -115,7 +117,7 @@ function Recherche() {
           </div>
           <div className="carte-collante" style={{ order: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <Carte lieux={affiches} centre={centre} hauteur={300} />
-            <a className="bouton plein" href="#resultats" style={{ display: 'inline-flex' }}>Voir les résultats ({affiches.length})</a>
+            <a className="bouton plein" href="#resultats" style={{ display: 'inline-flex' }}>{t('Voir les résultats')} ({affiches.length})</a>
           </div>
         </div>
       )}

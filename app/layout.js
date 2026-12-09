@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { Inter, Manrope } from 'next/font/google';
 import EnTete from '@/components/EnTete';
 import BarreOnglets from '@/components/BarreOnglets';
+import Pied from '@/components/Pied';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--police-corps' });
@@ -21,18 +21,7 @@ export default function RootLayout({ children }) {
       <body>
         <EnTete />
         <main>{children}</main>
-        <footer className="pied">
-          <div className="conteneur pied-ligne">
-            <span><strong>MYCHURCH</strong> · Votre église, où que vous soyez.</span>
-            <nav className="pied-liens" aria-label="Informations">
-              <Link href="/a-propos">À propos</Link>
-              <Link href="/confidentialite">Confidentialité</Link>
-              <Link href="/conditions">Conditions</Link>
-              <Link href="/contact">Contact</Link>
-            </nav>
-            <span className="discret">Carte © contributeurs OpenStreetMap</span>
-          </div>
-        </footer>
+        <Pied />
         <BarreOnglets />
       </body>
     </html>

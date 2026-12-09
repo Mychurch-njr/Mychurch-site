@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useUtilisateur } from '@/lib/auth';
 import Icone from '@/components/Icones';
 import Logo from '@/components/Logo';
+import { useLangue } from '@/lib/i18n';
 
 const LIENS = [
   { href: '/', texte: 'Accueil', exact: true },
@@ -18,6 +19,7 @@ const LIENS = [
 export default function EnTete() {
   const chemin = usePathname();
   const { utilisateur } = useUtilisateur();
+  const { t } = useLangue();
   if (chemin === '/bienvenue' || chemin === '/langue') return null;
   const actif = (l) => (l.exact ? chemin === l.href : chemin.startsWith(l.href));
 
@@ -30,10 +32,10 @@ export default function EnTete() {
         </Link>
         <nav className="menu" aria-label="Navigation principale">
           {LIENS.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={actif(l) ? 'page' : undefined}>{l.texte}</Link>
+            <Link key={l.href} href={l.href} aria-current={actif(l) ? 'page' : undefined}>{t(l.texte)}</Link>
           ))}
           <Link href="/notifications" aria-label="Notifications"><Icone nom="cloche" taille={20} /></Link>
-          {utilisateur ? <Link href="/compte" className="menu-compte">Mon compte</Link> : <Link href="/connexion" className="menu-compte">Se connecter</Link>}
+          {utilisateur ? <Link href="/compte" className="menu-compte">{t('Mon compte')}</Link> : <Link href="/connexion" className="menu-compte">{t('Se connecter')}</Link>}
         </nav>
         <Link href="/notifications" className="cloche" aria-label="Notifications"><Icone nom="cloche" /></Link>
       </div>
