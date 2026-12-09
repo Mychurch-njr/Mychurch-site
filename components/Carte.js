@@ -59,7 +59,7 @@ export default function Carte({ lieux = [], centre, focusId = null, hauteur = 44
       if (onSelect) { el.type = 'button'; el.addEventListener('click', () => onSelect(l)); }
       else el.href = `/lieu/${l.id}`;
       el.className = l.id === focusId ? 'pin pin-focus' : 'pin';
-      el.style.background = (RELIGIONS[l.religion_id] || RELIGIONS.aut).couleur;
+      el.style.background = (RELIGIONS[l.religion_id] || RELIGIONS.chr).couleur;
       el.title = l.nom;
       el.setAttribute('aria-label', l.nom);
       marqueurs.current.push(new maplibregl.Marker({ element: el }).setLngLat([l.lng, l.lat]).addTo(m));

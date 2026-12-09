@@ -3,10 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { RELIGIONS } from '@/lib/outils';
 import { NonConfigure } from '@/components/Elements';
 
-const VIDE = { nom: '', religion_id: '', confession: '', ville: 'Kinshasa', commune: '', quartier: '', avenue: '', telephone: '', horaires: '', presentation: '' };
+const VIDE = { nom: '', religion_id: 'chr', confession: '', ville: 'Kinshasa', commune: '', quartier: '', avenue: '', telephone: '', horaires: '', presentation: '' };
 
 export default function Proposer() {
   const [f, setF] = useState(VIDE);
@@ -18,8 +17,8 @@ export default function Proposer() {
 
   async function envoyer(e) {
     e.preventDefault();
-    if (!f.nom.trim() || !f.religion_id || !f.ville.trim() || !f.commune.trim()) {
-      setErreur('Renseignez le nom, la religion, la ville et la commune.');
+    if (!f.nom.trim() || !f.ville.trim() || !f.commune.trim()) {
+      setErreur('Renseignez le nom, la ville et la commune.');
       return;
     }
     setErreur('');
@@ -63,13 +62,7 @@ export default function Proposer() {
         </fieldset>
         <div className="grille-form">
           <div className="champ plein"><label htmlFor="nom">Nom du lieu de culte *</label><input id="nom" value={f.nom} onChange={maj('nom')} required /></div>
-          <div className="champ"><label htmlFor="religion">Religion *</label>
-            <select id="religion" value={f.religion_id} onChange={maj('religion_id')} required>
-              <option value="">Choisir…</option>
-              {Object.entries(RELIGIONS).map(([id, r]) => <option key={id} value={id}>{r.nom}</option>)}
-            </select>
-          </div>
-          <div className="champ"><label htmlFor="confession">Confession ou dénomination</label><input id="confession" value={f.confession} onChange={maj('confession')} placeholder="Ex. Pentecôtiste, sunnite…" /></div>
+          <div className="champ"><label htmlFor="confession">Confession ou dénomination</label><input id="confession" value={f.confession} onChange={maj('confession')} placeholder="Ex. Catholique, Protestante, Pentecôtiste…" /></div>
           <div className="champ"><label htmlFor="ville">Ville *</label><input id="ville" value={f.ville} onChange={maj('ville')} required /></div>
           <div className="champ"><label htmlFor="commune">Commune *</label><input id="commune" value={f.commune} onChange={maj('commune')} required /></div>
           <div className="champ"><label htmlFor="quartier">Quartier</label><input id="quartier" value={f.quartier} onChange={maj('quartier')} /></div>

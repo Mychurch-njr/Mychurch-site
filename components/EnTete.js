@@ -9,6 +9,7 @@ const LIENS = [
   { href: '/', texte: 'Accueil', exact: true },
   { href: '/recherche', texte: 'Rechercher' },
   { href: '/carte', texte: 'Carte' },
+  { href: '/bible', texte: 'Bible' },
   { href: '/evenements', texte: 'Événements' },
   { href: '/proposer', texte: 'Proposer un lieu' },
 ];

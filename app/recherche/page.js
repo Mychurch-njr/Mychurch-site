@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { KINSHASA, RAYONS, RELIGIONS, formatKm } from '@/lib/outils';
+import { KINSHASA, RAYONS, formatKm } from '@/lib/outils';
 import { ElementLieu, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 
@@ -25,7 +25,6 @@ export default function PageRecherche() {
 function Recherche() {
   const params = useSearchParams();
   const [texte, setTexte] = useState(params.get('q') || '');
-  const [religion, setReligion] = useState(params.get('religion') || '');
   const [confession, setConfession] = useState('');
   const [rayon, setRayon] = useState(params.get('q') ? 0 : 10);
   const [centre, setCentre] = useState(KINSHASA);
@@ -40,7 +39,7 @@ function Recherche() {
       const q = texte.trim();
       const { data, error } = await supabase.rpc('rechercher_lieux', {
         p_lat: centre.lat, p_lng: centre.lng, p_rayon_km: rayon || null,
-        p_texte: q || null, p_religion: religion || null, p_commune: null, p_limite: 80,
+        p_texte: q || null, p_commune: null, p_limite: 80,
       });
       if (error) { setErreur(error.message); setLieux([]); return; }
       setErreur('');
@@ -52,7 +51,7 @@ function Recherche() {
       }
     }, 300);
     return () => clearTimeout(t);
-  }, [texte, religion, rayon, centre]);
+  }, [texte, rayon, centre]);
 
   function autourDeMoi() {
     if (!navigator.geolocation) { setGeo('Votre navigateur ne permet pas la géolocalisation.'); return; }
@@ -68,7 +67,7 @@ function Recherche() {
   const confessions = useMemo(() => [...new Set((lieux || []).map((l) => l.confession).filter(Boolean))].sort(), [lieux]);
   const affiches = useMemo(() => (lieux || []).filter((l) => !confession || l.confession === confession), [lieux, confession]);
 
-  function reinitialiser() { setTexte(''); setReligion(''); setConfession(''); setRayon(10); }
+  function reinitialiser() { setTexte(''); setConfession(''); setRayon(10); }
 
   return (
     <div className="conteneur section" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -81,12 +80,8 @@ function Recherche() {
 
       <div className="filtres">
         <strong style={{ marginRight: 4 }}>Filtres</strong>
-        <select aria-label="Religion" value={religion} onChange={(e) => { setReligion(e.target.value); setConfession(''); }}>
-          <option value="">Religion</option>
-          {Object.entries(RELIGIONS).map(([id, r]) => <option key={id} value={id}>{r.nom}</option>)}
-        </select>
         <select aria-label="Confession" value={confession} onChange={(e) => setConfession(e.target.value)}>
-          <option value="">Confession</option>
+          <option value="">Confession / dénomination</option>
           {confessions.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select aria-label="Distance" value={rayon} onChange={(e) => setRayon(Number(e.target.value))}>

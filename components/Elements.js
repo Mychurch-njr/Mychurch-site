@@ -9,7 +9,7 @@ export function Statut({ statut }) {
 }
 
 export function PointReligion({ religion }) {
-  const r = RELIGIONS[religion] || RELIGIONS.aut;
+  const r = RELIGIONS[religion] || RELIGIONS.chr;
   return <span className="point" style={{ background: r.couleur }} aria-hidden="true" />;
 }
 
@@ -25,7 +25,7 @@ export function Note({ note, nb }) {
 
 // Ligne de résultat (liste de recherche, favoris)
 export function ElementLieu({ lieu, action }) {
-  const r = RELIGIONS[lieu.religion_id] || RELIGIONS.aut;
+  const r = RELIGIONS[lieu.religion_id] || RELIGIONS.chr;
   return (
     <div className="element">
       <Link href={`/lieu/${lieu.id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
@@ -44,7 +44,7 @@ export function ElementLieu({ lieu, action }) {
 
 // Grande carte (accueil)
 export function CarteLieu({ lieu }) {
-  const r = RELIGIONS[lieu.religion_id] || RELIGIONS.aut;
+  const r = RELIGIONS[lieu.religion_id] || RELIGIONS.chr;
   return (
     <Link href={`/lieu/${lieu.id}`} className="carte-lieu">
       <div className="carte-lieu-image" style={{ background: `linear-gradient(135deg, ${r.couleur}, ${r.couleur}AA)` }}>{initiales(lieu.nom)}</div>

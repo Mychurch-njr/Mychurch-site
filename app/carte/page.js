@@ -13,7 +13,6 @@ const Carte = dynamic(() => import('@/components/Carte'), { ssr: false, loading:
 
 export default function PageCarte() {
   const [centre, setCentre] = useState(KINSHASA);
-  const [religion, setReligion] = useState('');
   const [lieux, setLieux] = useState([]);
   const [choisi, setChoisi] = useState(null);
   const [feuille, setFeuille] = useState(false);
@@ -21,13 +20,13 @@ export default function PageCarte() {
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.rpc('rechercher_lieux', { p_lat: centre.lat, p_lng: centre.lng, p_religion: religion || null, p_limite: 200 })
+    supabase.rpc('rechercher_lieux', { p_lat: centre.lat, p_lng: centre.lng, p_limite: 200 })
       .then(({ data, error }) => {
         if (error) { setErreur(error.message); return; }
         setLieux(data || []);
         setChoisi((c) => (c && (data || []).find((l) => l.id === c.id)) || (data && data[0]) || null);
       });
-  }, [centre, religion]);
+  }, [centre]);
 
   function localiser() {
     if (!navigator.geolocation) return;
@@ -39,17 +38,11 @@ export default function PageCarte() {
   }
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
-  const r = choisi ? RELIGIONS[choisi.religion_id] || RELIGIONS.aut : null;
+  const r = choisi ? RELIGIONS[choisi.religion_id] || RELIGIONS.chr : null;
 
   return (
     <div className="plein-ecran">
       <Carte lieux={lieux} centre={centre} focusId={choisi ? choisi.id : null} onSelect={setChoisi} hauteur="100%" />
-      <div className="carte-filtres puces" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
-        <button type="button" className="puce" aria-pressed={!religion} onClick={() => setReligion('')}>Tous</button>
-        {Object.entries(RELIGIONS).filter(([id]) => id !== 'aut').map(([id, x]) => (
-          <button key={id} type="button" className="puce" aria-pressed={religion === id} onClick={() => setReligion(id)}>{x.nom}</button>
-        ))}
-      </div>
       <button type="button" className="bouton-flottant" onClick={localiser} aria-label="Ma position"><Icone nom="cible" /></button>
       {erreur ? <div className="encadre" style={{ position: 'absolute', top: 60, left: 12, right: 12, zIndex: 6 }}>{erreur}</div> : null}
       {choisi ? (

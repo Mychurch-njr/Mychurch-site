@@ -7,11 +7,12 @@ import { supabase } from '@/lib/supabase';
 import { KINSHASA } from '@/lib/outils';
 import { CarteLieu, LigneEvenement, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/lib/bible';
 
 const TUILES = [
   { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#1FA463' },
   { href: '/evenements', texte: 'Événements', icone: 'calendrier', fond: '#D6336C' },
-  { href: '/notifications', texte: 'Actualités', icone: 'annonce', fond: '#2F7BF5' },
+  { href: '/bible', texte: 'Bible', icone: 'livre', fond: '#2F7BF5' },
   { href: '/favoris', texte: 'Favoris', icone: 'coeur', fond: '#E8892B' },
 ];
 
@@ -21,6 +22,7 @@ export default function Accueil() {
   const [proches, setProches] = useState(null);
   const [evts, setEvts] = useState(null);
   const [erreur, setErreur] = useState('');
+  const [vdj, setVdj] = useState(null);
 
   // Première visite sur téléphone : écran de bienvenue
   useEffect(() => {
@@ -28,6 +30,17 @@ export default function Accueil() {
       if (window.innerWidth < 760 && !localStorage.getItem('mc_bienvenue')) router.replace('/bienvenue');
     } catch {}
   }, [router]);
+
+  useEffect(() => {
+    const version = lirePref('mc_bible_version', 'ls1910') === 'web' ? 'web' : 'ls1910';
+    const r = versetDuJour();
+    chargerChapitre(version, r.livre.nr, r.chapitre)
+      .then((vs) => {
+        const v = vs.find((x) => x.verset === r.verset);
+        if (v) setVdj({ texte: v.texte, ref: `${nomLivre(r.livre, VERSIONS[version].langue)} ${r.chapitre}:${r.verset}`, court: VERSIONS[version].court, lien: `${r.livre.fr} ${r.chapitre}:${r.verset}` });
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -53,11 +66,11 @@ export default function Accueil() {
     <>
       <section className="bandeau">
         <div className="conteneur">
-          <h1>Votre lieu de culte, où que vous soyez.</h1>
+          <h1>Votre église, où que vous soyez.</h1>
           <form className="barre-recherche" role="search" onSubmit={chercher}>
             <Icone nom="recherche" />
             <label htmlFor="q" style={{ position: 'absolute', left: -9999 }}>Nom, communauté, quartier</label>
-            <input id="q" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Rechercher un lieu de culte…" />
+            <input id="q" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Rechercher une église…" />
             <button className="bouton jaune petit" type="submit">Rechercher</button>
           </form>
           <div className="proximite">
@@ -95,11 +108,23 @@ export default function Accueil() {
         </div>
       </section>
 
+      {vdj ? (
+        <section className="section" style={{ paddingTop: 0 }}>
+          <div className="conteneur">
+            <div className="encadre">
+              <strong>Verset du jour</strong>
+              <p style={{ margin: '6px 0', fontSize: 16, lineHeight: 1.6 }}>« {vdj.texte} »</p>
+              <Link href={`/bible?ref=${encodeURIComponent(vdj.lien)}`} className="voir-tout">{vdj.ref} ({vdj.court}) · Lire le chapitre</Link>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="conteneur">
           <h2 style={{ marginBottom: 12 }}>Comment ça marche</h2>
           <div className="etapes">
-            <div className="etape"><span className="etape-num">1</span><strong>Cherchez</strong><span className="discret">Par nom, quartier, religion ou autour de vous, sur la carte.</span></div>
+            <div className="etape"><span className="etape-num">1</span><strong>Cherchez</strong><span className="discret">Par nom, quartier, dénomination ou autour de vous, sur la carte.</span></div>
             <div className="etape"><span className="etape-num">2</span><strong>Vérifiez</strong><span className="discret">Le badge « Vérifié » confirme que les informations ont été contrôlées.</span></div>
             <div className="etape"><span className="etape-num">3</span><strong>Rejoignez</strong><span className="discret">Horaires, itinéraire, événements : retrouvez votre communauté.</span></div>
           </div>

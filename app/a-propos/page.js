@@ -5,13 +5,17 @@ export default function APropos() {
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <h1 style={{ fontSize: 30 }}>À propos de MYCHURCH</h1>
       <p>
-        MYCHURCH aide chacun à retrouver sa communauté religieuse et à découvrir les lieux de culte autour de lui,
+        MYCHURCH aide chacun à retrouver sa communauté chrétienne, à découvrir les églises autour de lui et à lire la Bible,
         en RD Congo d’abord, puis dans le monde.
       </p>
-      <h2 style={{ fontSize: 20 }}>Neutralité</h2>
+      <h2 style={{ fontSize: 20 }}>Dénominations</h2>
       <p className="discret" style={{ margin: 0 }}>
-        La plateforme est ouverte à toutes les religions. Les avis ne servent jamais à classer les religions entre
-        elles, et le badge de vérification n’est pas une reconnaissance théologique.
+        La plateforme référence les églises chrétiennes de toutes les dénominations. Les avis ne servent jamais à classer les
+        dénominations entre elles, et le badge de vérification n’est pas une reconnaissance théologique.
+      </p>
+      <h2 style={{ fontSize: 20 }}>La Bible</h2>
+      <p className="discret" style={{ margin: 0 }}>
+        Deux versions du domaine public : Louis Segond 1910 (français) et World English Bible (anglais).
       </p>
       <h2 style={{ fontSize: 20 }}>Vos données</h2>
       <p className="discret" style={{ margin: 0 }}>

@@ -12,7 +12,7 @@ export default function Confidentialite() {
       <h2 style={{ fontSize: 20 }}>Votre position</h2>
       <p style={{ margin: 0 }}>Elle n’est utilisée qu’avec votre accord, uniquement pour classer les lieux par distance, et n’est pas enregistrée.</p>
       <h2 style={{ fontSize: 20 }}>Données sensibles</h2>
-      <p style={{ margin: 0 }}>Suivre un lieu de culte peut révéler une appartenance religieuse. Vos lieux suivis ne sont visibles que de vous, jamais publiés, jamais vendus.</p>
+      <p style={{ margin: 0 }}>Suivre une église peut révéler une appartenance religieuse. Les versets enregistrés dans la Bible restent uniquement sur votre appareil. Vos lieux suivis ne sont visibles que de vous, jamais publiés, jamais vendus.</p>
       <h2 style={{ fontSize: 20 }}>Vos droits</h2>
       <p style={{ margin: 0 }}>Vous pouvez demander l’accès, la correction ou la suppression de vos données via la page <Link href="/contact">Contact</Link>.</p>
     </div>

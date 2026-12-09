@@ -95,7 +95,7 @@ export default function FicheLieu() {
     );
   }
 
-  const r = RELIGIONS[lieu.religion_id] || RELIGIONS.aut;
+  const r = RELIGIONS[lieu.religion_id] || RELIGIONS.chr;
   const branchesTriees = branches
     .map((x) => ({ ...x, distance_km: x.lat != null ? distanceKm(KINSHASA, x) : null }))
     .sort((x, y) => (x.distance_km ?? 1e9) - (y.distance_km ?? 1e9));

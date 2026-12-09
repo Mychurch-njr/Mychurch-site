@@ -9,7 +9,8 @@ proposition de nouveaux lieux. Construit avec Next.js 14 et relié à la base Su
 | --- | --- |
 | `/bienvenue`, `/langue` | Écran d'accueil et choix de la langue (français disponible, autres langues à venir) |
 | `/` | Accueil : recherche, tuiles Carte / Événements / Actualités / Favoris, lieux à proximité, événements à venir |
-| `/recherche` | Filtres (religion, confession, distance), carte, résultats triés par distance |
+| `/bible` | Bible Louis Segond 1910 et World English Bible : livres, chapitres, référence (Jean 3:16), versets enregistrés, partage |
+| `/recherche` | Filtres (confession, distance), carte, résultats triés par distance |
 | `/carte` | Carte plein écran, fiche flottante, Voir détails, Itinéraire (Google Maps, Apple Plans, Waze) |
 | `/lieu/[id]` | Fiche à onglets Infos / Avis / Événements / Médias, Appeler, Itinéraire, S'abonner, avis |
 | `/evenements` | Calendrier mensuel et liste des événements |
@@ -26,6 +27,7 @@ Sur téléphone, une barre d'onglets (Accueil, Carte, Événements, Profil) s'af
 2. Exécutez ensuite `sql/002-fonctions-site.sql` (vue `lieux_publics`, fonction `rechercher_lieux`, sécurité).
    Puis `sql/003-comptes-et-espace-responsable.sql` (comptes, avis, espace responsable, contact),
    puis `sql/004-maquette-notes-annonces-stats.sql` (notes moyennes, annonces, vues et statistiques).
+   puis `sql/005-christianisme-seulement.sql` (ne garde que le christianisme).
 3. Ajoutez quelques lieux avec leur position (`st_makepoint(longitude, latitude)::geography`) et le statut
    `verifie` ou `en_attente` : seuls ces deux statuts apparaissent sur le site.
 

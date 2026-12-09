@@ -1,0 +1,197 @@
+'use client';
+
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Icone from '@/components/Icones';
+import {
+  LIVRES, VERSIONS, chargerChapitre, ecrirePref, ecrireVersetsSauves, lirePref, lireReference, lireVersetsSauves, nomLivre,
+} from '@/lib/bible';
+
+export default function PageBible() {
+  return (
+    <Suspense fallback={<div className="conteneur section">Chargement…</div>}>
+      <Bible />
+    </Suspense>
+  );
+}
+
+function Bible() {
+  const params = useSearchParams();
+  const [version, setVersion] = useState('ls1910');
+  const [livreNr, setLivreNr] = useState(43);
+  const [chapitre, setChapitre] = useState(1);
+  const [surligne, setSurligne] = useState(null);
+  const [versets, setVersets] = useState(null);
+  const [erreur, setErreur] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const [messageRecherche, setMessageRecherche] = useState('');
+  const [sauves, setSauves] = useState([]);
+  const [info, setInfo] = useState('');
+
+  // Préférences et lien direct (?ref=Jean 3:16)
+  useEffect(() => {
+    setVersion(lirePref('mc_bible_version', 'ls1910') === 'web' ? 'web' : 'ls1910');
+    setSauves(lireVersetsSauves());
+    const ref = params.get('ref');
+    const dernier = lirePref('mc_bible_position', '');
+    if (ref) {
+      const r = lireReference(ref);
+      if (r) { setLivreNr(r.livre.nr); setChapitre(r.chapitre); setSurligne(r.verset); return; }
+    }
+    if (dernier) {
+      const [l, c] = dernier.split('/').map(Number);
+      if (l >= 1 && l <= 66 && c >= 1) { setLivreNr(l); setChapitre(c); }
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const livre = LIVRES.find((l) => l.nr === livreNr);
+  const langue = VERSIONS[version].langue;
+
+  useEffect(() => {
+    let annule = false;
+    setVersets(null);
+    setErreur('');
+    chargerChapitre(version, livreNr, chapitre)
+      .then((v) => { if (!annule) { setVersets(v); ecrirePref('mc_bible_position', `${livreNr}/${chapitre}`); } })
+      .catch((e) => { if (!annule) setErreur(e.message || 'Impossible de charger le texte.'); });
+    return () => { annule = true; };
+  }, [version, livreNr, chapitre]);
+
+  useEffect(() => {
+    if (!versets || !surligne) return;
+    const el = document.getElementById(`v${surligne}`);
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [versets, surligne]);
+
+  function changerVersion(v) { setVersion(v); ecrirePref('mc_bible_version', v); }
+  function allerA(nr, ch, v = null) { setLivreNr(nr); setChapitre(ch); setSurligne(v); window.scrollTo({ top: 0 }); }
+
+  function precedent() {
+    if (chapitre > 1) allerA(livreNr, chapitre - 1);
+    else if (livreNr > 1) { const p = LIVRES[livreNr - 2]; allerA(p.nr, p.chapitres); }
+  }
+  function suivant() {
+    if (chapitre < livre.chapitres) allerA(livreNr, chapitre + 1);
+    else if (livreNr < 66) allerA(livreNr + 1, 1);
+  }
+
+  function chercher(e) {
+    e.preventDefault();
+    const r = lireReference(recherche);
+    if (!r) { setMessageRecherche('Référence non reconnue. Exemples : Jean 3:16, Psaumes 23, 1 Corinthiens 13.'); return; }
+    setMessageRecherche('');
+    allerA(r.livre.nr, r.chapitre, r.verset);
+  }
+
+  const estSauve = (v) => sauves.some((s) => s.livre === livreNr && s.chapitre === chapitre && s.verset === v);
+  function basculer(v) {
+    const liste = estSauve(v.verset)
+      ? sauves.filter((s) => !(s.livre === livreNr && s.chapitre === chapitre && s.verset === v.verset))
+      : [...sauves, { livre: livreNr, chapitre, verset: v.verset }];
+    setSauves(liste);
+    ecrireVersetsSauves(liste);
+  }
+
+  async function partager(v) {
+    const texte = `« ${v.texte} » — ${nomLivre(livre, langue)} ${chapitre}:${v.verset} (${VERSIONS[version].court})\nMYCHURCH`;
+    try {
+      if (navigator.share) await navigator.share({ text: texte });
+      else { await navigator.clipboard.writeText(texte); setInfo('Verset copié.'); setTimeout(() => setInfo(''), 2000); }
+    } catch {}
+  }
+
+  const groupes = useMemo(() => [
+    ['Ancien Testament', LIVRES.filter((l) => l.testament === 'AT')],
+    ['Nouveau Testament', LIVRES.filter((l) => l.testament === 'NT')],
+  ], []);
+
+  return (
+    <div className="conteneur section" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 760 }}>
+      <h1 style={{ fontSize: 26 }}>Bible</h1>
+
+      <div className="puces">
+        {Object.values(VERSIONS).map((v) => (
+          <button key={v.code} type="button" className="puce" aria-pressed={version === v.code} onClick={() => changerVersion(v.code)}>
+            {v.nom} ({v.court})
+          </button>
+        ))}
+      </div>
+
+      <form className="barre-recherche" style={{ border: '1px solid var(--trait)' }} onSubmit={chercher} role="search">
+        <Icone nom="recherche" />
+        <label htmlFor="ref" style={{ position: 'absolute', left: -9999 }}>Référence biblique</label>
+        <input id="ref" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Aller à… ex. Jean 3:16" />
+      </form>
+      {messageRecherche ? <p className="discret" style={{ margin: 0 }}>{messageRecherche}</p> : null}
+
+      <div className="filtres">
+        <select aria-label="Livre" value={livreNr} onChange={(e) => allerA(Number(e.target.value), 1)}>
+          {groupes.map(([titre, liste]) => (
+            <optgroup key={titre} label={titre}>
+              {liste.map((l) => <option key={l.nr} value={l.nr}>{nomLivre(l, langue)}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <select aria-label="Chapitre" value={chapitre} onChange={(e) => allerA(livreNr, Number(e.target.value))}>
+          {Array.from({ length: livre.chapitres }, (_, i) => <option key={i + 1} value={i + 1}>Chapitre {i + 1}</option>)}
+        </select>
+      </div>
+
+      <article style={{ padding: 18, border: '1px solid var(--trait)', borderRadius: 18 }}>
+        <h2 style={{ marginBottom: 12 }}>{nomLivre(livre, langue)} {chapitre}</h2>
+        {erreur ? (
+          <div className="encadre">
+            <strong>Le texte n’a pas pu être chargé.</strong> {erreur}. Vérifiez votre connexion internet puis réessayez.
+            <div style={{ marginTop: 8 }}><button type="button" className="bouton petit" onClick={() => allerA(livreNr, chapitre, surligne)}>Réessayer</button></div>
+          </div>
+        ) : versets === null ? <p className="discret">Chargement…</p> : (
+          <div style={{ lineHeight: 1.75, fontSize: 17 }}>
+            {versets.map((v) => (
+              <p key={v.verset} id={`v${v.verset}`} style={{ margin: '0 0 8px', padding: '4px 6px', borderRadius: 8, background: surligne === v.verset ? 'rgba(232,137,43,.18)' : 'transparent' }}>
+                <sup style={{ fontWeight: 700, color: 'var(--primaire, #2F5BD6)', marginRight: 6 }}>{v.verset}</sup>
+                {v.texte}
+                <span style={{ whiteSpace: 'nowrap', marginLeft: 8 }}>
+                  <button type="button" aria-label={estSauve(v.verset) ? 'Retirer des versets enregistrés' : 'Enregistrer ce verset'} aria-pressed={estSauve(v.verset)}
+                    onClick={() => basculer(v)} style={{ background: 'none', border: 0, cursor: 'pointer', color: estSauve(v.verset) ? '#D6336C' : 'var(--discret, #6B7488)', verticalAlign: 'middle' }}>
+                    <Icone nom="coeur" taille={16} />
+                  </button>
+                  <button type="button" aria-label="Partager ce verset" onClick={() => partager(v)}
+                    style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--discret, #6B7488)', verticalAlign: 'middle' }}>
+                    <Icone nom="partage" taille={16} />
+                  </button>
+                </span>
+              </p>
+            ))}
+          </div>
+        )}
+        {info ? <p className="discret" role="status">{info}</p> : null}
+      </article>
+
+      <div className="ligne entre">
+        <button type="button" className="bouton petit" onClick={precedent} disabled={livreNr === 1 && chapitre === 1}>← Précédent</button>
+        <button type="button" className="bouton petit" onClick={suivant} disabled={livreNr === 66 && chapitre === livre.chapitres}>Suivant →</button>
+      </div>
+
+      {sauves.length ? (
+        <section>
+          <h2 style={{ fontSize: 18, marginBottom: 8 }}>Mes versets enregistrés</h2>
+          <div className="puces">
+            {sauves.map((s) => {
+              const l = LIVRES.find((x) => x.nr === s.livre);
+              return (
+                <button key={`${s.livre}-${s.chapitre}-${s.verset}`} type="button" className="puce" onClick={() => allerA(s.livre, s.chapitre, s.verset)}>
+                  {nomLivre(l, langue)} {s.chapitre}:{s.verset}
+                </button>
+              );
+            })}
+          </div>
+          <p className="discret" style={{ fontSize: 13 }}>Enregistrés sur cet appareil.</p>
+        </section>
+      ) : null}
+
+      <p className="discret" style={{ fontSize: 13 }}>
+        Textes dans le domaine public : Louis Segond 1910 et World English Bible. Source technique : API ouverte getBible.
+      </p>
+    </div>
+  );
+}
