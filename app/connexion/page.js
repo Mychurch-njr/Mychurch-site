@@ -7,66 +7,151 @@ import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 
+const GOOGLE_ACTIF = process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1';
+
+function traduire(msg = '') {
+  const m = msg.toLowerCase();
+  if (m.includes('invalid login credentials')) return 'E-mail ou mot de passe incorrect.';
+  if (m.includes('email not confirmed')) return 'Adresse e-mail non confirmée. Ouvrez le message de confirmation reçu par e-mail.';
+  if (m.includes('already registered') || m.includes('already been registered')) return 'Un compte existe déjà avec cet e-mail. Connectez-vous.';
+  if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes')) return 'Trop de tentatives. Patientez quelques minutes puis réessayez.';
+  if (m.includes('password') && m.includes('characters')) return 'Le mot de passe doit faire au moins 8 caractères.';
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Les inscriptions sont désactivées pour le moment.';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'Connexion internet indisponible. Réessayez.';
+  return msg || 'Une erreur est survenue. Réessayez.';
+}
+
 function Formulaire() {
   const router = useRouter();
   const retour = useSearchParams().get('retour') || '/compte';
   const { utilisateur, charge } = useUtilisateur();
-  const [mode, setMode] = useState('connexion'); // connexion | inscription | lien
+  const [mode, setMode] = useState('connexion'); // connexion | inscription | lien | oublie
+  const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
+  const [mdp2, setMdp2] = useState('');
+  const [voir, setVoir] = useState(false);
   const [etat, setEtat] = useState('saisie');
   const [message, setMessage] = useState('');
   const [erreur, setErreur] = useState('');
+  const [renvoi, setRenvoi] = useState(false);
 
   useEffect(() => { if (charge && utilisateur) router.replace(retour); }, [charge, utilisateur, retour, router]);
 
   if (!supabase) return <NonConfigure />;
 
+  function changer(id) { setMode(id); setErreur(''); setMessage(''); setRenvoi(false); }
+
   async function envoyer(e) {
     e.preventDefault();
-    setErreur(''); setMessage('');
-    if (!email.includes('@')) { setErreur('Saisissez une adresse e-mail valide.'); return; }
-    if (mode !== 'lien' && mdp.length < 8) { setErreur('Le mot de passe doit faire au moins 8 caractères.'); return; }
+    setErreur(''); setMessage(''); setRenvoi(false);
+    const adresse = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(adresse)) { setErreur('Saisissez une adresse e-mail valide.'); return; }
+    if ((mode === 'connexion' || mode === 'inscription') && mdp.length < 8) { setErreur('Le mot de passe doit faire au moins 8 caractères.'); return; }
+    if (mode === 'inscription') {
+      if (!nom.trim()) { setErreur('Indiquez votre nom.'); return; }
+      if (mdp !== mdp2) { setErreur('Les deux mots de passe ne sont pas identiques.'); return; }
+    }
     setEtat('envoi');
-    const redirection = `${window.location.origin}/compte`;
+    const origine = window.location.origin;
     let res;
-    if (mode === 'connexion') res = await supabase.auth.signInWithPassword({ email, password: mdp });
-    else if (mode === 'inscription') res = await supabase.auth.signUp({ email, password: mdp, options: { emailRedirectTo: redirection } });
-    else res = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirection } });
+    try {
+      if (mode === 'connexion') res = await supabase.auth.signInWithPassword({ email: adresse, password: mdp });
+      else if (mode === 'inscription') res = await supabase.auth.signUp({ email: adresse, password: mdp, options: { data: { nom: nom.trim() }, emailRedirectTo: `${origine}/compte` } });
+      else if (mode === 'oublie') res = await supabase.auth.resetPasswordForEmail(adresse, { redirectTo: `${origine}/connexion/nouveau-mot-de-passe` });
+      else res = await supabase.auth.signInWithOtp({ email: adresse, options: { emailRedirectTo: `${origine}/compte` } });
+    } catch (err) {
+      res = { error: { message: String(err && err.message) } };
+    }
     setEtat('saisie');
     if (res.error) {
-      setErreur(res.error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : res.error.message);
+      const msg = traduire(res.error.message);
+      setErreur(msg);
+      if (/non confirmée/.test(msg)) setRenvoi(true);
       return;
     }
-    if (mode === 'connexion') router.replace(retour);
-    else if (mode === 'inscription' && res.data.session) router.replace(retour);
-    else setMessage('Vérifiez votre boîte e-mail : un message de confirmation vient de vous être envoyé.');
+    if (mode === 'connexion') { router.replace(retour); return; }
+    if (mode === 'inscription') {
+      // E-mail déjà utilisé : Supabase renvoie un utilisateur sans identité
+      if (res.data.user && res.data.user.identities && res.data.user.identities.length === 0) { setErreur('Un compte existe déjà avec cet e-mail. Connectez-vous.'); return; }
+      if (res.data.session) { router.replace(retour); return; }
+      setMessage('Compte créé. Ouvrez le message de confirmation envoyé à votre adresse e-mail (pensez à regarder les courriers indésirables), puis revenez vous connecter.');
+      setRenvoi(true);
+      return;
+    }
+    if (mode === 'oublie') { setMessage('Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d’être envoyé.'); return; }
+    setMessage('Un lien de connexion vient de vous être envoyé par e-mail. Ouvrez-le sur cet appareil.');
   }
 
-  const titres = { connexion: 'Se connecter', inscription: 'Créer un compte', lien: 'Recevoir un lien de connexion' };
+  async function renvoyer() {
+    setErreur('');
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/compte` } });
+    if (error) setErreur(traduire(error.message)); else setMessage('Message de confirmation renvoyé.');
+  }
+
+  async function google() {
+    setErreur('');
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}${retour}` } });
+    if (error) setErreur(traduire(error.message));
+  }
+
+  const titres = { connexion: 'Se connecter', inscription: 'Créer un compte', lien: 'Recevoir un lien de connexion', oublie: 'Mot de passe oublié' };
+  const avecMdp = mode === 'connexion' || mode === 'inscription';
 
   return (
     <form className="panneau" onSubmit={envoyer} noValidate>
       <div className="puces" role="group" aria-label="Choisir une action">
         {Object.entries({ connexion: 'Connexion', inscription: 'Inscription', lien: 'Lien par e-mail' }).map(([id, t]) => (
-          <button key={id} type="button" className="puce" aria-pressed={mode === id} onClick={() => { setMode(id); setErreur(''); setMessage(''); }}>{t}</button>
+          <button key={id} type="button" className="puce" aria-pressed={mode === id} onClick={() => changer(id)}>{t}</button>
         ))}
       </div>
       <h1 style={{ fontSize: 26 }}>{titres[mode]}</h1>
-      <div className="champ"><label htmlFor="email">Adresse e-mail</label>
-        <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      </div>
-      {mode !== 'lien' ? (
-        <div className="champ"><label htmlFor="mdp">Mot de passe</label>
-          <input id="mdp" type="password" autoComplete={mode === 'connexion' ? 'current-password' : 'new-password'} value={mdp} onChange={(e) => setMdp(e.target.value)} required />
+
+      {mode === 'inscription' ? (
+        <div className="champ"><label htmlFor="nom">Votre nom</label>
+          <input id="nom" autoComplete="name" value={nom} onChange={(e) => setNom(e.target.value)} required />
         </div>
-      ) : <p className="discret" style={{ margin: 0 }}>Nous vous envoyons un lien : un clic suffit, sans mot de passe.</p>}
+      ) : null}
+      <div className="champ"><label htmlFor="email">Adresse e-mail</label>
+        <input id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      </div>
+      {avecMdp ? (
+        <div className="champ"><label htmlFor="mdp">Mot de passe {mode === 'inscription' ? '(8 caractères minimum)' : ''}</label>
+          <input id="mdp" type={voir ? 'text' : 'password'} autoComplete={mode === 'connexion' ? 'current-password' : 'new-password'} value={mdp} onChange={(e) => setMdp(e.target.value)} required />
+        </div>
+      ) : null}
+      {mode === 'inscription' ? (
+        <div className="champ"><label htmlFor="mdp2">Confirmer le mot de passe</label>
+          <input id="mdp2" type={voir ? 'text' : 'password'} autoComplete="new-password" value={mdp2} onChange={(e) => setMdp2(e.target.value)} required />
+        </div>
+      ) : null}
+      {avecMdp ? (
+        <label className="ligne" style={{ gap: 8, fontSize: 14 }}>
+          <input type="checkbox" checked={voir} onChange={(e) => setVoir(e.target.checked)} /> Afficher le mot de passe
+        </label>
+      ) : null}
+      {mode === 'lien' ? <p className="discret" style={{ margin: 0 }}>Nous vous envoyons un lien : un clic suffit, sans mot de passe.</p> : null}
+      {mode === 'oublie' ? <p className="discret" style={{ margin: 0 }}>Saisissez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p> : null}
+
       {erreur ? <p className="erreur" role="alert" style={{ margin: 0 }}>{erreur}</p> : null}
       {message ? <p className="encadre" role="status" style={{ margin: 0 }}>{message}</p> : null}
+      {renvoi ? <button type="button" className="bouton secondaire petit" onClick={renvoyer}>Renvoyer le message de confirmation</button> : null}
+
       <button className="bouton" type="submit" disabled={etat === 'envoi'}>{etat === 'envoi' ? 'Un instant…' : titres[mode]}</button>
+
+      {mode === 'connexion' ? (
+        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }} onClick={() => changer('oublie')}>Mot de passe oublié ?</button>
+      ) : null}
+      {mode === 'oublie' ? (
+        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }} onClick={() => changer('connexion')}>← Retour à la connexion</button>
+      ) : null}
+
+      {GOOGLE_ACTIF && (mode === 'connexion' || mode === 'inscription') ? (
+        <button type="button" className="bouton secondaire" onClick={google}>Continuer avec Google</button>
+      ) : null}
+
       <p className="discret" style={{ margin: 0 }}>
-        La connexion par SMS, Google et Apple sera ajoutée prochainement. En continuant, vous acceptez les{' '}
-        <Link href="/conditions">conditions d’utilisation</Link>.
+        En continuant, vous acceptez les <Link href="/conditions">conditions d’utilisation</Link>.
       </p>
     </form>
   );

@@ -64,3 +64,10 @@ npm run dev                  # http://localhost:3000
 - Tableaux de bord d'administration (4 niveaux) et modération des avis
 - Traductions anglais, lingala, arabe
 - Fournisseur de tuiles de carte dédié quand le trafic augmentera
+
+## Connexion et inscription (réglages Supabase)
+
+Dans Supabase > Authentication :
+1. **URL Configuration** : Site URL = l'adresse du site (ex. `https://mychurch-rdc.netlify.app`) ; Redirect URLs : ajouter `https://mychurch-rdc.netlify.app/**`.
+2. **Sign In / Providers > Email** : « Enable email provider » activé. Pour que l'inscription fonctionne tout de suite, désactiver « Confirm email » (l'envoi d'e-mails du plan gratuit est limité à quelques messages par heure).
+3. Facultatif, connexion Google : activer le fournisseur Google dans Supabase, puis ajouter la variable Netlify `NEXT_PUBLIC_GOOGLE_AUTH` = `1` et redéployer.

@@ -28,7 +28,7 @@ export default function Compte() {
   const estResponsable = roles.some((r) => r.niveau === 'responsable');
   const estAdmin = roles.some((r) => r.niveau !== 'responsable');
   const estCentral = roles.some((r) => r.niveau === 'central');
-  const nom = utilisateur.email.split('@')[0];
+  const nom = (utilisateur.user_metadata && utilisateur.user_metadata.nom) || utilisateur.email.split('@')[0];
   const Ligne = ({ href, icone, texte, couleur }) => (
     <Link href={href}><span style={{ color: couleur }}><Icone nom={icone} /></span>{texte}<span className="fleche"><Icone nom="chevron" /></span></Link>
   );
