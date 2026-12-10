@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { lienValide } from '@/lib/media';
 import { useUtilisateur } from '@/lib/auth';
 import { quand } from '@/lib/outils';
 import { NonConfigure, Statut } from '@/components/Elements';
 import Icone from '@/components/Icones';
 
-const TYPES = ['Culte', 'Prière', 'Conférence', 'Étude', 'Direct', 'Autre'];
+const TYPES = ['Culte', 'Prière', 'Conférence', 'Étude', 'Direct', 'Vidéo', 'Autre'];
 const CHAMPS = ['horaires', 'telephone', 'email', 'langues', 'presentation'];
 
 function Lieu({ lieu }) {
@@ -17,7 +18,7 @@ function Lieu({ lieu }) {
   const [etat, setEtat] = useState('');
   const [stats, setStats] = useState(null);
   const [evts, setEvts] = useState([]);
-  const [ev, setEv] = useState({ titre: '', type: 'Culte', debut: '' });
+  const [ev, setEv] = useState({ titre: '', type: 'Culte', debut: '', video_url: '' });
   const [erreurEv, setErreurEv] = useState('');
   const [an, setAn] = useState({ titre: '', texte: '' });
   const [etatAn, setEtatAn] = useState('');
@@ -26,7 +27,7 @@ function Lieu({ lieu }) {
   const completude = Math.round((CHAMPS.filter((c) => f[c].trim()).length / CHAMPS.length) * 100);
 
   const chargerEvts = () =>
-    supabase.from('evenements').select('id, titre, type, debut').eq('lieu_id', lieu.id).gte('debut', new Date().toISOString()).order('debut')
+    supabase.from('evenements').select('id, titre, type, debut, video_url').eq('lieu_id', lieu.id).order('debut', { ascending: false }).limit(30)
       .then(({ data }) => setEvts(data || []));
 
   useEffect(() => {
@@ -46,9 +47,11 @@ function Lieu({ lieu }) {
     e.preventDefault();
     setErreurEv('');
     if (!ev.titre.trim() || !ev.debut) { setErreurEv('Indiquez un titre et une date.'); return; }
-    const { error } = await supabase.from('evenements').insert({ lieu_id: lieu.id, titre: ev.titre.trim(), type: ev.type, debut: new Date(ev.debut).toISOString() });
+    const video = ev.video_url.trim();
+    if (video && !lienValide(video)) { setErreurEv('Le lien de la vidéo doit commencer par https://'); return; }
+    const { error } = await supabase.from('evenements').insert({ lieu_id: lieu.id, titre: ev.titre.trim(), type: ev.type, debut: new Date(ev.debut).toISOString(), video_url: video || null });
     if (error) { setErreurEv(error.message); return; }
-    setEv({ titre: '', type: 'Culte', debut: '' });
+    setEv({ titre: '', type: 'Culte', debut: '', video_url: '' });
     chargerEvts();
   }
 
@@ -98,16 +101,17 @@ function Lieu({ lieu }) {
             <div className="liste" style={{ marginBottom: 14 }}>
               {evts.map((x) => (
                 <div key={x.id} className="element">
-                  <span className="element-info"><strong>{x.titre}</strong><span className="discret">{quand(x.debut)} · {x.type}</span></span>
+                  <span className="element-info"><strong>{x.titre}</strong><span className="discret">{quand(x.debut)} · {x.type}{x.video_url ? ' · 🎥 vidéo' : ''}</span></span>
                   <button type="button" className="bouton secondaire petit" onClick={() => supprimer(x.id)} aria-label={`Supprimer ${x.titre}`}>Supprimer</button>
                 </div>
               ))}
             </div>
-          ) : <p className="discret" style={{ marginTop: 0 }}>Aucun événement à venir.</p>}
+          ) : <p className="discret" style={{ marginTop: 0 }}>Aucun événement publié.</p>}
           <form onSubmit={ajouter} className="grille-form">
             <div className="champ plein"><label htmlFor={`et-${lieu.id}`}>Titre</label><input id={`et-${lieu.id}`} value={ev.titre} onChange={(e) => setEv({ ...ev, titre: e.target.value })} /></div>
             <div className="champ"><label htmlFor={`ty-${lieu.id}`}>Type</label><select id={`ty-${lieu.id}`} value={ev.type} onChange={(e) => setEv({ ...ev, type: e.target.value })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
             <div className="champ"><label htmlFor={`d-${lieu.id}`}>Date et heure</label><input id={`d-${lieu.id}`} type="datetime-local" value={ev.debut} onChange={(e) => setEv({ ...ev, debut: e.target.value })} /></div>
+            <div className="champ plein"><label htmlFor={`v-${lieu.id}`}>Lien d’une vidéo (YouTube, facultatif)</label><input id={`v-${lieu.id}`} type="url" inputMode="url" value={ev.video_url} onChange={(e) => setEv({ ...ev, video_url: e.target.value })} placeholder="https://youtu.be/…" /></div>
             <div className="ligne plein"><button className="bouton petit" type="submit">Publier l’événement</button>{erreurEv ? <span className="erreur">{erreurEv}</span> : null}</div>
           </form>
         </div>

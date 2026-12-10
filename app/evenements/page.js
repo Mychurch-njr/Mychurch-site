@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { LigneEvenement, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import LecteurMedia from '@/components/LecteurMedia';
+import { useLangue } from '@/lib/i18n';
 
 const JOURS = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'];
 const cle = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -13,6 +15,15 @@ export default function Evenements() {
   const [mois, setMois] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [evts, setEvts] = useState(null);
   const [jour, setJour] = useState(null);
+  const { t } = useLangue();
+  const [vue, setVue] = useState('calendrier');
+  const [videos, setVideos] = useState(null);
+
+  useEffect(() => {
+    if (!supabase || vue !== 'videos' || videos) return;
+    supabase.from('evenements').select('id, titre, type, debut, video_url, lieu_id, lieux(nom, commune)').not('video_url', 'is', null).order('debut', { ascending: false }).limit(40)
+      .then(({ data }) => setVideos(data || []));
+  }, [vue, videos]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -39,7 +50,29 @@ export default function Evenements() {
 
   return (
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <h1 style={{ fontSize: 26 }}>Événements</h1>
+      <h1 style={{ fontSize: 26 }}>{t('Événements')}</h1>
+      <div className="puces" role="group" aria-label="Vue">
+        <button type="button" className="puce" aria-pressed={vue === 'calendrier'} onClick={() => setVue('calendrier')}>{t('Calendrier')}</button>
+        <button type="button" className="puce" aria-pressed={vue === 'videos'} onClick={() => setVue('videos')}>{t('Vidéos des églises')}</button>
+      </div>
+      {vue === 'videos' ? (
+        videos === null ? <p className="discret">{t('Chargement…')}</p> : videos.length === 0 ? (
+          <div className="vide">{t('Aucune vidéo publiée pour le moment.')}</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {videos.map((v) => (
+              <article key={v.id} style={{ border: '1px solid var(--trait)', borderRadius: 18, padding: 12, background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div>
+                  <strong>{v.titre}</strong>
+                  <div className="discret">{v.lieux ? <Link href={`/lieu/${v.lieu_id}`}>{v.lieux.nom}</Link> : null}{v.lieux && v.lieux.commune ? ` · ${v.lieux.commune}` : ''}</div>
+                </div>
+                <LecteurMedia url={v.video_url} titre={v.titre} />
+              </article>
+            ))}
+          </div>
+        )
+      ) : (
+      <>
       <div className="panneau">
         <div className="ligne entre">
           <button type="button" className="rond" style={{ background: 'var(--doux)' }} aria-label="Mois précédent" onClick={() => setMois(new Date(mois.getFullYear(), mois.getMonth() - 1, 1))}><Icone nom="retour" /></button>
@@ -60,6 +93,8 @@ export default function Evenements() {
       {evts === null ? <p className="discret">Chargement…</p> : liste.length ? (
         <div className="liste">{liste.map((e) => <LigneEvenement key={e.id} evenement={e} />)}</div>
       ) : <div className="vide">Aucun événement {jour ? 'ce jour-là' : 'ce mois-ci'}.</div>}
+      </>
+      )}
     </div>
   );
 }

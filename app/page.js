@@ -14,7 +14,7 @@ const TUILES = [
   { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#16348C' },
   { href: '/evenements', texte: 'Événements', icone: 'calendrier', fond: '#2F5BD6' },
   { href: '/bible', texte: 'Bible', icone: 'livre', fond: '#F2A93B' },
-  { href: '/favoris', texte: 'Favoris', icone: 'coeur', fond: '#16348C' },
+  { href: '/musique', texte: 'Musique', icone: 'musique', fond: '#16348C' },
 ];
 
 export default function Accueil() {

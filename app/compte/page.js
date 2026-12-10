@@ -27,6 +27,7 @@ export default function Compte() {
   async function deconnexion() { await supabase.auth.signOut(); router.replace('/'); }
   const estResponsable = roles.some((r) => r.niveau === 'responsable');
   const estAdmin = roles.some((r) => r.niveau !== 'responsable');
+  const estCentral = roles.some((r) => r.niveau === 'central');
   const nom = utilisateur.email.split('@')[0];
   const Ligne = ({ href, icone, texte, couleur }) => (
     <Link href={href}><span style={{ color: couleur }}><Icone nom={icone} /></span>{texte}<span className="fleche"><Icone nom="chevron" /></span></Link>
@@ -53,7 +54,7 @@ export default function Compte() {
       ) : (
         <div className="encadre ligne entre"><span><strong>{t('Vous gérez un lieu de culte ?')}</strong> {t('Proposez-le pour accéder à l’espace professionnel.')}</span><Link className="bouton petit" href="/proposer">{t('Proposer mon lieu')}</Link></div>
       )}
-      {estAdmin ? <div className="encadre"><strong>Rôle d’administration détecté.</strong> Le tableau de bord d’administration arrive dans une prochaine version.</div> : null}
+      {estCentral ? <div className="menu-liste"><Ligne href="/admin" icone="stats" texte="Administration (musique, clips, vidéos)" couleur="#F2A93B" /></div> : estAdmin ? <div className="encadre"><strong>Rôle d’administration détecté.</strong> Le tableau de bord arrive dans une prochaine version.</div> : null}
 
       <button type="button" className="bouton secondaire" onClick={deconnexion}>{t('Se déconnecter')}</button>
     </div>
