@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useUtilisateur } from '@/lib/auth';
 import Icone from '@/components/Icones';
 import Logo from '@/components/Logo';
+import SelecteurLangue from '@/components/SelecteurLangue';
 import { useLangue } from '@/lib/i18n';
 
 const LIENS = [
@@ -36,9 +37,11 @@ export default function EnTete() {
             <Link key={l.href} href={l.href} aria-current={actif(l) ? 'page' : undefined}>{t(l.texte)}</Link>
           ))}
           <Link href="/notifications" aria-label="Notifications"><Icone nom="cloche" taille={20} /></Link>
+          <SelecteurLangue />
           {utilisateur ? <Link href="/compte" className="menu-compte">{t('Mon compte')}</Link> : <Link href="/connexion" className="menu-compte">{t('Se connecter')}</Link>}
         </nav>
-        <Link href="/notifications" className="cloche" aria-label="Notifications"><Icone nom="cloche" /></Link>
+        <span className="actions-mobile"><SelecteurLangue />
+  <Link href="/notifications" className="cloche" aria-label="Notifications"><Icone nom="cloche" /></Link></span>
       </div>
     </header>
   );
