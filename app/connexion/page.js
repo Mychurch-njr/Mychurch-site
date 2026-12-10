@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
+import { useLangue } from '@/lib/i18n';
 
 const GOOGLE_ACTIF = process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1';
 
@@ -22,6 +23,7 @@ function traduire(msg = '') {
 }
 
 function Formulaire() {
+  const { t: tr } = useLangue();
   const router = useRouter();
   const retour = useSearchParams().get('retour') || '/compte';
   const { utilisateur, charge } = useUtilisateur();
@@ -102,52 +104,52 @@ function Formulaire() {
     <form className="panneau" onSubmit={envoyer} noValidate>
       <div className="puces" role="group" aria-label="Choisir une action">
         {Object.entries({ connexion: 'Connexion', inscription: 'Inscription', lien: 'Lien par e-mail' }).map(([id, t]) => (
-          <button key={id} type="button" className="puce" aria-pressed={mode === id} onClick={() => changer(id)}>{t}</button>
+          <button key={id} type="button" className="puce" aria-pressed={mode === id} onClick={() => changer(id)}>{tr(t)}</button>
         ))}
       </div>
-      <h1 style={{ fontSize: 26 }}>{titres[mode]}</h1>
+      <h1 style={{ fontSize: 26 }}>{tr(titres[mode])}</h1>
 
       {mode === 'inscription' ? (
-        <div className="champ"><label htmlFor="nom">Votre nom</label>
+        <div className="champ"><label htmlFor="nom">{tr('Votre nom')}</label>
           <input id="nom" autoComplete="name" value={nom} onChange={(e) => setNom(e.target.value)} required />
         </div>
       ) : null}
-      <div className="champ"><label htmlFor="email">Adresse e-mail</label>
+      <div className="champ"><label htmlFor="email">{tr('Adresse e-mail')}</label>
         <input id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </div>
       {avecMdp ? (
-        <div className="champ"><label htmlFor="mdp">Mot de passe {mode === 'inscription' ? '(8 caractères minimum)' : ''}</label>
+        <div className="champ"><label htmlFor="mdp">{mode === 'inscription' ? tr('Mot de passe (8 caractères minimum)') : tr('Mot de passe')}</label>
           <input id="mdp" type={voir ? 'text' : 'password'} autoComplete={mode === 'connexion' ? 'current-password' : 'new-password'} value={mdp} onChange={(e) => setMdp(e.target.value)} required />
         </div>
       ) : null}
       {mode === 'inscription' ? (
-        <div className="champ"><label htmlFor="mdp2">Confirmer le mot de passe</label>
+        <div className="champ"><label htmlFor="mdp2">{tr('Confirmer le mot de passe')}</label>
           <input id="mdp2" type={voir ? 'text' : 'password'} autoComplete="new-password" value={mdp2} onChange={(e) => setMdp2(e.target.value)} required />
         </div>
       ) : null}
       {avecMdp ? (
         <label className="ligne" style={{ gap: 8, fontSize: 14 }}>
-          <input type="checkbox" checked={voir} onChange={(e) => setVoir(e.target.checked)} /> Afficher le mot de passe
+          <input type="checkbox" checked={voir} onChange={(e) => setVoir(e.target.checked)} /> {tr('Afficher le mot de passe')}
         </label>
       ) : null}
-      {mode === 'lien' ? <p className="discret" style={{ margin: 0 }}>Nous vous envoyons un lien : un clic suffit, sans mot de passe.</p> : null}
-      {mode === 'oublie' ? <p className="discret" style={{ margin: 0 }}>Saisissez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p> : null}
+      {mode === 'lien' ? <p className="discret" style={{ margin: 0 }}>{tr('Nous vous envoyons un lien : un clic suffit, sans mot de passe.')}</p> : null}
+      {mode === 'oublie' ? <p className="discret" style={{ margin: 0 }}>{tr('Saisissez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.')}</p> : null}
 
       {erreur ? <p className="erreur" role="alert" style={{ margin: 0 }}>{erreur}</p> : null}
       {message ? <p className="encadre" role="status" style={{ margin: 0 }}>{message}</p> : null}
-      {renvoi ? <button type="button" className="bouton secondaire petit" onClick={renvoyer}>Renvoyer le message de confirmation</button> : null}
+      {renvoi ? <button type="button" className="bouton secondaire petit" onClick={renvoyer}>{tr('Renvoyer le message de confirmation')}</button> : null}
 
-      <button className="bouton" type="submit" disabled={etat === 'envoi'}>{etat === 'envoi' ? 'Un instant…' : titres[mode]}</button>
+      <button className="bouton" type="submit" disabled={etat === 'envoi'}>{etat === 'envoi' ? tr('Un instant…') : tr(titres[mode])}</button>
 
       {mode === 'connexion' ? (
-        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }} onClick={() => changer('oublie')}>Mot de passe oublié ?</button>
+        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }} onClick={() => changer('oublie')}>{tr('Mot de passe oublié ?')}</button>
       ) : null}
       {mode === 'oublie' ? (
-        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }} onClick={() => changer('connexion')}>← Retour à la connexion</button>
+        <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }} onClick={() => changer('connexion')}>{tr('← Retour à la connexion')}</button>
       ) : null}
 
       {GOOGLE_ACTIF && (mode === 'connexion' || mode === 'inscription') ? (
-        <button type="button" className="bouton secondaire" onClick={google}>Continuer avec Google</button>
+        <button type="button" className="bouton secondaire" onClick={google}>{tr('Continuer avec Google')}</button>
       ) : null}
 
       <p className="discret" style={{ margin: 0 }}>

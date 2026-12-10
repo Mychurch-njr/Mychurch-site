@@ -1,10 +1,14 @@
+'use client';
+
 import Link from 'next/link';
 import { RELIGIONS, formatKm, initiales, adresse, jourMois, quand, note1 } from '@/lib/outils';
 import Icone from '@/components/Icones';
+import { useLangue } from '@/lib/i18n';
 
 export function Statut({ statut }) {
-  if (statut === 'verifie') return <span className="tag tag-ok">✓ Vérifié</span>;
-  if (statut === 'en_attente') return <span className="tag tag-attente">Vérification en cours</span>;
+  const { t } = useLangue();
+  if (statut === 'verifie') return <span className="tag tag-ok">{t('✓ Vérifié')}</span>;
+  if (statut === 'en_attente') return <span className="tag tag-attente">{t('Vérification en cours')}</span>;
   return null;
 }
 
@@ -14,17 +18,19 @@ export function PointReligion({ religion }) {
 }
 
 export function Note({ note, nb }) {
+  const { t } = useLangue();
   if (note == null) return null;
   return (
     <span>
       <span className="etoile">★ {note1(note)}</span>
-      {nb != null ? <span className="discret"> ({nb} avis)</span> : null}
+      {nb != null ? <span className="discret"> ({nb} {t('avis')})</span> : null}
     </span>
   );
 }
 
 // Ligne de résultat (liste de recherche, favoris)
 export function ElementLieu({ lieu, action }) {
+  const { t } = useLangue();
   const r = RELIGIONS[lieu.religion_id] || RELIGIONS.chr;
   return (
     <div className="element">
@@ -34,7 +40,7 @@ export function ElementLieu({ lieu, action }) {
           <strong>{lieu.nom}</strong>
           <span className="discret"><PointReligion religion={lieu.religion_id} /> {[lieu.confession || r.nom, lieu.distance_km != null ? formatKm(lieu.distance_km) : null].filter(Boolean).join(' · ')}</span>
           <span className="discret">{lieu.quartier || lieu.commune || adresse(lieu)}</span>
-          <span className="ligne"><Note note={lieu.note_moyenne} />{lieu.statut === 'verifie' ? <span className="tag tag-ok">✓ Vérifié</span> : null}</span>
+          <span className="ligne"><Note note={lieu.note_moyenne} />{lieu.statut === 'verifie' ? <span className="tag tag-ok">{t('✓ Vérifié')}</span> : null}</span>
         </span>
       </Link>
       {action || <Icone nom="chevron" />}
@@ -60,7 +66,8 @@ export function CarteLieu({ lieu }) {
 }
 
 export function LigneEvenement({ evenement, action }) {
-  const { jour, mois } = jourMois(evenement.debut);
+  const { locale } = useLangue();
+  const { jour, mois } = jourMois(evenement.debut, locale);
   const lieu = evenement.lieux;
   return (
     <div className="element">
@@ -68,7 +75,7 @@ export function LigneEvenement({ evenement, action }) {
         <span className="date-bloc"><b>{jour}</b><span>{mois}</span></span>
         <span className="element-info">
           <strong>{evenement.titre}</strong>
-          <span className="discret">{quand(evenement.debut)}{evenement.type ? ` · ${evenement.type}` : ''}</span>
+          <span className="discret">{quand(evenement.debut, locale)}{evenement.type ? ` · ${evenement.type}` : ''}</span>
           {lieu ? <span className="discret">{lieu.nom}{lieu.commune ? ` · ${lieu.commune}` : ''}</span> : null}
         </span>
       </Link>

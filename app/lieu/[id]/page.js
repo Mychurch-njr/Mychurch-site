@@ -10,6 +10,7 @@ import { KINSHASA, RELIGIONS, adresse, distanceKm, formatKm, initiales, note1 } 
 import { LigneEvenement, NonConfigure, PointReligion, Statut } from '@/components/Elements';
 import FeuilleItineraire from '@/components/FeuilleItineraire';
 import Icone from '@/components/Icones';
+import { useLangue } from '@/lib/i18n';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
   ssr: false,
@@ -20,6 +21,7 @@ const ONGLETS = [['infos', 'Infos'], ['avis', 'Avis'], ['evenements', 'Événeme
 
 export default function FicheLieu() {
   const { id } = useParams();
+  const { t, langue } = useLangue();
   const { utilisateur } = useUtilisateur();
   const [lieu, setLieu] = useState(undefined);
   const [branches, setBranches] = useState([]);
@@ -78,21 +80,21 @@ export default function FicheLieu() {
 
   async function envoyerAvis(e) {
     e.preventDefault();
-    if (!note) { setEtatAvis('Choisissez une note de 1 à 5.'); return; }
+    if (!note) { setEtatAvis(t('Choisissez une note de 1 à 5.')); return; }
     setEtatAvis('envoi');
     const { error } = await supabase.from('avis').insert({ lieu_id: id, auteur: utilisateur.id, note, texte: texteAvis.trim() || null });
-    if (error) { setEtatAvis(error.code === '23505' ? 'Vous avez déjà donné votre avis sur ce lieu.' : `Échec : ${error.message}`); return; }
+    if (error) { setEtatAvis(error.code === '23505' ? t('Vous avez déjà donné votre avis sur ce lieu.') : `Échec : ${error.message}`); return; }
     setEtatAvis('ok');
   }
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
-  if (lieu === undefined) return <div className="conteneur section discret">Chargement…</div>;
+  if (lieu === undefined) return <div className="conteneur section discret">{t('Chargement…')}</div>;
   if (!lieu) {
     return (
       <div className="conteneur section">
-        <h1>Lieu introuvable</h1>
+        <h1>{t('Lieu introuvable')}</h1>
         {erreur ? <p className="discret">{erreur}</p> : null}
-        <p><Link href="/recherche">Retour à la recherche</Link></p>
+        <p><Link href="/recherche">{t('Retour à la recherche')}</Link></p>
       </div>
     );
   }
@@ -109,37 +111,37 @@ export default function FicheLieu() {
       <div className="fiche-bandeau" style={{ background: lieu.photo_url ? `linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 40%), center / cover no-repeat url("${lieu.photo_url}"), ${r.couleur}` : `linear-gradient(135deg, ${r.couleur}, ${r.couleur}99)` }}>
         {lieu.photo_url ? null : initiales(lieu.nom)}
         <div className="fiche-actions-haut">
-          <Link href="/recherche" className="rond" aria-label="Retour"><Icone nom="retour" /></Link>
+          <Link href="/recherche" className="rond" aria-label={t('Retour')}><Icone nom="retour" /></Link>
           <span className="ligne" style={{ flexWrap: 'nowrap' }}>
-            <button type="button" className="rond" aria-pressed={suivi} aria-label={suivi ? 'Ne plus suivre' : 'Suivre ce lieu'} onClick={basculerSuivi}><Icone nom="coeur" rempli={suivi} /></button>
-            <button type="button" className="rond" aria-label="Partager" onClick={partager}><Icone nom="partage" /></button>
+            <button type="button" className="rond" aria-pressed={suivi} aria-label={suivi ? t('Ne plus suivre') : t('Suivre ce lieu')} onClick={basculerSuivi}><Icone nom="coeur" rempli={suivi} /></button>
+            <button type="button" className="rond" aria-label={t('Partager')} onClick={partager}><Icone nom="partage" /></button>
           </span>
         </div>
       </div>
 
       <div className="conteneur">
         <div className="fiche-tete">
-          <h1>{lieu.nom}{lieu.statut === 'verifie' ? <span className="verifie-icone" title="Profil vérifié"><Icone nom="verifie" taille={26} /></span> : null}</h1>
+          <h1>{lieu.nom}{lieu.statut === 'verifie' ? <span className="verifie-icone" title={t('Profil vérifié')}><Icone nom="verifie" taille={26} /></span> : null}</h1>
           <span className="discret"><PointReligion religion={lieu.religion_id} /> {[lieu.confession || r.nom, lieu.denomination, lieu.organisation].filter(Boolean).join(' · ')}</span>
           <span className="ligne">
-            {moyenne != null ? <span><span className="etoile">★ {note1(moyenne)}</span> <span className="discret">({avis.length} avis)</span></span> : <span className="discret">Pas encore d’avis</span>}
+            {moyenne != null ? <span><span className="etoile">★ {note1(moyenne)}</span> <span className="discret">({avis.length} {t('avis')})</span></span> : <span className="discret">{t('Pas encore d’avis')}</span>}
             {lieu.statut !== 'verifie' ? <Statut statut={lieu.statut} /> : null}
-            {copie ? <span className="tag tag-ok">Lien copié</span> : null}
+            {copie ? <span className="tag tag-ok">{t('Lien copié')}</span> : null}
           </span>
         </div>
 
-        <div role="tablist" className="onglets-fiche" aria-label="Sections de la fiche">
-          {ONGLETS.map(([k, t]) => (
-            <button key={k} role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)}>{t}{k === 'avis' && avis.length ? ` (${avis.length})` : ''}</button>
+        <div role="tablist" className="onglets-fiche" aria-label={t('Sections de la fiche')}>
+          {ONGLETS.map(([k, nom]) => (
+            <button key={k} role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)}>{t(nom)}{k === 'avis' && avis.length ? ` (${avis.length})` : ''}</button>
           ))}
         </div>
 
         <div className="actions-fiche">
           {lieu.telephone ? (
-            <a className="action" href={`tel:${lieu.telephone.replace(/\s/g, '')}`}><Icone nom="tel" />Appeler</a>
-          ) : <span className="action" style={{ opacity: .5 }}><Icone nom="tel" />Appeler</span>}
-          <button type="button" className="action" onClick={() => setFeuille(true)} disabled={lieu.lat == null}><Icone nom="itineraire" />Itinéraire</button>
-          <button type="button" className="action" aria-pressed={suivi} onClick={basculerSuivi}><Icone nom="coeur" rempli={suivi} />{suivi ? 'Abonné' : 'S’abonner'}</button>
+            <a className="action" href={`tel:${lieu.telephone.replace(/\s/g, '')}`}><Icone nom="tel" />{t('Appeler')}</a>
+          ) : <span className="action" style={{ opacity: .5 }}><Icone nom="tel" />{t('Appeler')}</span>}
+          <button type="button" className="action" onClick={() => setFeuille(true)} disabled={lieu.lat == null}><Icone nom="itineraire" />{t('Itinéraire')}</button>
+          <button type="button" className="action" aria-pressed={suivi} onClick={basculerSuivi}><Icone nom="coeur" rempli={suivi} />{suivi ? t('Abonné') : t('S’abonner')}</button>
         </div>
 
         <div className="fiche-corps">
@@ -147,17 +149,17 @@ export default function FicheLieu() {
             {onglet === 'infos' ? (
               <>
                 {lieu.statut === 'verifie' ? (
-                  <div className="verif ok"><strong>Profil vérifié par MYCHURCH.</strong> Le badge confirme l’exactitude des informations ; il ne constitue pas une reconnaissance religieuse.</div>
+                  <div className="verif ok"><strong>{t('Profil vérifié par MYCHURCH.')}</strong> {t('Le badge confirme l’exactitude des informations ; il ne constitue pas une reconnaissance religieuse.')}</div>
                 ) : (
-                  <div className="verif attente"><strong>Vérification en cours.</strong> Ces informations n’ont pas encore été confirmées par un modérateur.</div>
+                  <div className="verif attente"><strong>{t('Vérification en cours.')}</strong> {t('Ces informations n’ont pas encore été confirmées par un modérateur.')}</div>
                 )}
-                {lieu.presentation ? (<section><h2 style={{ fontSize: 18, marginBottom: 6 }}>Présentation</h2><p style={{ margin: 0 }}>{lieu.presentation}</p></section>) : null}
+                {lieu.presentation ? (<section><h2 style={{ fontSize: 18, marginBottom: 6 }}>{t('Présentation')}</h2><p style={{ margin: 0 }}>{lieu.presentation}</p></section>) : null}
                 <dl className="faits">
-                  <dt>Adresse</dt><dd>{adresse(lieu) || '—'}</dd>
-                  {lieu.horaires ? (<><dt>Horaires</dt><dd>{lieu.horaires}</dd></>) : null}
-                  {lieu.langues ? (<><dt>Langues</dt><dd>{lieu.langues}</dd></>) : null}
-                  {lieu.telephone ? (<><dt>Téléphone</dt><dd><a href={`tel:${lieu.telephone.replace(/\s/g, '')}`}>{lieu.telephone}</a></dd></>) : null}
-                  {lieu.email ? (<><dt>E-mail</dt><dd>{lieu.email}</dd></>) : null}
+                  <dt>{t('Adresse')}</dt><dd>{adresse(lieu) || '—'}</dd>
+                  {lieu.horaires ? (<><dt>{t('Horaires')}</dt><dd>{lieu.horaires}</dd></>) : null}
+                  {lieu.langues ? (<><dt>{t('Langues')}</dt><dd>{lieu.langues}</dd></>) : null}
+                  {lieu.telephone ? (<><dt>{t('Téléphone')}</dt><dd><a href={`tel:${lieu.telephone.replace(/\s/g, '')}`}>{lieu.telephone}</a></dd></>) : null}
+                  {lieu.email ? (<><dt>{t('E-mail')}</dt><dd>{lieu.email}</dd></>) : null}
                 </dl>
               </>
             ) : null}
@@ -166,32 +168,32 @@ export default function FicheLieu() {
               <>
                 {avis.length ? (
                   <div className="note-grande">
-                    <div><b>{note1(moyenne)}</b><div className="etoile">{'★'.repeat(Math.round(moyenne))}</div><span className="discret">({avis.length} avis)</span></div>
+                    <div><b>{note1(moyenne)}</b><div className="etoile">{'★'.repeat(Math.round(moyenne))}</div><span className="discret">({avis.length} {t('avis')})</span></div>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
                       {repartition.map(({ n, nb }) => (
                         <div key={n} className="barre-note"><span>{n} ★</span><i><span style={{ width: `${Math.round((nb / avis.length) * 100)}%`, display: 'block' }} /></i><span>{Math.round((nb / avis.length) * 100)}%</span></div>
                       ))}
                     </div>
                   </div>
-                ) : <p className="discret" style={{ margin: 0 }}>Pas encore d’avis.</p>}
+                ) : <p className="discret" style={{ margin: 0 }}>{t('Pas encore d’avis.')}</p>}
 
                 {!utilisateur ? (
-                  <Link className="bouton secondaire" href={`/connexion?retour=/lieu/${id}`}>Connectez-vous pour ajouter un avis</Link>
+                  <Link className="bouton secondaire" href={`/connexion?retour=/lieu/${id}`}>{t('Connectez-vous pour ajouter un avis')}</Link>
                 ) : etatAvis === 'ok' ? (
-                  <p className="encadre" role="status" style={{ margin: 0 }}>Merci ! Votre avis sera publié après modération.</p>
+                  <p className="encadre" role="status" style={{ margin: 0 }}>{t('Merci ! Votre avis sera publié après modération.')}</p>
                 ) : (
                   <form className="panneau" onSubmit={envoyerAvis}>
-                    <strong>Ajouter un avis</strong>
+                    <strong>{t('Ajouter un avis')}</strong>
                     <div className="puces" role="group" aria-label="Note">
                       {[1, 2, 3, 4, 5].map((n) => (
                         <button key={n} type="button" className="puce" aria-pressed={note === n} aria-label={`${n} sur 5`} onClick={() => setNote(n)}>{'★'.repeat(n)}</button>
                       ))}
                     </div>
-                    <div className="champ"><label htmlFor="avis-texte">Commentaire (facultatif, respectueux)</label>
+                    <div className="champ"><label htmlFor="avis-texte">{t('Commentaire (facultatif, respectueux)')}</label>
                       <textarea id="avis-texte" value={texteAvis} onChange={(e) => setTexteAvis(e.target.value)} maxLength={600} />
                     </div>
                     <div className="ligne">
-                      <button className="bouton petit" type="submit" disabled={etatAvis === 'envoi'}>Publier mon avis</button>
+                      <button className="bouton petit" type="submit" disabled={etatAvis === 'envoi'}>{t('Publier mon avis')}</button>
                       {etatAvis && etatAvis !== 'envoi' ? <span className="erreur">{etatAvis}</span> : null}
                     </div>
                   </form>
@@ -201,7 +203,7 @@ export default function FicheLieu() {
                   {avis.map((x) => (
                     <div key={x.id} style={{ borderTop: '1px solid var(--trait)', paddingTop: 10 }}>
                       <span className="etoile">{'★'.repeat(x.note)}</span>{' '}
-                      <span className="discret">{new Date(x.cree_le).toLocaleDateString('fr-FR')}</span>
+                      <span className="discret">{new Date(x.cree_le).toLocaleDateString(langue === 'en' ? 'en-GB' : 'fr-FR')}</span>
                       {x.texte ? <p style={{ margin: '4px 0 0' }}>{x.texte}</p> : null}
                     </div>
                   ))}
@@ -211,20 +213,20 @@ export default function FicheLieu() {
 
             {onglet === 'evenements' ? (
               evenements.length ? <div className="liste">{evenements.map((ev) => <LigneEvenement key={ev.id} evenement={ev} />)}</div>
-                : <div className="vide">Aucun événement publié.</div>
+                : <div className="vide">{t('Aucun événement publié.')}</div>
             ) : null}
 
             {onglet === 'medias' ? (
               photos.length ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
                   {photos.map((p) => (
-                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" aria-label="Agrandir la photo">
+                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" aria-label={t('Agrandir la photo')}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 12, display: 'block' }} />
                     </a>
                   ))}
                 </div>
-              ) : <div className="vide"><Icone nom="media" taille={36} /><br />Ce lieu n’a pas encore publié de photos.</div>
+              ) : <div className="vide"><Icone nom="media" taille={36} /><br />{t('Ce lieu n’a pas encore publié de photos.')}</div>
             ) : null}
           </div>
 
@@ -234,14 +236,14 @@ export default function FicheLieu() {
             ) : null}
             {branchesTriees.length > 1 ? (
               <div className="panneau" style={{ gap: 0 }}>
-                <h2 style={{ fontSize: 18, marginBottom: 8 }}>{branchesTriees.length} branches {lieu.organisation}</h2>
+                <h2 style={{ fontSize: 18, marginBottom: 8 }}>{branchesTriees.length} {t('branches')} {lieu.organisation}</h2>
                 {branchesTriees.map((b) => (
                   <Link key={b.id} href={`/lieu/${b.id}`} className="branche">
-                    <span><strong>{b.nom}</strong><br /><span className="discret">{b.commune}{b.id === lieu.id ? ' · cette fiche' : ''}</span></span>
+                    <span><strong>{b.nom}</strong><br /><span className="discret">{b.commune}{b.id === lieu.id ? ` · ${t('cette fiche')}` : ''}</span></span>
                     <span className="distance">{formatKm(b.distance_km)}</span>
                   </Link>
                 ))}
-                <p className="discret" style={{ margin: '10px 0 0' }}>Distances depuis le centre de Kinshasa.</p>
+                <p className="discret" style={{ margin: '10px 0 0' }}>{t('Distances depuis le centre de Kinshasa.')}</p>
               </div>
             ) : null}
           </aside>

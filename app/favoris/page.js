@@ -7,8 +7,10 @@ import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { ElementLieu, LigneEvenement, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import { useLangue } from '@/lib/i18n';
 
 function Favoris() {
+  const { t } = useLangue();
   const router = useRouter();
   const [onglet, setOnglet] = useState(useSearchParams().get('onglet') === 'evenements' ? 'evenements' : 'lieux');
   const { utilisateur, charge } = useUtilisateur();
@@ -35,26 +37,26 @@ function Favoris() {
   }
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
-  if (!utilisateur || lieux === null) return <div className="conteneur section discret">Chargement…</div>;
+  if (!utilisateur || lieux === null) return <div className="conteneur section discret">{t('Chargement…')}</div>;
 
   return (
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <h1 style={{ fontSize: 26 }}>Mes favoris</h1>
+      <h1 style={{ fontSize: 26 }}>{t('Mes favoris')}</h1>
       <div className="puces" role="group" aria-label="Type">
-        <button type="button" className="puce" aria-pressed={onglet === 'lieux'} onClick={() => setOnglet('lieux')}>Lieux de culte</button>
-        <button type="button" className="puce" aria-pressed={onglet === 'evenements'} onClick={() => setOnglet('evenements')}>Événements</button>
+        <button type="button" className="puce" aria-pressed={onglet === 'lieux'} onClick={() => setOnglet('lieux')}>{t('Lieux de culte')}</button>
+        <button type="button" className="puce" aria-pressed={onglet === 'evenements'} onClick={() => setOnglet('evenements')}>{t('Événements')}</button>
       </div>
       {onglet === 'lieux' ? (
         lieux.length ? (
           <div className="liste">
             {lieux.map((l) => (
-              <ElementLieu key={l.id} lieu={l} action={<button type="button" className="rond" style={{ background: 'transparent', color: 'var(--danger)', boxShadow: 'none' }} aria-label={`Ne plus suivre ${l.nom}`} onClick={() => retirer(l.id)}><Icone nom="poubelle" /></button>} />
+              <ElementLieu key={l.id} lieu={l} action={<button type="button" className="rond" style={{ background: 'transparent', color: 'var(--danger)', boxShadow: 'none' }} aria-label={`${t('Ne plus suivre')} ${l.nom}`} onClick={() => retirer(l.id)}><Icone nom="poubelle" /></button>} />
             ))}
           </div>
-        ) : <div className="vide">Vous ne suivez aucun lieu. Ouvrez une fiche et touchez « S’abonner ».<br /><br /><Link className="bouton petit" href="/recherche">Rechercher un lieu</Link></div>
+        ) : <div className="vide">{t('Vous ne suivez aucun lieu. Ouvrez une fiche et touchez « S’abonner ».')}<br /><br /><Link className="bouton petit" href="/recherche">{t('Rechercher un lieu')}</Link></div>
       ) : evts.length ? (
         <div className="liste">{evts.map((e) => <LigneEvenement key={e.id} evenement={e} />)}</div>
-      ) : <div className="vide">Aucun événement à venir dans les lieux que vous suivez.</div>}
+      ) : <div className="vide">{t('Aucun événement à venir dans les lieux que vous suivez.')}</div>}
     </div>
   );
 }
