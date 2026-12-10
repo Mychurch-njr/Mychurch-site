@@ -33,6 +33,7 @@ export default function FicheLieu() {
   const [etatAvis, setEtatAvis] = useState('');
   const [copie, setCopie] = useState(false);
   const [feuille, setFeuille] = useState(false);
+  const [photos, setPhotos] = useState([]);
 
   useEffect(() => {
     if (!supabase || !id) return;
@@ -42,6 +43,7 @@ export default function FicheLieu() {
       setLieu(data);
       if (!data) return;
       supabase.rpc('compter_vue', { p_lieu: id }).then(() => {}, () => {});
+      supabase.from('photos_lieux').select('id, url').eq('lieu_id', id).order('cree_le').then(({ data: ph }) => setPhotos(ph || []), () => {});
       const [b, e, a] = await Promise.all([
         data.organisation_id
           ? supabase.from('lieux_publics').select('id, nom, commune, religion_id, statut, lat, lng').eq('organisation_id', data.organisation_id)
@@ -104,8 +106,8 @@ export default function FicheLieu() {
 
   return (
     <>
-      <div className="fiche-bandeau" style={{ background: `linear-gradient(135deg, ${r.couleur}, ${r.couleur}99)` }}>
-        {initiales(lieu.nom)}
+      <div className="fiche-bandeau" style={{ background: lieu.photo_url ? `linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 40%), center / cover no-repeat url("${lieu.photo_url}"), ${r.couleur}` : `linear-gradient(135deg, ${r.couleur}, ${r.couleur}99)` }}>
+        {lieu.photo_url ? null : initiales(lieu.nom)}
         <div className="fiche-actions-haut">
           <Link href="/recherche" className="rond" aria-label="Retour"><Icone nom="retour" /></Link>
           <span className="ligne" style={{ flexWrap: 'nowrap' }}>
@@ -213,7 +215,16 @@ export default function FicheLieu() {
             ) : null}
 
             {onglet === 'medias' ? (
-              <div className="vide"><Icone nom="media" taille={36} /><br />Les photos et vidéos de ce lieu arriveront bientôt.</div>
+              photos.length ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
+                  {photos.map((p) => (
+                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" aria-label="Agrandir la photo">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 12, display: 'block' }} />
+                    </a>
+                  ))}
+                </div>
+              ) : <div className="vide"><Icone nom="media" taille={36} /><br />Ce lieu n’a pas encore publié de photos.</div>
             ) : null}
           </div>
 

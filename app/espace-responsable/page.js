@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { lienValide } from '@/lib/media';
+import { ajouterPhoto, definirCouverture, retirerPhoto } from '@/lib/photos';
 import { useUtilisateur } from '@/lib/auth';
 import { quand } from '@/lib/outils';
 import { NonConfigure, Statut } from '@/components/Elements';
@@ -20,6 +21,9 @@ function Lieu({ lieu }) {
   const [evts, setEvts] = useState([]);
   const [ev, setEv] = useState({ titre: '', type: 'Culte', debut: '', video_url: '' });
   const [erreurEv, setErreurEv] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [couverture, setCouverture] = useState(lieu.photo_url || null);
+  const [etatPhoto, setEtatPhoto] = useState('');
   const [an, setAn] = useState({ titre: '', texte: '' });
   const [etatAn, setEtatAn] = useState('');
   const maj = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -30,8 +34,39 @@ function Lieu({ lieu }) {
     supabase.from('evenements').select('id, titre, type, debut, video_url').eq('lieu_id', lieu.id).order('debut', { ascending: false }).limit(30)
       .then(({ data }) => setEvts(data || []));
 
+  const chargerPhotos = () =>
+    supabase.from('photos_lieux').select('id, url, chemin').eq('lieu_id', lieu.id).order('cree_le').then(({ data }) => setPhotos(data || []));
+
+  async function televerser(e) {
+    const fichiers = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!fichiers.length) return;
+    setEtatPhoto('Envoi en cours…');
+    try {
+      let premiere = photos.length === 0 && !couverture;
+      for (const f of fichiers) {
+        const { url } = await ajouterPhoto(lieu.id, f, premiere);
+        if (premiere) { setCouverture(url); premiere = false; }
+      }
+      setEtatPhoto('Photo ajoutée ✔');
+      chargerPhotos();
+    } catch (err) {
+      setEtatPhoto(`Échec : ${err.message}`);
+    }
+  }
+  async function choisirCouverture(url) { await definirCouverture(lieu.id, url); setCouverture(url); }
+  async function effacerPhoto(p) {
+    if (!window.confirm('Supprimer cette photo ?')) return;
+    const reste = photos.filter((x) => x.id !== p.id);
+    const nouvelle = couverture === p.url ? (reste[0] ? reste[0].url : null) : couverture;
+    await retirerPhoto(lieu.id, p, nouvelle);
+    setCouverture(nouvelle);
+    chargerPhotos();
+  }
+
   useEffect(() => {
     chargerEvts();
+    chargerPhotos();
     supabase.rpc('stats_lieu', { p_lieu: lieu.id }).then(({ data }) => setStats(data && data[0] ? data[0] : null), () => {});
   }, [lieu.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -78,6 +113,30 @@ function Lieu({ lieu }) {
         <div className="stat s2"><Icone nom="profil" /><b>{stats ? stats.abonnes : '—'}</b><span>Abonnés</span></div>
         <div className="stat s3"><Icone nom="verifie" /><b>{completude}%</b><span>Profil complet</span></div>
       </div>
+
+      <details className="pliant">
+        <summary>Photos de l’église</summary>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <p className="discret" style={{ margin: 0 }}>Ajoutez des photos de votre église. La première devient la photo de couverture ; vous pouvez en choisir une autre.</p>
+          <label className="bouton secondaire petit" style={{ alignSelf: 'flex-start', cursor: 'pointer' }}>
+            Ajouter des photos
+            <input type="file" accept="image/*" multiple onChange={televerser} style={{ display: 'none' }} />
+          </label>
+          {etatPhoto ? <span role="status" className="discret">{etatPhoto}</span> : null}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
+            {photos.map((p) => (
+              <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 12, outline: couverture === p.url ? '3px solid var(--jaune)' : 'none' }} />
+                <div className="ligne" style={{ gap: 6 }}>
+                  {couverture === p.url ? <span className="tag">Couverture</span> : <button type="button" className="bouton secondaire petit" onClick={() => choisirCouverture(p.url)}>Couverture</button>}
+                  <button type="button" className="bouton secondaire petit" onClick={() => effacerPhoto(p)}>Supprimer</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </details>
 
       <details className="pliant">
         <summary><Icone nom="pin" /> Gérer mon établissement</summary>

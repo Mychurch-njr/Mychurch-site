@@ -29,7 +29,7 @@ export function ElementLieu({ lieu, action }) {
   return (
     <div className="element">
       <Link href={`/lieu/${lieu.id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
-        <span className="vignette" style={{ background: r.couleur }}>{initiales(lieu.nom)}</span>
+        <span className="vignette" style={lieu.photo_url ? { background: `center / cover no-repeat url("${lieu.photo_url}"), ${r.couleur}` } : { background: r.couleur }}>{lieu.photo_url ? null : initiales(lieu.nom)}</span>
         <span className="element-info">
           <strong>{lieu.nom}</strong>
           <span className="discret"><PointReligion religion={lieu.religion_id} /> {[lieu.confession || r.nom, lieu.distance_km != null ? formatKm(lieu.distance_km) : null].filter(Boolean).join(' · ')}</span>
@@ -47,7 +47,7 @@ export function CarteLieu({ lieu }) {
   const r = RELIGIONS[lieu.religion_id] || RELIGIONS.chr;
   return (
     <Link href={`/lieu/${lieu.id}`} className="carte-lieu">
-      <div className="carte-lieu-image" style={{ background: `linear-gradient(135deg, ${r.couleur}, ${r.couleur}AA)` }}>{initiales(lieu.nom)}</div>
+      <div className="carte-lieu-image" style={{ background: lieu.photo_url ? `center / cover no-repeat url("${lieu.photo_url}"), ${r.couleur}` : `linear-gradient(135deg, ${r.couleur}, ${r.couleur}AA)` }}>{lieu.photo_url ? null : initiales(lieu.nom)}</div>
       <div className="carte-lieu-corps">
         <div className="carte-lieu-ligne"><strong>{lieu.nom}</strong>{lieu.statut === 'verifie' ? <span className="verifie-icone"><Icone nom="verifie" taille={18} /></span> : null}</div>
         <div className="carte-lieu-ligne discret">

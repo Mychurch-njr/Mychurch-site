@@ -29,6 +29,7 @@ Sur téléphone, une barre d'onglets (Accueil, Carte, Événements, Profil) s'af
    puis `sql/004-maquette-notes-annonces-stats.sql` (notes moyennes, annonces, vues et statistiques).
    puis `sql/005-christianisme-seulement.sql` (ne garde que le christianisme).
    puis `sql/006-musique-videos-admin.sql` (musique gospel, clips, profil administrateur, vidéos des églises).
+   puis `sql/008-photos-des-eglises.sql` (photos des églises), puis, pour tester, `sql/007-lieux-de-demonstration.sql` (lieux fictifs à supprimer avant le lancement).
 3. Ajoutez quelques lieux avec leur position (`st_makepoint(longitude, latitude)::geography`) et le statut
    `verifie` ou `en_attente` : seuls ces deux statuts apparaissent sur le site.
 
