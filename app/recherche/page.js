@@ -107,7 +107,7 @@ function Recherche() {
               {lieux && affiches.length === 0 && plusProche ? (
                 <div className="encadre">
                   Aucun résultat avec ces filtres. Le lieu correspondant le plus proche est{' '}
-                  <Link href={`/lieu/${plusProche.id}`}>{plusProche.nom}</Link>, à {formatKm(plusProche.distance_km)}.
+                  <Link href={`/lieu?id=${plusProche.id}`}>{plusProche.nom}</Link>, à {formatKm(plusProche.distance_km)}.
                 </div>
               ) : null}
               {lieux && affiches.length === 0 && !plusProche ? (

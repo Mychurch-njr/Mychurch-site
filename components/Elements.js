@@ -34,7 +34,7 @@ export function ElementLieu({ lieu, action }) {
   const r = RELIGIONS[lieu.religion_id] || RELIGIONS.chr;
   return (
     <div className="element">
-      <Link href={`/lieu/${lieu.id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
+      <Link href={`/lieu?id=${lieu.id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
         <span className="vignette" style={lieu.photo_url ? { background: `center / cover no-repeat url("${lieu.photo_url}"), ${r.couleur}` } : { background: r.couleur }}>{lieu.photo_url ? null : initiales(lieu.nom)}</span>
         <span className="element-info">
           <strong>{lieu.nom}</strong>
@@ -52,7 +52,7 @@ export function ElementLieu({ lieu, action }) {
 export function CarteLieu({ lieu }) {
   const r = RELIGIONS[lieu.religion_id] || RELIGIONS.chr;
   return (
-    <Link href={`/lieu/${lieu.id}`} className="carte-lieu">
+    <Link href={`/lieu?id=${lieu.id}`} className="carte-lieu">
       <div className="carte-lieu-image" style={{ background: lieu.photo_url ? `center / cover no-repeat url("${lieu.photo_url}"), ${r.couleur}` : `linear-gradient(135deg, ${r.couleur}, ${r.couleur}AA)` }}>{lieu.photo_url ? null : initiales(lieu.nom)}</div>
       <div className="carte-lieu-corps">
         <div className="carte-lieu-ligne"><strong>{lieu.nom}</strong>{lieu.statut === 'verifie' ? <span className="verifie-icone"><Icone nom="verifie" taille={18} /></span> : null}</div>
@@ -71,7 +71,7 @@ export function LigneEvenement({ evenement, action }) {
   const lieu = evenement.lieux;
   return (
     <div className="element">
-      <Link href={`/lieu/${evenement.lieu_id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
+      <Link href={`/lieu?id=${evenement.lieu_id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
         <span className="date-bloc"><b>{jour}</b><span>{mois}</span></span>
         <span className="element-info">
           <strong>{evenement.titre}</strong>

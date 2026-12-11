@@ -65,7 +65,7 @@ export default function Evenements() {
               <article key={v.id} style={{ border: '1px solid var(--trait)', borderRadius: 18, padding: 12, background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div>
                   <strong>{v.titre}</strong>
-                  <div className="discret">{v.lieux ? <Link href={`/lieu/${v.lieu_id}`}>{v.lieux.nom}</Link> : null}{v.lieux && v.lieux.commune ? ` · ${v.lieux.commune}` : ''}</div>
+                  <div className="discret">{v.lieux ? <Link href={`/lieu?id=${v.lieu_id}`}>{v.lieux.nom}</Link> : null}{v.lieux && v.lieux.commune ? ` · ${v.lieux.commune}` : ''}</div>
                 </div>
                 <LecteurMedia url={v.video_url} titre={v.titre} />
               </article>

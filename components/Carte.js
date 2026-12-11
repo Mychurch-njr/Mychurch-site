@@ -57,7 +57,7 @@ export default function Carte({ lieux = [], centre, focusId = null, hauteur = 44
       if (l.lat == null || l.lng == null) return;
       const el = document.createElement(onSelect ? 'button' : 'a');
       if (onSelect) { el.type = 'button'; el.addEventListener('click', () => onSelect(l)); }
-      else el.href = `/lieu/${l.id}`;
+      else el.href = `/lieu?id=${l.id}`;
       el.className = l.id === focusId ? 'pin pin-focus' : 'pin';
       el.style.background = (RELIGIONS[l.religion_id] || RELIGIONS.chr).couleur;
       el.title = l.nom;

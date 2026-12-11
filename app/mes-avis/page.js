@@ -30,7 +30,7 @@ export default function MesAvis() {
       {avis.length ? (
         <div className="liste">
           {avis.map((a) => (
-            <Link key={a.id} href={`/lieu/${a.lieu_id}`} className="element" style={{ textDecoration: 'none' }}>
+            <Link key={a.id} href={`/lieu?id=${a.lieu_id}`} className="element" style={{ textDecoration: 'none' }}>
               <span className="element-info">
                 <strong>{a.lieux?.nom || t('Lieu')}</strong>
                 <span><span className="etoile">{'★'.repeat(a.note)}</span> <span className="discret">{new Date(a.cree_le).toLocaleDateString(locale)}</span></span>

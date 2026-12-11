@@ -58,7 +58,7 @@ export default function PageCarte() {
             <Note note={choisi.note_moyenne} />
           </div>
           <div className="ligne" style={{ flexWrap: 'nowrap' }}>
-            <Link className="bouton secondaire" style={{ flex: 1 }} href={`/lieu/${choisi.id}`}>{t('Voir détails')}</Link>
+            <Link className="bouton secondaire" style={{ flex: 1 }} href={`/lieu?id=${choisi.id}`}>{t('Voir détails')}</Link>
             <button type="button" className="bouton" style={{ flex: 1 }} onClick={() => setFeuille(true)}>{t('Itinéraire')}</button>
           </div>
         </div>

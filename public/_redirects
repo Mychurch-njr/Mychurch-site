@@ -1,0 +1,2 @@
+# anciens liens /lieu/<id> -> /lieu?id=<id>
+/lieu/:id /lieu?id=:id 302

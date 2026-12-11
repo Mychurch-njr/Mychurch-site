@@ -51,7 +51,7 @@ export default function Notifications() {
       {items === null ? <p className="discret">{tr('Chargement…')}</p> : visibles.length ? (
         <div className="liste">
           {visibles.map((i) => (
-            <Link key={i.cle} href={`/lieu/${i.lieu}`} className="element" style={{ textDecoration: 'none' }}>
+            <Link key={i.cle} href={`/lieu?id=${i.lieu}`} className="element" style={{ textDecoration: 'none' }}>
               <span className="date-bloc" style={{ display: 'grid', placeItems: 'center', height: 48, width: 48 }}><Icone nom={i.icone} /></span>
               <span className="element-info"><strong>{i.titre}</strong><span className="discret">{i.detail}</span></span>
             </Link>

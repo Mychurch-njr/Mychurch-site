@@ -104,7 +104,7 @@ function Lieu({ lieu }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="ligne entre">
         <h2 style={{ fontSize: 22 }}>{lieu.nom}</h2>
-        <span className="ligne"><Statut statut={lieu.statut} /><Link className="bouton secondaire petit" href={`/lieu/${lieu.id}`}>Voir la fiche</Link></span>
+        <span className="ligne"><Statut statut={lieu.statut} /><Link className="bouton secondaire petit" href={`/lieu?id=${lieu.id}`}>Voir la fiche</Link></span>
       </div>
 
       <h3 style={{ fontSize: 16 }}>Statistiques clés</h3>
