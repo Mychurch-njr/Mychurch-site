@@ -19,6 +19,9 @@ export default function Admin() {
   const [message, setMessage] = useState('');
   const [medias, setMedias] = useState([]);
   const [videos, setVideos] = useState([]);
+  const [lieux, setLieux] = useState([]);
+  const [saisies, setSaisies] = useState({});
+  const [msgGps, setMsgGps] = useState({});
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/admin'); }, [charge, utilisateur, router]);
 
@@ -30,8 +33,40 @@ export default function Admin() {
   const recharger = useCallback(() => {
     supabase.from('medias').select('id, type, titre, artiste, url, cree_le').order('cree_le', { ascending: false }).limit(100).then(({ data }) => setMedias(data || []));
     supabase.from('evenements').select('id, titre, video_url, debut, lieux(nom)').not('video_url', 'is', null).order('debut', { ascending: false }).limit(50).then(({ data }) => setVideos(data || []));
+    supabase.rpc('lieux_a_localiser').then(({ data }) => setLieux(data || []));
   }, []);
   useEffect(() => { if (admin) recharger(); }, [admin, recharger]);
+
+  function lireCoordonnees(texte) {
+    const nombres = (texte || '').replace(/,(?=\d)(?!.*[,;]\s*-?\d+[.,]\d)/g, '.').match(/-?\d+(?:[.,]\d+)?/g);
+    if (!nombres || nombres.length < 2) return null;
+    const lat = parseFloat(nombres[0].replace(',', '.'));
+    const lng = parseFloat(nombres[1].replace(',', '.'));
+    if (Number.isNaN(lat) || Number.isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat, lng };
+  }
+  const noterGps = (id, m) => setMsgGps((o) => ({ ...o, [id]: m }));
+
+  async function enregistrerPosition(l) {
+    const c = lireCoordonnees(saisies[l.id]);
+    if (!c) { noterGps(l.id, 'Collez deux nombres, par exemple : -4.3238, 15.2944'); return; }
+    const horsRdc = c.lat < -14 || c.lat > 6 || c.lng < 11 || c.lng > 32;
+    if (horsRdc && !window.confirm('Cette position est hors de la RDC. L’enregistrer quand même ?')) return;
+    const { error } = await supabase.rpc('definir_position', { p_lieu: l.id, p_lat: c.lat, p_lng: c.lng });
+    if (error) { noterGps(l.id, `Échec : ${error.message}`); return; }
+    noterGps(l.id, 'Position enregistrée ✔');
+    setLieux((a) => a.map((x) => (x.id === l.id ? { ...x, lat: c.lat, lng: c.lng } : x)));
+  }
+  function maPosition(l) {
+    if (!navigator.geolocation) { noterGps(l.id, 'La localisation n’est pas disponible sur cet appareil.'); return; }
+    noterGps(l.id, 'Localisation en cours…');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setSaisies((o) => ({ ...o, [l.id]: `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}` })); noterGps(l.id, 'Position lue. Touchez « Enregistrer ».'); },
+      () => noterGps(l.id, 'Localisation refusée. Autorisez-la dans les réglages de Safari.'),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+  const lienCarte = (l) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([l.nom, l.avenue, l.commune, l.ville, 'RDC'].filter(Boolean).join(', '))}`;
 
   const maj = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -89,6 +124,30 @@ export default function Admin() {
           <div className="champ plein"><label htmlFor="pochette">Image de couverture (lien, facultatif)</label><input id="pochette" type="url" inputMode="url" value={f.pochette} onChange={maj('pochette')} /></div>
           <div className="ligne plein"><button className="bouton" type="submit">Publier</button>{message ? <span role="status">{message}</span> : null}</div>
         </form>
+      </section>
+
+      <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2>Positions GPS des églises ({lieux.filter((l) => l.lat == null).length} sans position)</h2>
+        <p className="discret" style={{ margin: 0 }}>
+          Une église n’apparaît sur la carte qu’avec une position. Touchez « Chercher sur la carte », appuyez longuement sur l’emplacement exact,
+          copiez les coordonnées affichées (ex. -4.3238, 15.2944) et collez-les ici. Sur place, « Ma position » les remplit pour vous.
+        </p>
+        <div className="liste">
+          {lieux.map((l) => (
+            <div key={l.id} className="element" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <span className="element-info"><strong>{l.nom}</strong><span className="discret">{[l.avenue, l.commune, l.ville].filter(Boolean).join(', ')}</span>
+                <span className="discret">{l.lat != null ? `Position : ${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}` : 'Pas encore sur la carte'}</span></span>
+              <input aria-label={`Coordonnées de ${l.nom}`} inputMode="text" placeholder="-4.3238, 15.2944" value={saisies[l.id] || ''} onChange={(e) => setSaisies((o) => ({ ...o, [l.id]: e.target.value }))} />
+              <div className="ligne">
+                <a className="bouton secondaire petit" href={lienCarte(l)} target="_blank" rel="noopener noreferrer">Chercher sur la carte</a>
+                <button type="button" className="bouton secondaire petit" onClick={() => maPosition(l)}>Ma position</button>
+                <button type="button" className="bouton petit" onClick={() => enregistrerPosition(l)}>Enregistrer</button>
+              </div>
+              {msgGps[l.id] ? <span role="status" className="discret">{msgGps[l.id]}</span> : null}
+            </div>
+          ))}
+          {lieux.length === 0 ? <p className="discret">Aucun lieu à afficher (ou la fonction SQL 010 n’est pas encore exécutée).</p> : null}
+        </div>
       </section>
 
       <section>
