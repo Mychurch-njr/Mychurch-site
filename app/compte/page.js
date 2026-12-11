@@ -14,11 +14,13 @@ export default function Compte() {
   const { t } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
   const [roles, setRoles] = useState([]);
+  const [profil, setProfil] = useState(null);
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/compte'); }, [charge, utilisateur, router]);
   useEffect(() => {
     if (!supabase || !utilisateur) return;
     supabase.from('roles').select('niveau').eq('utilisateur', utilisateur.id).then(({ data }) => setRoles(data || []));
+    supabase.from('profils').select('prenom, nom, photo_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setProfil(data || null));
   }, [utilisateur]);
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
@@ -28,7 +30,8 @@ export default function Compte() {
   const estResponsable = roles.some((r) => r.niveau === 'responsable');
   const estAdmin = roles.some((r) => r.niveau !== 'responsable');
   const estCentral = roles.some((r) => r.niveau === 'central');
-  const nom = (utilisateur.user_metadata && utilisateur.user_metadata.nom) || utilisateur.email.split('@')[0];
+  const nomProfil = profil && [profil.prenom, profil.nom].filter(Boolean).join(' ');
+  const nom = nomProfil || (utilisateur.user_metadata && utilisateur.user_metadata.nom) || utilisateur.email.split('@')[0];
   const Ligne = ({ href, icone, texte, couleur }) => (
     <Link href={href}><span style={{ color: couleur }}><Icone nom={icone} /></span>{texte}<span className="fleche"><Icone nom="chevron" /></span></Link>
   );
@@ -36,12 +39,15 @@ export default function Compte() {
   return (
     <div className="conteneur section" style={{ maxWidth: 620, display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-        <div className="avatar">{nom.slice(0, 2).toUpperCase()}</div>
-        <h1 style={{ fontSize: 24, marginTop: 8 }}>{t('Mon profil')}</h1>
+        <div className="avatar" style={{ overflow: 'hidden' }}>
+          {profil && profil.photo_url ? <img src={profil.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : nom.slice(0, 2).toUpperCase()}
+        </div>
+        <h1 style={{ fontSize: 24, marginTop: 8 }}>{nomProfil || t('Mon profil')}</h1>
         <span className="discret">{utilisateur.email}</span>
       </div>
 
       <div className="menu-liste">
+        <Ligne href="/compte/profil" icone="etoile" texte={t('Modifier mon profil')} couleur="#F2A93B" />
         <Ligne href="/favoris" icone="coeur" texte={t('Mes favoris')} couleur="#16348C" />
         <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte={t('Mes événements')} couleur="#2F5BD6" />
         <Ligne href="/mes-avis" icone="etoile" texte={t('Mes avis')} couleur="#F2A93B" />

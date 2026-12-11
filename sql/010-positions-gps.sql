@@ -4,7 +4,7 @@
 -- 1. Liste des lieux avec leur position actuelle (réservé à l'administrateur)
 create or replace function lieux_a_localiser()
 returns table (id uuid, nom text, ville text, commune text, avenue text, lat double precision, lng double precision)
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select l.id, l.nom, l.ville, l.commune, l.avenue,
          st_y(l.position::geometry), st_x(l.position::geometry)
   from lieux l
@@ -16,7 +16,7 @@ grant execute on function lieux_a_localiser() to authenticated;
 -- 2. Définir la position d'un lieu (administrateur, ou responsable de ce lieu)
 create or replace function definir_position(p_lieu uuid, p_lat double precision, p_lng double precision)
 returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then
     raise exception 'Coordonnées invalides';
