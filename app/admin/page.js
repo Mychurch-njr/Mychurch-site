@@ -20,6 +20,7 @@ export default function Admin() {
   const [medias, setMedias] = useState([]);
   const [videos, setVideos] = useState([]);
   const [lieux, setLieux] = useState([]);
+  const [signalements, setSignalements] = useState([]);
   const [saisies, setSaisies] = useState({});
   const [msgGps, setMsgGps] = useState({});
 
@@ -33,6 +34,7 @@ export default function Admin() {
   const recharger = useCallback(() => {
     supabase.from('medias').select('id, type, titre, artiste, url, cree_le').order('cree_le', { ascending: false }).limit(100).then(({ data }) => setMedias(data || []));
     supabase.from('evenements').select('id, titre, video_url, debut, lieux(nom)').not('video_url', 'is', null).order('debut', { ascending: false }).limit(50).then(({ data }) => setVideos(data || []));
+    supabase.rpc('signalements_ouverts').then(({ data }) => setSignalements(data || []));
     supabase.rpc('lieux_a_localiser').then(({ data }) => setLieux(data || []));
   }, []);
   useEffect(() => { if (admin) recharger(); }, [admin, recharger]);
@@ -44,6 +46,11 @@ export default function Admin() {
     const lng = parseFloat(nombres[1].replace(',', '.'));
     if (Number.isNaN(lat) || Number.isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
     return { lat, lng };
+  }
+  async function traiter(sg, retirer) {
+    const { error } = await supabase.rpc('traiter_signalements', { p_type: sg.cible_type, p_cible: sg.cible_id, p_retirer: retirer });
+    if (error) { window.alert(error.message); return; }
+    recharger();
   }
   const noterGps = (id, m) => setMsgGps((o) => ({ ...o, [id]: m }));
 
@@ -124,6 +131,26 @@ export default function Admin() {
           <div className="champ plein"><label htmlFor="pochette">Image de couverture (lien, facultatif)</label><input id="pochette" type="url" inputMode="url" value={f.pochette} onChange={maj('pochette')} /></div>
           <div className="ligne plein"><button className="bouton" type="submit">Publier</button>{message ? <span role="status">{message}</span> : null}</div>
         </form>
+      </section>
+
+      <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2>Signalements de la communauté ({signalements.length})</h2>
+        <p className="discret" style={{ margin: 0 }}>Un contenu signalé par 3 personnes est masqué automatiquement en attendant votre décision.</p>
+        <div className="liste">
+          {signalements.map((sg) => (
+            <div key={sg.id} className="element" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <span className="element-info"><strong>{sg.cible_type === 'commentaire' ? 'Commentaire' : 'Publication'} signalé {sg.nb} fois</strong>
+                <span style={{ overflowWrap: 'anywhere' }}>{sg.extrait || '(contenu supprimé)'}</span>
+                {sg.motif ? <span className="discret">Motif : {sg.motif}</span> : null}</span>
+              <div className="ligne">
+                <button type="button" className="bouton petit" onClick={() => traiter(sg, true)}>Retirer le contenu</button>
+                <button type="button" className="bouton secondaire petit" onClick={() => traiter(sg, false)}>Garder (ignorer)</button>
+                {sg.cible_type === 'publication' ? <a className="bouton secondaire petit" href={`/publication?id=${sg.cible_id}`} target="_blank" rel="noopener noreferrer">Voir</a> : null}
+              </div>
+            </div>
+          ))}
+          {signalements.length === 0 ? <p className="discret">Aucun signalement en attente.</p> : null}
+        </div>
       </section>
 
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
