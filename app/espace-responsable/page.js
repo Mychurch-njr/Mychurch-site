@@ -13,6 +13,7 @@ import Icone from '@/components/Icones';
 import GestionEglise from '@/components/GestionEglise';
 import VerificationEglise from '@/components/VerificationEglise';
 import RegistreEglise from '@/components/RegistreEglise';
+import CartesEglise from '@/components/CartesEglise';
 import { TYPES_EVENEMENT } from '@/lib/evenements';
 
 const CHAMPS = ['horaires', 'telephone', 'email', 'langues', 'presentation'];
@@ -135,6 +136,7 @@ function Lieu({ lieu }) {
       <div className="stat-completude discret">Profil complété à {completude} %</div>
       <GestionEglise lieu={lieu} />
       <RegistreEglise lieu={lieu} />
+      <CartesEglise lieu={lieu} />
       <VerificationEglise lieu={lieu} />
 
       <details className="pliant">
