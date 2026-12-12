@@ -8,6 +8,7 @@ import { useLangue } from '@/lib/i18n';
 const ONGLETS = [
   { href: '/', texte: 'Accueil', icone: 'accueil', exact: true },
   { href: '/carte', texte: 'Carte', icone: 'carte' },
+  { href: '/communaute', texte: 'Communauté', icone: 'groupe', aussi: ['/publication'] },
   { href: '/evenements', texte: 'Événements', icone: 'calendrier' },
   { href: '/bible', texte: 'Bible', icone: 'livre' },
   { href: '/compte', texte: 'Profil', icone: 'profil', aussi: ['/connexion', '/favoris', '/espace-responsable', '/mes-avis'] },
