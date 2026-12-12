@@ -10,6 +10,9 @@ import { KINSHASA, RELIGIONS, adresse, distanceKm, formatKm, initiales, note1 } 
 import { LigneEvenement, NonConfigure, PointReligion, Statut } from '@/components/Elements';
 import FeuilleItineraire from '@/components/FeuilleItineraire';
 import Icone from '@/components/Icones';
+import ProfilEglise from '@/components/ProfilEglise';
+import Publication from '@/components/Publication';
+import { chargerFil } from '@/lib/social';
 import { useLangue } from '@/lib/i18n';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
@@ -17,7 +20,7 @@ const Carte = dynamic(() => import('@/components/Carte'), {
   loading: () => <div className="carte" style={{ height: 260 }} />,
 });
 
-const ONGLETS = [['infos', 'Infos'], ['avis', 'Avis'], ['evenements', 'Événements'], ['medias', 'Médias']];
+const ONGLETS = [['infos', 'Infos'], ['publications', 'Publications'], ['avis', 'Avis'], ['evenements', 'Événements'], ['medias', 'Médias']];
 
 function FicheLieu() {
   const id = useSearchParams().get('id');
@@ -36,6 +39,7 @@ function FicheLieu() {
   const [copie, setCopie] = useState(false);
   const [feuille, setFeuille] = useState(false);
   const [photos, setPhotos] = useState([]);
+  const [pubs, setPubs] = useState(null);
 
   useEffect(() => {
     if (!supabase || !id) return;
@@ -58,6 +62,11 @@ function FicheLieu() {
       setAvis(a.data || []);
     })();
   }, [id]);
+
+  useEffect(() => {
+    if (onglet !== 'publications' || !supabase || !id) return;
+    chargerFil({ lieu: id, limite: 30 }).then(setPubs).catch(() => setPubs([]));
+  }, [onglet, id, utilisateur]);
 
   useEffect(() => {
     if (!supabase || !utilisateur || !id) { setSuivi(false); return; }
@@ -161,7 +170,20 @@ function FicheLieu() {
                   {lieu.telephone ? (<><dt>{t('Téléphone')}</dt><dd><a href={`tel:${lieu.telephone.replace(/\s/g, '')}`}>{lieu.telephone}</a></dd></>) : null}
                   {lieu.email ? (<><dt>{t('E-mail')}</dt><dd>{lieu.email}</dd></>) : null}
                 </dl>
+                <ProfilEglise lieuId={lieu.id} />
               </>
+            ) : null}
+
+            {onglet === 'publications' ? (
+              pubs === null ? <p className="discret">{t('Chargement…')}</p> : pubs.length ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {pubs.map((p) => (
+                    <Publication key={p.id} pub={p} utilisateur={utilisateur}
+                      onChange={(n) => setPubs((l) => l.map((x) => (x.id === n.id ? n : x)))}
+                      onRetire={(pid) => setPubs((l) => l.filter((x) => x.id !== pid))} />
+                  ))}
+                </div>
+              ) : <div className="vide">{t('Cette église n’a pas encore publié.')}</div>
             ) : null}
 
             {onglet === 'avis' ? (

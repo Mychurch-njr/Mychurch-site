@@ -10,12 +10,14 @@ import { useUtilisateur } from '@/lib/auth';
 import { quand } from '@/lib/outils';
 import { NonConfigure, Statut } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import GestionEglise from '@/components/GestionEglise';
 
 const TYPES = ['Culte', 'Prière', 'Conférence', 'Étude', 'Direct', 'Vidéo', 'Autre'];
 const CHAMPS = ['horaires', 'telephone', 'email', 'langues', 'presentation'];
+const CHAMPS_ADRESSE = ['denomination', 'commune', 'quartier', 'avenue'];
 
 function Lieu({ lieu }) {
-  const [f, setF] = useState(Object.fromEntries(CHAMPS.map((c) => [c, lieu[c] || ''])));
+  const [f, setF] = useState(Object.fromEntries([...CHAMPS, ...CHAMPS_ADRESSE].map((c) => [c, lieu[c] || ''])));
   const [etat, setEtat] = useState('');
   const [stats, setStats] = useState(null);
   const [evts, setEvts] = useState([]);
@@ -107,12 +109,8 @@ function Lieu({ lieu }) {
         <span className="ligne"><Statut statut={lieu.statut} /><Link className="bouton secondaire petit" href={`/lieu?id=${lieu.id}`}>Voir la fiche</Link></span>
       </div>
 
-      <h3 style={{ fontSize: 16 }}>Statistiques clés</h3>
-      <div className="stats">
-        <div className="stat s1"><Icone nom="stats" /><b>{stats ? stats.vues : '—'}</b><span>Vues</span></div>
-        <div className="stat s2"><Icone nom="profil" /><b>{stats ? stats.abonnes : '—'}</b><span>Abonnés</span></div>
-        <div className="stat s3"><Icone nom="verifie" /><b>{completude}%</b><span>Profil complet</span></div>
-      </div>
+      <div className="stat-completude discret">Profil complété à {completude} %</div>
+      <GestionEglise lieu={lieu} />
 
       <details className="pliant">
         <summary>Photos de l’église</summary>
@@ -145,6 +143,10 @@ function Lieu({ lieu }) {
           <div className="champ"><label htmlFor={`t-${lieu.id}`}>Téléphone</label><input id={`t-${lieu.id}`} type="tel" value={f.telephone} onChange={maj('telephone')} /></div>
           <div className="champ"><label htmlFor={`e-${lieu.id}`}>E-mail</label><input id={`e-${lieu.id}`} type="email" value={f.email} onChange={maj('email')} /></div>
           <div className="champ"><label htmlFor={`l-${lieu.id}`}>Langues</label><input id={`l-${lieu.id}`} value={f.langues} onChange={maj('langues')} placeholder="Français, lingala" /></div>
+          <div className="champ"><label htmlFor={`dn-${lieu.id}`}>Dénomination</label><input id={`dn-${lieu.id}`} value={f.denomination} onChange={maj('denomination')} placeholder="Ex. Église catholique, CEPAC…" /></div>
+          <div className="champ"><label htmlFor={`cm-${lieu.id}`}>Commune</label><input id={`cm-${lieu.id}`} value={f.commune} onChange={maj('commune')} /></div>
+          <div className="champ"><label htmlFor={`qt-${lieu.id}`}>Quartier</label><input id={`qt-${lieu.id}`} value={f.quartier} onChange={maj('quartier')} /></div>
+          <div className="champ"><label htmlFor={`av-${lieu.id}`}>Avenue et numéro</label><input id={`av-${lieu.id}`} value={f.avenue} onChange={maj('avenue')} /></div>
           <div className="champ plein"><label htmlFor={`p-${lieu.id}`}>Présentation</label><textarea id={`p-${lieu.id}`} value={f.presentation} onChange={maj('presentation')} /></div>
           <div className="ligne plein">
             <button className="bouton petit" type="submit" disabled={etat === 'envoi'}>{etat === 'envoi' ? 'Enregistrement…' : 'Enregistrer'}</button>

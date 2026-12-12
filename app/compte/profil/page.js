@@ -147,6 +147,7 @@ export default function ProfilComplet() {
 
           <div className="champ plein">
             <label htmlFor="eglise">{t('Église de rattachement')} ({t('facultatif')})</label>
+            <span className="discret" style={{ fontWeight: 400 }}>{t('En choisissant une église, vous acceptez qu’elle vous compte parmi ses membres et voie votre nom.')}</span>
             {p.lieu_id ? (
               <div className="ligne entre">
                 <span><strong>{eglise ? eglise.nom : '…'}</strong>{eglise && eglise.ville ? <span className="discret"> · {eglise.ville}</span> : null}</span>
