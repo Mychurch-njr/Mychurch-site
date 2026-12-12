@@ -7,6 +7,8 @@ import { LigneEvenement, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import LecteurMedia from '@/components/LecteurMedia';
 import { useLangue } from '@/lib/i18n';
+import { TYPES_EVENEMENT } from '@/lib/evenements';
+import { formatKm } from '@/lib/outils';
 
 const JOURS_FR = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'];
 const JOURS_EN = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -19,6 +21,30 @@ export default function Evenements() {
   const { t, locale, langue } = useLangue();
   const [vue, setVue] = useState('calendrier');
   const [videos, setVideos] = useState(null);
+  const [proches, setProches] = useState(null);
+  const [coord, setCoord] = useState(null);
+  const [typeFiltre, setTypeFiltre] = useState('');
+  const [rayon, setRayon] = useState(20);
+  const [msgPos, setMsgPos] = useState('');
+
+  useEffect(() => {
+    if (!supabase || vue !== 'proches') return;
+    setProches(null);
+    supabase.rpc('evenements_proches', {
+      p_lat: coord ? coord.lat : null, p_lng: coord ? coord.lng : null,
+      p_rayon_km: coord ? rayon : null, p_type: typeFiltre || null, p_limite: 60,
+    }).then(({ data }) => setProches(data || []), () => setProches([]));
+  }, [vue, coord, rayon, typeFiltre]);
+
+  function autourDeMoi() {
+    if (!navigator.geolocation) { setMsgPos(t('La localisation n’est pas disponible sur cet appareil.')); return; }
+    setMsgPos(t('Localisation en cours…'));
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setCoord({ lat: p.coords.latitude, lng: p.coords.longitude }); setMsgPos(''); },
+      () => setMsgPos(t('Localisation refusée. Autorisez-la dans les réglages de Safari.')),
+      { timeout: 15000 },
+    );
+  }
 
   useEffect(() => {
     if (!supabase || vue !== 'videos' || videos) return;
@@ -54,9 +80,35 @@ export default function Evenements() {
       <h1 style={{ fontSize: 26 }}>{t('Événements')}</h1>
       <div className="puces" role="group" aria-label="Vue">
         <button type="button" className="puce" aria-pressed={vue === 'calendrier'} onClick={() => setVue('calendrier')}>{t('Calendrier')}</button>
+        <button type="button" className="puce" aria-pressed={vue === 'proches'} onClick={() => setVue('proches')}>{t('À venir')}</button>
         <button type="button" className="puce" aria-pressed={vue === 'videos'} onClick={() => setVue('videos')}>{t('Vidéos des églises')}</button>
       </div>
-      {vue === 'videos' ? (
+      {vue === 'proches' ? (
+        <>
+          <div className="ligne">
+            <select aria-label={t('Type')} value={typeFiltre} onChange={(e) => setTypeFiltre(e.target.value)} style={{ minHeight: 40 }}>
+              <option value="">{t('Tous les types')}</option>
+              {TYPES_EVENEMENT.map((x) => <option key={x} value={x}>{t(x)}</option>)}
+            </select>
+            {coord ? (
+              <>
+                <select aria-label={t('Distance')} value={rayon} onChange={(e) => setRayon(Number(e.target.value))} style={{ minHeight: 40 }}>
+                  {[5, 10, 20, 50].map((k) => <option key={k} value={k}>{k} km</option>)}
+                </select>
+                <button type="button" className="bouton secondaire petit" onClick={() => setCoord(null)}>{t('Voir tous')}</button>
+              </>
+            ) : <button type="button" className="bouton secondaire petit" onClick={autourDeMoi}><Icone nom="cible" taille={18} /> {t('Autour de moi')}</button>}
+          </div>
+          {msgPos ? <span role="status" className="discret">{msgPos}</span> : null}
+          {proches === null ? <p className="discret">{t('Chargement…')}</p> : proches.length ? (
+            <div className="liste">
+              {proches.map((e) => (
+                <LigneEvenement key={e.id} evenement={{ id: e.id, titre: e.titre, type: e.type, debut: e.debut, lieu_id: e.lieu_id, lieux: { nom: e.lieu_nom, commune: e.distance_km != null ? `${e.commune ? `${e.commune} · ` : ''}${formatKm(e.distance_km)}` : e.commune } }} />
+              ))}
+            </div>
+          ) : <div className="vide">{t('Aucun événement à venir pour ces critères.')}</div>}
+        </>
+      ) : vue === 'videos' ? (
         videos === null ? <p className="discret">{t('Chargement…')}</p> : videos.length === 0 ? (
           <div className="vide">{t('Aucune vidéo publiée pour le moment.')}</div>
         ) : (

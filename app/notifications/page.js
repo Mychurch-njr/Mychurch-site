@@ -9,7 +9,7 @@ import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 
-const FILTRES = [['tout', 'Toutes'], ['evenements', 'Événements'], ['annonces', 'Annonces']];
+const FILTRES = [['tout', 'Toutes'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
 
 export default function Notifications() {
   const { t: tr, locale } = useLangue();
@@ -28,10 +28,19 @@ export default function Notifications() {
       const evq = supabase.from('evenements').select('id, titre, type, debut, lieu_id, lieux(nom)').gte('debut', new Date().toISOString()).order('debut').limit(20);
       const anq = supabase.from('annonces').select('id, titre, texte, cree_le, lieu_id, lieux(nom)').order('cree_le', { ascending: false }).limit(20);
       const [ev, an] = await Promise.all([ids ? (ids.length ? evq.in('lieu_id', ids) : { data: [] }) : evq, ids ? (ids.length ? anq.in('lieu_id', ids) : { data: [] }) : anq]);
+      let ins = [];
+      if (utilisateur) {
+        const { data: mes } = await supabase.from('inscriptions_evenements').select('evenements(id, titre, debut, lieu_id, lieux(nom))').eq('utilisateur', utilisateur.id);
+        ins = (mes || []).map((m) => m.evenements).filter((e) => e && new Date(e.debut) >= new Date()).sort((a, b) => new Date(a.debut) - new Date(b.debut));
+      }
       const liste = [
+        ...ins.map((e) => {
+          const h = (new Date(e.debut) - new Date()) / 3600000;
+          return { cle: `i${e.id}`, genre: 'inscriptions', titre: `${h <= 48 ? '⏰ ' : ''}${e.titre}`, detail: `${h <= 48 ? `${tr('Rappel')} · ` : ''}${quand(e.debut, locale)} · ${e.lieux?.nom || ''}`, lien: `/evenement?id=${e.id}`, date: e.debut, icone: 'calendrier', haut: true };
+        }),
         ...(ev.data || []).map((e) => ({ cle: `e${e.id}`, genre: 'evenements', titre: e.titre, detail: `${quand(e.debut, locale)} · ${e.lieux?.nom || ''}`, lieu: e.lieu_id, date: e.debut, icone: 'calendrier' })),
         ...(an.data || []).map((a) => ({ cle: `a${a.id}`, genre: 'annonces', titre: a.titre, detail: [a.texte, a.lieux?.nom].filter(Boolean).join(' · '), lieu: a.lieu_id, date: a.cree_le, icone: 'annonce' })),
-      ].sort((x, y) => new Date(y.date) - new Date(x.date));
+      ].sort((x, y) => (y.haut ? 1 : 0) - (x.haut ? 1 : 0) || (x.haut ? new Date(x.date) - new Date(y.date) : new Date(y.date) - new Date(x.date)));
       setItems(liste);
     })();
   }, [utilisateur, charge, locale]);
@@ -51,7 +60,7 @@ export default function Notifications() {
       {items === null ? <p className="discret">{tr('Chargement…')}</p> : visibles.length ? (
         <div className="liste">
           {visibles.map((i) => (
-            <Link key={i.cle} href={`/lieu?id=${i.lieu}`} className="element" style={{ textDecoration: 'none' }}>
+            <Link key={i.cle} href={i.lien || `/lieu?id=${i.lieu}`} className="element" style={{ textDecoration: 'none' }}>
               <span className="date-bloc" style={{ display: 'grid', placeItems: 'center', height: 48, width: 48 }}><Icone nom={i.icone} /></span>
               <span className="element-info"><strong>{i.titre}</strong><span className="discret">{i.detail}</span></span>
             </Link>

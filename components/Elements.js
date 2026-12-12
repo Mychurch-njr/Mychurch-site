@@ -66,16 +66,16 @@ export function CarteLieu({ lieu }) {
 }
 
 export function LigneEvenement({ evenement, action }) {
-  const { locale } = useLangue();
+  const { locale, t } = useLangue();
   const { jour, mois } = jourMois(evenement.debut, locale);
   const lieu = evenement.lieux;
   return (
     <div className="element">
-      <Link href={`/lieu?id=${evenement.lieu_id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
+      <Link href={`/evenement?id=${evenement.id}`} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>
         <span className="date-bloc"><b>{jour}</b><span>{mois}</span></span>
         <span className="element-info">
           <strong>{evenement.titre}</strong>
-          <span className="discret">{quand(evenement.debut, locale)}{evenement.type ? ` · ${evenement.type}` : ''}</span>
+          <span className="discret">{quand(evenement.debut, locale)}{evenement.type ? ` · ${t(evenement.type)}` : ''}</span>
           {lieu ? <span className="discret">{lieu.nom}{lieu.commune ? ` · ${lieu.commune}` : ''}</span> : null}
         </span>
       </Link>
