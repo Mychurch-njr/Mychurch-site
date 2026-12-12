@@ -13,6 +13,7 @@ import Icone from '@/components/Icones';
 import ProfilEglise from '@/components/ProfilEglise';
 import Publication from '@/components/Publication';
 import { chargerFil } from '@/lib/social';
+import { contacterEglise } from '@/lib/messagerie';
 import { useLangue } from '@/lib/i18n';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
@@ -79,6 +80,11 @@ function FicheLieu() {
     if (suivi) await supabase.from('abonnements').delete().eq('utilisateur', utilisateur.id).eq('lieu_id', id);
     else await supabase.from('abonnements').insert({ utilisateur: utilisateur.id, lieu_id: id });
     setSuivi(!suivi);
+  }
+
+  async function ecrireEglise() {
+    if (!utilisateur) { window.location.href = `/connexion?retour=${encodeURIComponent(`/lieu?id=${id}`)}`; return; }
+    try { window.location.href = `/conversation?id=${await contacterEglise(id)}`; } catch (e) { window.alert(e.message); }
   }
 
   async function partager() {
@@ -150,6 +156,7 @@ function FicheLieu() {
             <a className="action" href={`tel:${lieu.telephone.replace(/\s/g, '')}`}><Icone nom="tel" />{t('Appeler')}</a>
           ) : <span className="action" style={{ opacity: .5 }}><Icone nom="tel" />{t('Appeler')}</span>}
           <button type="button" className="action" onClick={() => setFeuille(true)} disabled={lieu.lat == null}><Icone nom="itineraire" />{t('Itinéraire')}</button>
+          <button type="button" className="action" onClick={ecrireEglise}><Icone nom="message" />{t('Écrire')}</button>
           <button type="button" className="action" aria-pressed={suivi} onClick={basculerSuivi}><Icone nom="coeur" rempli={suivi} />{suivi ? t('Abonné') : t('S’abonner')}</button>
         </div>
 

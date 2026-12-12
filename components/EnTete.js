@@ -36,11 +36,13 @@ export default function EnTete() {
           {LIENS.map((l) => (
             <Link key={l.href} href={l.href} aria-current={actif(l) ? 'page' : undefined}>{t(l.texte)}</Link>
           ))}
+          {utilisateur ? <Link href="/messages" aria-label="Messages"><Icone nom="message" taille={20} /></Link> : null}
           <Link href="/notifications" aria-label="Notifications"><Icone nom="cloche" taille={20} /></Link>
           <SelecteurLangue />
           {utilisateur ? <Link href="/compte" className="menu-compte">{t('Mon compte')}</Link> : <Link href="/connexion" className="menu-compte">{t('Se connecter')}</Link>}
         </nav>
         <span className="actions-mobile"><SelecteurLangue />
+  {utilisateur ? <Link href="/messages" className="cloche" aria-label="Messages"><Icone nom="message" /></Link> : null}
   <Link href="/notifications" className="cloche" aria-label="Notifications"><Icone nom="cloche" /></Link></span>
       </div>
     </header>

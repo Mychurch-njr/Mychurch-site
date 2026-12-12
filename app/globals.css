@@ -155,7 +155,7 @@ svg { flex: none; }
 .onglets-fiche { display: flex; gap: 4px; border-bottom: 1px solid var(--trait); margin-bottom: 16px; overflow-x: auto; }
 .onglets-fiche button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 14px; font-weight: 700; color: var(--discret); cursor: pointer; white-space: nowrap; }
 .onglets-fiche button[aria-selected='true'] { color: var(--marque-2); border-color: var(--marque-2); }
-.actions-fiche { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.actions-fiche { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
 .action { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 16px; border: 1px solid var(--trait); background: var(--surface); color: var(--marque-2); font-weight: 700; font-size: 13px; text-decoration: none; cursor: pointer; }
 .action[aria-pressed='true'] { background: var(--marque); color: #fff; border-color: var(--marque); }
 .fiche-corps { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; padding-bottom: 32px; }

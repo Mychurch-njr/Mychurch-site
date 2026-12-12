@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
+import { ouvrirConversation } from '@/lib/messagerie';
 import { basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
 
 const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce' };
@@ -41,6 +42,10 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     if (motif === null) return;
     try { await signaler('publication', pub.id, utilisateur.id, motif.trim()); setInfo(t('Merci, signalement envoyé.')); } catch (e) { setInfo(e.message); }
   }
+  async function actionEcrire() {
+    setMenu(false);
+    try { window.location.href = `/conversation?id=${await ouvrirConversation(pub.auteur)}`; } catch (e) { setInfo(e.message); }
+  }
   async function actionMasquer() { setMenu(false); await masquer(pub.id, utilisateur.id); onRetire(pub.id); }
   async function actionBloquer() {
     setMenu(false);
@@ -75,6 +80,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
               {pub.a_moi ? <li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li> : (
                 <>
                   <li><button type="button" onClick={actionSignaler}>{t('Signaler')}</button></li>
+                  {connecte && !pub.lieu_id ? <li><button type="button" onClick={actionEcrire}>{t('Écrire un message')}</button></li> : null}
                   {connecte ? <li><button type="button" onClick={actionMasquer}>{t('Masquer cette publication')}</button></li> : null}
                   {connecte ? <li><button type="button" onClick={actionBloquer}>{t('Bloquer cette personne')}</button></li> : null}
                 </>
