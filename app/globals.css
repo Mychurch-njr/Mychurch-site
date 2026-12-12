@@ -88,9 +88,9 @@ svg { flex: none; }
 .barre-recherche input { flex: 1; min-width: 0; border: 0; background: transparent; min-height: 46px; outline: none; }
 .proximite { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0 16px; font-size: 14px; color: rgba(255,255,255,.9); }
 .proximite button { background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; }
-.tuiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.tuile { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #fff; font-size: 12px; text-align: center; font-weight: 700; }
-.tuile-icone { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.tuiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.tuile { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #fff; font-size: 11px; text-align: center; font-weight: 700; }
+.tuile-icone { width: 48px; height: 48px; border-radius: 18px; display: grid; place-items: center; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
 .grille-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .carte-lieu { display: block; background: var(--surface); border: 1px solid var(--trait); border-radius: 18px; overflow: hidden; text-decoration: none; color: var(--texte); box-shadow: var(--ombre); }
 .carte-lieu-image { height: 120px; display: grid; place-items: center; color: rgba(255,255,255,.95); font: 800 34px var(--titre); letter-spacing: 2px; position: relative; }
