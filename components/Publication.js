@@ -56,8 +56,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
   async function actionSupprimer() {
     setMenu(false);
     if (!window.confirm(t('Supprimer cette publication ?'))) return;
-    await supprimerPublication(pub);
-    onRetire(pub.id);
+    try { await supprimerPublication(pub); onRetire(pub.id); } catch (e) { window.alert(e.message); }
   }
 
   const etiquette = TYPES[pub.type];
