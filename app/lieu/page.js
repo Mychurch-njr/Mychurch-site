@@ -158,7 +158,7 @@ function FicheLieu() {
             {onglet === 'infos' ? (
               <>
                 {lieu.statut === 'verifie' ? (
-                  <div className="verif ok"><strong>{t('Profil vérifié par MYCHURCH.')}</strong> {t('Le badge confirme l’exactitude des informations ; il ne constitue pas une reconnaissance religieuse.')}</div>
+                  <div className="verif ok"><strong>{t('Église vérifiée')}</strong> {t('Ce badge atteste uniquement que MYCHURCH a effectué ses contrôles. Il ne représente pas une reconnaissance de l’État ni une certification théologique.')}</div>
                 ) : (
                   <div className="verif attente"><strong>{t('Vérification en cours.')}</strong> {t('Ces informations n’ont pas encore été confirmées par un modérateur.')}</div>
                 )}

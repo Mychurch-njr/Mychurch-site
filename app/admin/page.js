@@ -21,6 +21,8 @@ export default function Admin() {
   const [videos, setVideos] = useState([]);
   const [lieux, setLieux] = useState([]);
   const [signalements, setSignalements] = useState([]);
+  const [demandes, setDemandes] = useState([]);
+  const [notes, setNotes] = useState({});
   const [saisies, setSaisies] = useState({});
   const [msgGps, setMsgGps] = useState({});
 
@@ -34,6 +36,7 @@ export default function Admin() {
   const recharger = useCallback(() => {
     supabase.from('medias').select('id, type, titre, artiste, url, cree_le').order('cree_le', { ascending: false }).limit(100).then(({ data }) => setMedias(data || []));
     supabase.from('evenements').select('id, titre, video_url, debut, lieux(nom)').not('video_url', 'is', null).order('debut', { ascending: false }).limit(50).then(({ data }) => setVideos(data || []));
+    supabase.from('demandes_verification').select('*, lieux(nom, commune, ville, statut)').in('statut', ['en_attente', 'a_completer']).order('cree_le').then(({ data }) => setDemandes(data || []), () => {});
     supabase.rpc('signalements_ouverts').then(({ data }) => setSignalements(data || []));
     supabase.rpc('lieux_a_localiser').then(({ data }) => setLieux(data || []));
   }, []);
@@ -49,6 +52,17 @@ export default function Admin() {
   }
   async function traiter(sg, retirer) {
     const { error } = await supabase.rpc('traiter_signalements', { p_type: sg.cible_type, p_cible: sg.cible_id, p_retirer: retirer });
+    if (error) { window.alert(error.message); return; }
+    recharger();
+  }
+  async function voirDoc(d) {
+    const { data, error } = await supabase.storage.from('verification-eglises').createSignedUrl(d.chemin, 600);
+    if (error) { window.alert(error.message); return; }
+    window.open(data.signedUrl, '_blank', 'noopener');
+  }
+  async function decider(dm, decision) {
+    if (decision === 'refuser' && !(notes[dm.id] || '').trim()) { window.alert('Indiquez la raison dans le message.'); return; }
+    const { error } = await supabase.rpc('decider_verification', { p_id: dm.id, p_decision: decision, p_note: (notes[dm.id] || '').trim() || null });
     if (error) { window.alert(error.message); return; }
     recharger();
   }
@@ -150,6 +164,33 @@ export default function Admin() {
             </div>
           ))}
           {signalements.length === 0 ? <p className="discret">Aucun signalement en attente.</p> : null}
+        </div>
+      </section>
+
+      <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2>Demandes de vérification d’églises ({demandes.length})</h2>
+        <p className="discret" style={{ margin: 0 }}>Vérifiez les documents (ils s’ouvrent 10 minutes), puis approuvez, demandez un complément ou refusez. Le badge atteste seulement que MYCHURCH a effectué ses contrôles.</p>
+        <div className="liste">
+          {demandes.map((dm) => (
+            <div key={dm.id} className="element" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <span className="element-info"><strong>{dm.lieux ? dm.lieux.nom : 'Église'}</strong>
+                <span className="discret">{dm.lieux ? [dm.lieux.commune, dm.lieux.ville].filter(Boolean).join(', ') : ''} · {dm.statut === 'a_completer' ? 'en attente du complément' : 'à examiner'} · {quand(dm.cree_le)}</span>
+                <span>Représentant : {dm.representant} ({dm.fonction}) · <a href={`tel:${dm.telephone.replace(/\s/g, '')}`}>{dm.telephone}</a>{dm.email ? ` · ${dm.email}` : ''}</span>
+                {dm.autorite ? <span>Autorité religieuse : {dm.autorite}</span> : null}
+                {dm.details ? <span>{dm.details}</span> : null}
+              </span>
+              <div className="ligne" style={{ flexWrap: 'wrap' }}>
+                {(dm.documents || []).map((d) => <button key={d.chemin} type="button" className="bouton secondaire petit" onClick={() => voirDoc(d)}>📎 {d.nom}</button>)}
+              </div>
+              <input aria-label="Message au responsable" placeholder="Message au responsable (obligatoire pour refuser)" value={notes[dm.id] || ''} onChange={(e) => setNotes((o) => ({ ...o, [dm.id]: e.target.value }))} />
+              <div className="ligne" style={{ flexWrap: 'wrap' }}>
+                <button type="button" className="bouton petit" onClick={() => decider(dm, 'approuver')}>Approuver</button>
+                <button type="button" className="bouton secondaire petit" onClick={() => decider(dm, 'completer')}>Demander un complément</button>
+                <button type="button" className="bouton secondaire petit" onClick={() => decider(dm, 'refuser')}>Refuser</button>
+              </div>
+            </div>
+          ))}
+          {demandes.length === 0 ? <p className="discret">Aucune demande en attente.</p> : null}
         </div>
       </section>
 

@@ -11,6 +11,7 @@ import { quand } from '@/lib/outils';
 import { NonConfigure, Statut } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import GestionEglise from '@/components/GestionEglise';
+import VerificationEglise from '@/components/VerificationEglise';
 import { TYPES_EVENEMENT } from '@/lib/evenements';
 
 const CHAMPS = ['horaires', 'telephone', 'email', 'langues', 'presentation'];
@@ -132,6 +133,7 @@ function Lieu({ lieu }) {
 
       <div className="stat-completude discret">Profil complété à {completude} %</div>
       <GestionEglise lieu={lieu} />
+      <VerificationEglise lieu={lieu} />
 
       <details className="pliant">
         <summary>Photos de l’église</summary>
