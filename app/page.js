@@ -12,7 +12,6 @@ import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/l
 
 const TUILES = [
   { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#16348C' },
-  { href: '/communaute', texte: 'Communauté', icone: 'groupe', fond: '#F2A93B' },
   { href: '/evenements', texte: 'Événements', icone: 'calendrier', fond: '#2F5BD6' },
   { href: '/bible', texte: 'Bible', icone: 'livre', fond: '#F2A93B' },
   { href: '/musique', texte: 'Musique', icone: 'musique', fond: '#16348C' },
