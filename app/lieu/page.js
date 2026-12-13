@@ -14,6 +14,7 @@ import ProfilEglise from '@/components/ProfilEglise';
 import Publication from '@/components/Publication';
 import { chargerFil } from '@/lib/social';
 import { contacterEglise } from '@/lib/messagerie';
+import ReseauBadge from '@/components/ReseauBadge';
 import { useLangue } from '@/lib/i18n';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
@@ -164,6 +165,7 @@ function FicheLieu() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
             {onglet === 'infos' ? (
               <>
+                <ReseauBadge lieuId={lieu.id} />
                 {lieu.statut === 'verifie' ? (
                   <div className="verif ok"><strong>{t('Église vérifiée')}</strong> {t('Ce badge atteste uniquement que MYCHURCH a effectué ses contrôles. Il ne représente pas une reconnaissance de l’État ni une certification théologique.')}</div>
                 ) : (
