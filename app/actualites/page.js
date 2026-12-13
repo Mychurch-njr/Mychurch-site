@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import EncartPub from '@/components/EncartPub';
 import { supabase } from '@/lib/supabase';
 import { NonConfigure } from '@/components/Elements';
 import { useLangue } from '@/lib/i18n';
@@ -34,6 +35,7 @@ export default function Actualites() {
         {Object.entries(CATEGORIES_ARTICLE).map(([k, nom]) => <button key={k} type="button" className={`bouton petit ${cat === k ? '' : 'secondaire'}`} onClick={() => setCat(k)}>{t(nom)}</button>)}
       </div>
       {erreur ? <div className="encadre">{t('Impossible de charger')} : {erreur}</div> : null}
+      <EncartPub />
       {liste === null ? <p className="discret">{t('Chargement…')}</p> : liste.length ? (
         <div className="liste">
           {liste.map((a) => (

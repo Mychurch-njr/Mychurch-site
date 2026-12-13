@@ -8,6 +8,7 @@ import { NonConfigure } from '@/components/Elements';
 import Publication from '@/components/Publication';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
+import EncartPub from '@/components/EncartPub';
 import { chargerFil, publier, PAR_PAGE } from '@/lib/social';
 
 export default function Communaute() {
@@ -104,10 +105,13 @@ export default function Communaute() {
       {erreur ? <div className="encadre">{t('Impossible de charger le fil')} : {erreur}</div> : null}
       {liste === null ? <p className="discret">{t('Chargement…')}</p> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {liste.map((p) => (
-            <Publication key={p.id} pub={p} utilisateur={utilisateur}
-              onChange={(n) => setListe((l) => l.map((x) => (x.id === n.id ? n : x)))}
-              onRetire={(id) => setListe((l) => l.filter((x) => x.id !== id))} />
+          {liste.map((p, i) => (
+            <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Publication pub={p} utilisateur={utilisateur}
+                onChange={(n) => setListe((l) => l.map((x) => (x.id === n.id ? n : x)))}
+                onRetire={(id) => setListe((l) => l.filter((x) => x.id !== id))} />
+              {i === 3 ? <EncartPub /> : null}
+            </div>
           ))}
           {liste.length === 0 && !erreur ? (
             <div className="vide">{onglet === 'suivis' ? t('Suivez des églises (cœur sur leur fiche) pour voir leurs publications ici.') : t('Aucune publication pour le moment. Soyez le premier à partager !')}</div>
