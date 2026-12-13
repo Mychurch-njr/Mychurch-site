@@ -9,6 +9,7 @@ import { NonConfigure } from '@/components/Elements';
 import { lienValide } from '@/lib/media';
 import { quand } from '@/lib/outils';
 import FormationsEglise from '@/components/FormationsEglise';
+import ModerationMedias from '@/components/ModerationMedias';
 
 const VIDE = { type: 'musique', titre: '', artiste: '', url: '', pochette: '' };
 
@@ -193,6 +194,11 @@ export default function Admin() {
           ))}
           {demandes.length === 0 ? <p className="discret">Aucune demande en attente.</p> : null}
         </div>
+      </section>
+
+      <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2>Actualités et médias</h2>
+        <ModerationMedias />
       </section>
 
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
