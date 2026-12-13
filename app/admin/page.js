@@ -12,6 +12,7 @@ import FormationsEglise from '@/components/FormationsEglise';
 import ModerationMedias from '@/components/ModerationMedias';
 import ModerationOpportunites from '@/components/ModerationOpportunites';
 import ModerationPubs from '@/components/ModerationPubs';
+import ModerationJeunesse from '@/components/ModerationJeunesse';
 
 const VIDE = { type: 'musique', titre: '', artiste: '', url: '', pochette: '' };
 
@@ -206,6 +207,11 @@ export default function Admin() {
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2>Publicités</h2>
         <ModerationPubs />
+      </section>
+
+      <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2>Espace jeunesse et enfants</h2>
+        <ModerationJeunesse />
       </section>
 
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

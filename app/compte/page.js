@@ -53,6 +53,7 @@ export default function Compte() {
         <Ligne href="/mes-avis" icone="etoile" texte={t('Mes avis')} couleur="#F2A93B" />
         <Ligne href="/opportunites" icone="etoile" texte={t('Emploi et opportunités')} couleur="#B45309" />
         <Ligne href="/annonceur" icone="annonce" texte={t('Publicité (espace annonceur)')} couleur="#B45309" />
+        <Ligne href="/jeunesse" icone="groupe" texte={t('Jeunesse et enfants')} couleur="#0EA5E9" />
         <Ligne href="/actualites" icone="annonce" texte={t('Actualités et médias')} couleur="#7C3AED" />
         <Ligne href="/formations" icone="livre" texte={t('Formations et Académie')} couleur="#0F766E" />
         <Ligne href="/missions" icone="coeur" texte={t('Bénévolat et missions')} couleur="#C2410C" />
