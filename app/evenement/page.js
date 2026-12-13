@@ -8,6 +8,7 @@ import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import LecteurMedia from '@/components/LecteurMedia';
 import Icone from '@/components/Icones';
+import BilletEvenement from '@/components/BilletEvenement';
 import { useLangue } from '@/lib/i18n';
 import { quand } from '@/lib/outils';
 import { telechargerCsv, telechargerIcs } from '@/lib/evenements';
@@ -104,7 +105,7 @@ function Detail() {
           <strong>{info.nb_inscrits} {info.nb_inscrits > 1 ? t('inscrits') : t('inscrit')}{ev.capacite != null ? ` / ${ev.capacite} ${t('places')}` : ''}</strong>
           {termine ? <span className="discret">{t('Cet événement est terminé.')}</span>
             : info.inscrit ? (
-              <div className="ligne"><span className="tag tag-ok">{t('Vous êtes inscrit(e)')}</span><button type="button" className="bouton secondaire petit" onClick={desinscrire} disabled={occupe}>{t('Me désinscrire')}</button></div>
+              <><div className="ligne"><span className="tag tag-ok">{t('Vous êtes inscrit(e)')}</span><button type="button" className="bouton secondaire petit" onClick={desinscrire} disabled={occupe}>{t('Me désinscrire')}</button></div><BilletEvenement evenementId={ev.id} /></>
             ) : complet ? <span className="tag tag-attente">{t('Complet')}</span>
               : <button type="button" className="bouton" onClick={inscrire} disabled={occupe}>{t('M’inscrire')}</button>}
           {!info.inscrit && !termine && !complet ? <span className="discret" style={{ fontSize: 13 }}>{t('L’église verra votre nom dans la liste des inscrits.')}</span> : null}
@@ -120,6 +121,7 @@ function Detail() {
       {gere ? (
         <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h2 style={{ fontSize: 18 }}>Participants</h2>
+          <Link className="bouton secondaire petit" style={{ alignSelf: 'flex-start' }} href="/billet">Contrôler un billet (QR)</Link>
           {parts === null ? <button type="button" className="bouton secondaire petit" style={{ alignSelf: 'flex-start' }} onClick={chargerParticipants}>Afficher la liste des inscrits ({info.nb_inscrits})</button> : (
             <>
               <div className="liste">
