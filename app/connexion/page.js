@@ -29,6 +29,7 @@ function Formulaire() {
   const { utilisateur, charge } = useUtilisateur();
   const [mode, setMode] = useState('connexion'); // connexion | inscription | lien | oublie
   const [nom, setNom] = useState('');
+  const [typeCompte, setTypeCompte] = useState('fidele');
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
   const [mdp2, setMdp2] = useState('');
@@ -59,7 +60,7 @@ function Formulaire() {
     let res;
     try {
       if (mode === 'connexion') res = await supabase.auth.signInWithPassword({ email: adresse, password: mdp });
-      else if (mode === 'inscription') res = await supabase.auth.signUp({ email: adresse, password: mdp, options: { data: { nom: nom.trim() }, emailRedirectTo: `${origine}/compte` } });
+      else if (mode === 'inscription') res = await supabase.auth.signUp({ email: adresse, password: mdp, options: { data: { nom: nom.trim(), type_compte: typeCompte }, emailRedirectTo: `${origine}/compte` } });
       else if (mode === 'oublie') res = await supabase.auth.resetPasswordForEmail(adresse, { redirectTo: `${origine}/connexion/nouveau-mot-de-passe` });
       else res = await supabase.auth.signInWithOtp({ email: adresse, options: { emailRedirectTo: `${origine}/compte` } });
     } catch (err) {
@@ -109,6 +110,16 @@ function Formulaire() {
       </div>
       <h1 style={{ fontSize: 26 }}>{tr(titres[mode])}</h1>
 
+      {mode === 'inscription' ? (
+        <fieldset className="champ" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend style={{ fontWeight: 600, marginBottom: 6 }}>{tr('Je suis…')}</legend>
+          <div className="puces" role="radiogroup" aria-label={tr('Type de compte')}>
+            <button type="button" role="radio" aria-checked={typeCompte === 'fidele'} className="puce" aria-pressed={typeCompte === 'fidele'} onClick={() => setTypeCompte('fidele')}>{tr('Fidèle')}</button>
+            <button type="button" role="radio" aria-checked={typeCompte === 'responsable'} className="puce" aria-pressed={typeCompte === 'responsable'} onClick={() => setTypeCompte('responsable')}>{tr('Responsable d’église')}</button>
+          </div>
+          {typeCompte === 'responsable' ? <span className="discret" style={{ fontSize: 13 }}>{tr('Après l’inscription, vous demanderez l’accès à votre église depuis votre compte ; l’équipe MYCHURCH vérifie la demande.')}</span> : null}
+        </fieldset>
+      ) : null}
       {mode === 'inscription' ? (
         <div className="champ"><label htmlFor="nom">{tr('Votre nom')}</label>
           <input id="nom" autoComplete="name" value={nom} onChange={(e) => setNom(e.target.value)} required />

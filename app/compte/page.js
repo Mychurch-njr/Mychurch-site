@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import DemandeResponsable from '@/components/DemandeResponsable';
 import { useLangue } from '@/lib/i18n';
 
 export default function Compte() {
@@ -27,6 +28,8 @@ export default function Compte() {
   if (!utilisateur) return <div className="conteneur section discret">{t('Chargement…')}</div>;
 
   async function deconnexion() { await supabase.auth.signOut(); router.replace('/'); }
+  const typeCompte = (utilisateur.user_metadata && utilisateur.user_metadata.type_compte) || 'fidele';
+  async function passerResponsable() { await supabase.auth.updateUser({ data: { type_compte: 'responsable' } }); }
   const estResponsable = roles.some((r) => r.niveau === 'responsable');
   const estAdmin = roles.some((r) => r.niveau !== 'responsable');
   const estCentral = roles.some((r) => r.niveau === 'central');
@@ -65,10 +68,13 @@ export default function Compte() {
       </div>
 
       {estResponsable ? (
-        <div className="menu-liste"><Ligne href="/espace-responsable" icone="stats" texte={t('Espace professionnel')} couleur="#16348C" /></div>
-      ) : (
-        <div className="encadre ligne entre"><span><strong>{t('Vous gérez un lieu de culte ?')}</strong> {t('Proposez-le pour accéder à l’espace professionnel.')}</span><Link className="bouton petit" href="/proposer">{t('Proposer mon lieu')}</Link></div>
-      )}
+        <div className="menu-liste"><Ligne href="/espace-responsable" icone="stats" texte={t('Espace responsable d’église')} couleur="#16348C" /></div>
+      ) : null}
+      {!estResponsable && typeCompte === 'responsable' ? <DemandeResponsable utilisateur={utilisateur} /> : null}
+      {!estResponsable && typeCompte !== 'responsable' ? (
+        <div className="encadre ligne entre"><span><strong>{t('Vous êtes responsable d’une église ?')}</strong> {t('Passez en compte responsable pour gérer votre église.')}</span><button type="button" className="bouton petit" onClick={passerResponsable}>{t('Compte responsable')}</button></div>
+      ) : null}
+      {estResponsable ? <p className="discret" style={{ margin: 0 }}><Link href="/proposer">{t('Proposer une autre église')}</Link></p> : null}
       {estCentral ? <div className="menu-liste"><Ligne href="/admin" icone="stats" texte="Administration (musique, clips, vidéos)" couleur="#F2A93B" /></div> : estAdmin ? <div className="encadre"><strong>Rôle d’administration détecté.</strong> Le tableau de bord arrive dans une prochaine version.</div> : null}
 
       <button type="button" className="bouton secondaire" onClick={deconnexion}>{t('Se déconnecter')}</button>
