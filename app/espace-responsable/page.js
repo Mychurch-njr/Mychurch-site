@@ -14,6 +14,7 @@ import GestionEglise from '@/components/GestionEglise';
 import VerificationEglise from '@/components/VerificationEglise';
 import RegistreEglise from '@/components/RegistreEglise';
 import CartesEglise from '@/components/CartesEglise';
+import MissionsEglise from '@/components/MissionsEglise';
 import { TYPES_EVENEMENT } from '@/lib/evenements';
 
 const CHAMPS = ['horaires', 'telephone', 'email', 'langues', 'presentation'];
@@ -137,6 +138,7 @@ function Lieu({ lieu }) {
       <GestionEglise lieu={lieu} />
       <RegistreEglise lieu={lieu} />
       <CartesEglise lieu={lieu} />
+      <MissionsEglise lieu={lieu} />
       <VerificationEglise lieu={lieu} />
 
       <details className="pliant">

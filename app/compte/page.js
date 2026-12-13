@@ -51,6 +51,7 @@ export default function Compte() {
         <Ligne href="/favoris" icone="coeur" texte={t('Mes favoris')} couleur="#16348C" />
         <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte={t('Mes événements')} couleur="#2F5BD6" />
         <Ligne href="/mes-avis" icone="etoile" texte={t('Mes avis')} couleur="#F2A93B" />
+        <Ligne href="/missions" icone="coeur" texte={t('Bénévolat et missions')} couleur="#C2410C" />
         <Ligne href="/ma-carte" icone="verifie" texte={t('Ma carte numérique')} couleur="#2F5BD6" />
         <Ligne href="/messages" icone="message" texte={t('Messages')} couleur="#16348C" />
         <Ligne href="/notifications" icone="cloche" texte={t('Notifications')} couleur="#2F5BD6" />
