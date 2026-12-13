@@ -18,6 +18,7 @@ import MissionsEglise from '@/components/MissionsEglise';
 import ChoralesEglise from '@/components/ChoralesEglise';
 import FinancesEglise from '@/components/FinancesEglise';
 import ReseauEglise from '@/components/ReseauEglise';
+import MiniSiteEglise from '@/components/MiniSiteEglise';
 import FormationsEglise from '@/components/FormationsEglise';
 import { TYPES_EVENEMENT } from '@/lib/evenements';
 
@@ -143,6 +144,7 @@ function Lieu({ lieu }) {
       <RegistreEglise lieu={lieu} />
       <FinancesEglise lieu={lieu} />
       <ReseauEglise lieu={lieu} />
+      <MiniSiteEglise lieu={lieu} />
       <CartesEglise lieu={lieu} />
       <MissionsEglise lieu={lieu} />
       <ChoralesEglise lieu={lieu} />
