@@ -1,11 +1,14 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Icone from '@/components/Icones';
+import BibleOutils from '@/components/BibleOutils';
+import { supabase } from '@/lib/supabase';
+import { useUtilisateur } from '@/lib/auth';
 import { useLangue } from '@/lib/i18n';
 import {
-  LIVRES, VERSIONS, chargerChapitre, ecrirePref, ecrireVersetsSauves, lirePref, lireReference, lireVersetsSauves, nomLivre,
+  LIVRES, VERSIONS, chargerChapitre, telechargerLivre, ecrirePref, ecrireVersetsSauves, lirePref, lireReference, lireVersetsSauves, nomLivre,
 } from '@/lib/bible';
 
 export default function PageBible() {
@@ -19,6 +22,10 @@ export default function PageBible() {
 function Bible() {
   const params = useSearchParams();
   const { t, langue: langueSite } = useLangue();
+  const { utilisateur } = useUtilisateur();
+  const [notes, setNotes] = useState([]);
+  const [lecture, setLecture] = useState(false);
+  const [telechargement, setTelechargement] = useState('');
   const [version, setVersion] = useState('ls1910');
   const [livreNr, setLivreNr] = useState(43);
   const [chapitre, setChapitre] = useState(1);
@@ -58,6 +65,43 @@ function Bible() {
       .catch((e) => { if (!annule) setErreur(e.message || 'Impossible de charger le texte.'); });
     return () => { annule = true; };
   }, [version, livreNr, chapitre]);
+
+  const rechargerNotes = useCallback(async () => {
+    if (!supabase || !utilisateur) { setNotes([]); return; }
+    const { data } = await supabase.from('notes_bible').select('id, verset, texte').eq('livre', livreNr).eq('chapitre', chapitre).order('verset', { nullsFirst: true }).order('cree_le');
+    setNotes(data || []);
+  }, [utilisateur, livreNr, chapitre]);
+  useEffect(() => { rechargerNotes(); }, [rechargerNotes]);
+
+  // Historique de lecture (compte connecté)
+  useEffect(() => {
+    if (!versets || !supabase || !utilisateur) return;
+    supabase.from('lecture_bible').upsert({ utilisateur: utilisateur.id, livre: livreNr, chapitre, jour: new Date().toISOString().slice(0, 10), lu_le: new Date().toISOString() }).then(() => {}, () => {});
+  }, [versets, utilisateur, livreNr, chapitre]);
+
+  // Lecture à voix haute (synthèse vocale de l'appareil)
+  useEffect(() => () => { if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel(); }, [livreNr, chapitre, version]);
+  function ecouter() {
+    const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    if (!synth) { setInfo(t('La lecture audio n’est pas disponible sur cet appareil.')); return; }
+    if (lecture) { synth.cancel(); setLecture(false); return; }
+    synth.cancel();
+    const lang = VERSIONS[version].langue === 'fr' ? 'fr-FR' : 'en-US';
+    const fragments = versets.map((v) => v.texte);
+    fragments.forEach((f, i) => {
+      const u = new SpeechSynthesisUtterance(f); u.lang = lang; u.rate = 0.95;
+      if (i === fragments.length - 1) u.onend = () => setLecture(false);
+      u.onerror = () => setLecture(false);
+      synth.speak(u);
+    });
+    setLecture(true);
+  }
+
+  async function hors() {
+    setTelechargement('0 %');
+    try { await telechargerLivre(version, livre, (c, n) => setTelechargement(`${Math.round((100 * c) / n)} %`)); setTelechargement(t('Disponible hors connexion ✓')); }
+    catch (e) { setTelechargement(t('Échec du téléchargement. Réessayez avec une bonne connexion.')); }
+  }
 
   useEffect(() => {
     if (!versets || !surligne) return;
@@ -141,6 +185,13 @@ function Bible() {
 
       <article style={{ padding: 18, border: '1px solid var(--trait)', borderRadius: 18 }}>
         <h2 style={{ marginBottom: 12 }}>{nomLivre(livre, langue)} {chapitre}</h2>
+        {versets ? (
+          <div className="ligne" style={{ flexWrap: 'wrap', marginBottom: 12 }}>
+            <button type="button" className="bouton secondaire petit" onClick={ecouter} aria-pressed={lecture}>{lecture ? `⏹ ${t('Arrêter')}` : `🔊 ${t('Écouter')}`}</button>
+            <button type="button" className="bouton secondaire petit" onClick={hors}>⬇ {t('Lire ce livre hors connexion')}</button>
+            {telechargement ? <span role="status" className="discret">{telechargement}</span> : null}
+          </div>
+        ) : null}
         {erreur ? (
           <div className="encadre">
             <strong>{t('Le texte n’a pas pu être chargé.')}</strong> {erreur}. {t('Vérifiez votre connexion internet puis réessayez.')}
@@ -152,6 +203,7 @@ function Bible() {
               <p key={v.verset} id={`v${v.verset}`} style={{ margin: '0 0 8px', padding: '4px 6px', borderRadius: 8, background: surligne === v.verset ? 'rgba(232,137,43,.18)' : 'transparent' }}>
                 <sup style={{ fontWeight: 700, color: 'var(--primaire, #2F5BD6)', marginRight: 6 }}>{v.verset}</sup>
                 {v.texte}
+                {notes.filter((n) => n.verset === v.verset).map((n) => <span key={n.id} className="discret" style={{ display: 'block', fontSize: 14, marginTop: 4 }}>📝 {n.texte}</span>)}
                 <span style={{ whiteSpace: 'nowrap', marginLeft: 8 }}>
                   <button type="button" aria-label={estSauve(v.verset) ? 'Retirer des versets enregistrés' : 'Enregistrer ce verset'} aria-pressed={estSauve(v.verset)}
                     onClick={() => basculer(v)} style={{ background: 'none', border: 0, cursor: 'pointer', color: estSauve(v.verset) ? '#D6336C' : 'var(--discret, #6B7488)', verticalAlign: 'middle' }}>
@@ -173,6 +225,8 @@ function Bible() {
         <button type="button" className="bouton petit" onClick={precedent} disabled={livreNr === 1 && chapitre === 1}>{t('← Précédent')}</button>
         <button type="button" className="bouton petit" onClick={suivant} disabled={livreNr === 66 && chapitre === livre.chapitres}>{t('Suivant →')}</button>
       </div>
+
+      <BibleOutils utilisateur={utilisateur} livreNr={livreNr} chapitre={chapitre} langue={langue} versets={versets} notes={notes} rechargerNotes={rechargerNotes} allerA={allerA} />
 
       {sauves.length ? (
         <section>
