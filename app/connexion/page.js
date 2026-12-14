@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import { useLangue } from '@/lib/i18n';
+import Captcha from '@/components/Captcha';
+import { CLE_TURNSTILE } from '@/lib/captcha';
 
 const GOOGLE_ACTIF = process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1';
 
@@ -38,6 +40,8 @@ function Formulaire() {
   const [message, setMessage] = useState('');
   const [erreur, setErreur] = useState('');
   const [renvoi, setRenvoi] = useState(false);
+  const [jeton, setJeton] = useState('');
+  const [relance, setRelance] = useState(0);
 
   useEffect(() => { if (charge && utilisateur) router.replace(retour); }, [charge, utilisateur, retour, router]);
 
@@ -55,18 +59,21 @@ function Formulaire() {
       if (!nom.trim()) { setErreur('Indiquez votre nom.'); return; }
       if (mdp !== mdp2) { setErreur('Les deux mots de passe ne sont pas identiques.'); return; }
     }
+    if (CLE_TURNSTILE && !jeton) { setErreur('Patientez un instant : la vérification anti-robot n’est pas terminée.'); return; }
     setEtat('envoi');
+    const captchaToken = jeton || undefined;
     const origine = window.location.origin;
     let res;
     try {
-      if (mode === 'connexion') res = await supabase.auth.signInWithPassword({ email: adresse, password: mdp });
-      else if (mode === 'inscription') res = await supabase.auth.signUp({ email: adresse, password: mdp, options: { data: { nom: nom.trim(), type_compte: typeCompte }, emailRedirectTo: `${origine}/compte` } });
-      else if (mode === 'oublie') res = await supabase.auth.resetPasswordForEmail(adresse, { redirectTo: `${origine}/connexion/nouveau-mot-de-passe` });
-      else res = await supabase.auth.signInWithOtp({ email: adresse, options: { emailRedirectTo: `${origine}/compte` } });
+      if (mode === 'connexion') res = await supabase.auth.signInWithPassword({ email: adresse, password: mdp, options: { captchaToken } });
+      else if (mode === 'inscription') res = await supabase.auth.signUp({ email: adresse, password: mdp, options: { captchaToken, data: { nom: nom.trim(), type_compte: typeCompte }, emailRedirectTo: `${origine}/compte` } });
+      else if (mode === 'oublie') res = await supabase.auth.resetPasswordForEmail(adresse, { redirectTo: `${origine}/connexion/nouveau-mot-de-passe`, captchaToken });
+      else res = await supabase.auth.signInWithOtp({ email: adresse, options: { captchaToken, emailRedirectTo: `${origine}/compte` } });
     } catch (err) {
       res = { error: { message: String(err && err.message) } };
     }
     setEtat('saisie');
+    if (CLE_TURNSTILE) { setJeton(''); setRelance((n) => n + 1); }
     if (res.error) {
       const msg = traduire(res.error.message);
       setErreur(msg);
@@ -88,7 +95,9 @@ function Formulaire() {
 
   async function renvoyer() {
     setErreur('');
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/compte` } });
+    if (CLE_TURNSTILE && !jeton) { setErreur('Patientez un instant : la vérification anti-robot n’est pas terminée.'); return; }
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { captchaToken: jeton || undefined, emailRedirectTo: `${window.location.origin}/compte` } });
+    if (CLE_TURNSTILE) { setJeton(''); setRelance((n) => n + 1); }
     if (error) setErreur(traduire(error.message)); else setMessage('Message de confirmation renvoyé.');
   }
 
@@ -149,6 +158,8 @@ function Formulaire() {
       {erreur ? <p className="erreur" role="alert" style={{ margin: 0 }}>{erreur}</p> : null}
       {message ? <p className="encadre" role="status" style={{ margin: 0 }}>{message}</p> : null}
       {renvoi ? <button type="button" className="bouton secondaire petit" onClick={renvoyer}>{tr('Renvoyer le message de confirmation')}</button> : null}
+
+      <Captcha onToken={setJeton} relance={relance} />
 
       <button className="bouton" type="submit" disabled={etat === 'envoi'}>{etat === 'envoi' ? tr('Un instant…') : tr(titres[mode])}</button>
 
