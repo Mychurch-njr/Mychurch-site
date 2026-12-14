@@ -2,6 +2,7 @@ import { Inter, Manrope } from 'next/font/google';
 import EnTete from '@/components/EnTete';
 import BarreOnglets from '@/components/BarreOnglets';
 import Pied from '@/components/Pied';
+import EnregistrerSW from '@/components/EnregistrerSW';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--police-corps' });
@@ -23,6 +24,7 @@ export default function RootLayout({ children }) {
         <main>{children}</main>
         <Pied />
         <BarreOnglets />
+        <EnregistrerSW />
       </body>
     </html>
   );
