@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Icone from '@/components/Icones';
+import { lienSur } from '@/lib/securite';
 
 const MAX_DOC = 8 * 1024 * 1024;
 const nettoyer = (nom) => nom.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-60);
@@ -134,7 +135,7 @@ export default function GestionEglise({ lieu }) {
         <summary><Icone nom="annonce" /> Documents</summary>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <p className="discret" style={{ margin: 0 }}>Les documents sont publics : programmes, bulletins, statuts. N’y mettez rien de confidentiel. PDF, Word ou image, 8 Mo maximum.</p>
-          <div className="liste">{docs.map((x) => <Ligne key={x.id} titre={x.titre} sous={<a href={x.url} target="_blank" rel="noopener noreferrer">Ouvrir</a>} onSuppr={() => retirerDocument(x)} />)}</div>
+          <div className="liste">{docs.map((x) => <Ligne key={x.id} titre={x.titre} sous={<a href={lienSur(x.url)} target="_blank" rel="noopener noreferrer">Ouvrir</a>} onSuppr={() => retirerDocument(x)} />)}</div>
           <div className="champ"><label htmlFor={`dt-${lieu.id}`}>Titre du nouveau document</label><input id={`dt-${lieu.id}`} value={titreDoc} onChange={(e) => setTitreDoc(e.target.value)} placeholder="Programme de décembre" /></div>
           <label className="bouton secondaire petit" style={{ alignSelf: 'flex-start', cursor: 'pointer' }}>
             Choisir le fichier

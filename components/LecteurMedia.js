@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { typeLien, youtubeId } from '@/lib/media';
+import { lienSur } from '@/lib/securite';
 
 // Lecteur léger : la vidéo YouTube ne se charge qu'au toucher
 export default function LecteurMedia({ url, titre, pochette, audioSeul = false }) {
@@ -38,5 +39,5 @@ export default function LecteurMedia({ url, titre, pochette, audioSeul = false }
       </button>
     );
   }
-  return <a className="bouton secondaire petit" href={url} target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>;
+  return <a className="bouton secondaire petit" href={lienSur(url)} target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>;
 }

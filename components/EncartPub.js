@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useLangue } from '@/lib/i18n';
+import { lienSur } from '@/lib/securite';
 
 // Publicité validée, toujours marquée « Sponsorisé »
 export default function EncartPub({ ville = null }) {
@@ -19,7 +20,7 @@ export default function EncartPub({ ville = null }) {
   }, [ville]);
   if (!p) return null;
   return (
-    <a href={p.lien} target="_blank" rel="sponsored noopener noreferrer" onClick={() => supabase.rpc('pub_compter', { p_id: p.id, p_clic: true })}
+    <a href={lienSur(p.lien)} target="_blank" rel="sponsored noopener noreferrer" onClick={() => supabase.rpc('pub_compter', { p_id: p.id, p_clic: true })}
       style={{ display: 'flex', flexDirection: 'column', gap: 6, border: '1px solid var(--trait)', borderRadius: 16, padding: 12, background: 'var(--surface)', textDecoration: 'none', color: 'inherit' }}>
       <span className="discret" style={{ fontSize: 12 }}>{t('Sponsorisé')} · {p.entreprise}</span>
       {p.image_url ? <img src={p.image_url} alt="" loading="lazy" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 12 }} /> : null}

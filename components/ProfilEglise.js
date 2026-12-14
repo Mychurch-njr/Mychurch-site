@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useLangue } from '@/lib/i18n';
+import { lienSur } from '@/lib/securite';
 
 // Équipe, départements, documents et nombre de membres d'une église (affiché sur sa fiche)
 export default function ProfilEglise({ lieuId }) {
@@ -55,7 +56,7 @@ export default function ProfilEglise({ lieuId }) {
           <h2 style={{ fontSize: 18, marginBottom: 8 }}>{t('Documents')}</h2>
           <div className="liste">
             {docs.map((d) => (
-              <a key={d.id} className="element" href={d.url} target="_blank" rel="noopener noreferrer"><span className="element-info"><strong>{d.titre}</strong><span className="discret">{t('Ouvrir le document')}</span></span></a>
+              <a key={d.id} className="element" href={lienSur(d.url)} target="_blank" rel="noopener noreferrer"><span className="element-info"><strong>{d.titre}</strong><span className="discret">{t('Ouvrir le document')}</span></span></a>
             ))}
           </div>
         </section>

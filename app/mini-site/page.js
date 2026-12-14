@@ -10,6 +10,7 @@ import Publication from '@/components/Publication';
 import { useLangue } from '@/lib/i18n';
 import { useUtilisateur } from '@/lib/auth';
 import { chargerFil } from '@/lib/social';
+import { lienSur } from '@/lib/securite';
 
 function Site() {
   const slug = useSearchParams().get('e');
@@ -72,7 +73,7 @@ function Site() {
         {d.evts.length ? <div style={bloc}><h2 style={titre}>{t('Cultes et événements à venir')}</h2>{d.evts.map((e) => <Link key={e.id} href={`/evenement?id=${e.id}`}><strong>{e.titre}</strong> <span className="discret">· {new Date(e.debut).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}</span></Link>)}</div> : null}
         {d.preds.length ? <div style={bloc}><h2 style={titre}>{t('Prédications et enseignements')}</h2>{d.preds.map((p) => <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><strong>{p.titre}</strong><span className="discret">{p.predicateur || ''} · {p.jour}</span><LecteurMedia url={p.url} titre={p.titre} /></div>)}</div> : null}
         {d.pubs.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}><h2 style={titre}>{t('Actualités')}</h2>{d.pubs.map((p) => <Publication key={p.id} pub={p} utilisateur={utilisateur} onChange={() => {}} onRetire={() => {}} />)}</div> : null}
-        {d.docs.length ? <div style={bloc}><h2 style={titre}>{t('Documents')}</h2>{d.docs.map((x) => <a key={x.id} href={x.url} target="_blank" rel="noopener noreferrer">{x.titre}</a>)}</div> : null}
+        {d.docs.length ? <div style={bloc}><h2 style={titre}>{t('Documents')}</h2>{d.docs.map((x) => <a key={x.id} href={lienSur(x.url)} target="_blank" rel="noopener noreferrer">{x.titre}</a>)}</div> : null}
         <div style={bloc}>
           <h2 style={titre}>{t('Contact')}</h2>
           {adresse ? <span>{adresse}</span> : null}

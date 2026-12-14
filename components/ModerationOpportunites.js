@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { TYPES_OPP } from '@/lib/opportunites';
+import { lienSur } from '@/lib/securite';
 
 // Administration : vérification des annonces d'emploi et d'opportunités
 export default function ModerationOpportunites() {
@@ -33,7 +34,7 @@ export default function ModerationOpportunites() {
         {liste.map((o) => (
           <div key={o.id} className="element" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
             <span className="element-info"><strong>{o.titre}</strong><span className="discret">{TYPES_OPP[o.type]} · {o.organisation}{o.endroit ? ` · ${o.endroit}` : ''}{o.remuneration ? ` · ${o.remuneration}` : ''}</span><span>{o.description}</span>
-              {o.lien_externe ? <a href={o.lien_externe} target="_blank" rel="noopener noreferrer">{o.lien_externe}</a> : null}{o.note_admin ? <span className="discret">{o.note_admin}</span> : null}</span>
+              {o.lien_externe ? <a href={lienSur(o.lien_externe)} target="_blank" rel="noopener noreferrer">{o.lien_externe}</a> : null}{o.note_admin ? <span className="discret">{o.note_admin}</span> : null}</span>
             <input aria-label="Message" placeholder="Message à l’annonceur (obligatoire pour refuser)" value={notes[o.id] || ''} onChange={(e) => setNotes({ ...notes, [o.id]: e.target.value })} />
             <div className="ligne" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="bouton petit" onClick={() => decider(o, 'publiee', true)}>Publier et marquer vérifiée</button>

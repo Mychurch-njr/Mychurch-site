@@ -9,6 +9,7 @@ import { NonConfigure } from '@/components/Elements';
 import { useLangue } from '@/lib/i18n';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { TYPES_OPP, AVERTISSEMENT } from '@/lib/opportunites';
+import { lienSur } from '@/lib/securite';
 
 function Detail() {
   const id = useSearchParams().get('id');
@@ -56,7 +57,7 @@ function Detail() {
       <h1 style={{ fontSize: 26 }}>{o.titre}</h1>
       <span className="discret">{[o.endroit, o.remuneration, o.date_limite ? `${t('Avant le')} ${new Date(`${o.date_limite}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}` : null].filter(Boolean).join(' · ')}</span>
       <p className="publication-texte" style={{ margin: 0 }}>{o.description}</p>
-      {o.lien_externe ? <a className="bouton secondaire petit" style={{ alignSelf: 'flex-start' }} href={o.lien_externe} target="_blank" rel="noopener noreferrer">{t('Lien de l’annonce')}</a> : null}
+      {o.lien_externe ? <a className="bouton secondaire petit" style={{ alignSelf: 'flex-start' }} href={lienSur(o.lien_externe)} target="_blank" rel="noopener noreferrer">{t('Lien de l’annonce')}</a> : null}
       <div className="encadre">⚠️ {t(AVERTISSEMENT)}</div>
       {fermee ? <span className="tag" style={{ alignSelf: 'flex-start' }}>{t('Clôturée')}</span> : mienne ? <span className="discret">{t('Ceci est votre annonce.')} <Link href="/mes-annonces">{t('Gérer mes annonces')}</Link></span> : cand ? (
         <div className="ligne" style={{ flexWrap: 'wrap' }}><span className="tag tag-ok">{t('Candidature envoyée')}</span>{cand.statut === 'envoyee' ? <button type="button" className="bouton secondaire petit" onClick={retirer}>{t('Retirer ma candidature')}</button> : <span className="tag">{cand.statut}</span>}</div>

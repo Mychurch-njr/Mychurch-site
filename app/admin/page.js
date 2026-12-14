@@ -15,6 +15,7 @@ import ModerationPubs from '@/components/ModerationPubs';
 import ModerationJeunesse from '@/components/ModerationJeunesse';
 import ModerationBoutiques from '@/components/ModerationBoutiques';
 import ModerationResponsables from '@/components/ModerationResponsables';
+import { lienSur } from '@/lib/securite';
 
 const VIDE = { type: 'musique', titre: '', artiste: '', url: '', pochette: '' };
 
@@ -278,7 +279,7 @@ export default function Admin() {
         <div className="liste">
           {videos.map((v) => (
             <div key={v.id} className="element">
-              <span className="element-info"><strong>{v.titre}</strong><span className="discret">{v.lieux ? v.lieux.nom : ''} · {quand(v.debut)}</span><a className="discret" href={v.video_url} target="_blank" rel="noopener noreferrer">Voir la vidéo</a></span>
+              <span className="element-info"><strong>{v.titre}</strong><span className="discret">{v.lieux ? v.lieux.nom : ''} · {quand(v.debut)}</span><a className="discret" href={lienSur(v.video_url)} target="_blank" rel="noopener noreferrer">Voir la vidéo</a></span>
               <button type="button" className="bouton secondaire petit" onClick={() => retirerVideo(v.id)}>Retirer</button>
             </div>
           ))}
