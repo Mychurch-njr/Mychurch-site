@@ -137,6 +137,7 @@ export default function Admin() {
   return (
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 18 }}>
       <h1 style={{ fontSize: 26 }}>Administration</h1>
+      <Link className="bouton" style={{ alignSelf: 'flex-start' }} href="/ajouter-lieu">+ Ajouter un lieu de culte sur la carte</Link>
 
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2>Ajouter de la musique ou un clip</h2>

@@ -263,6 +263,7 @@ export default function EspaceResponsable() {
   return (
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 22 }}>
       <div><h1 style={{ fontSize: 26 }}>Espace professionnel</h1><span className="discret">Votre tableau de bord</span></div>
+      <Link className="bouton secondaire" style={{ alignSelf: 'flex-start' }} href="/ajouter-lieu">+ Ajouter un lieu sur la carte</Link>
       {lieux.length ? lieux.map((l) => <div key={l.id} className="panneau"><Lieu lieu={l} /></div>) : (
         <div className="vide">
           Aucun lieu ne vous est encore attribué.<br />
