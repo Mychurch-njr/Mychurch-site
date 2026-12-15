@@ -20,11 +20,12 @@ export default function Regional() {
   const [texte, setTexte] = useState('');
   const [notes, setNotes] = useState({});
   const [msg, setMsg] = useState('');
+  const [erreurPeri, setErreurPeri] = useState('');
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/regional'); }, [charge, utilisateur, router]);
   useEffect(() => {
     if (!supabase || !utilisateur) return;
-    supabase.rpc('perimetre_admin').then(({ data, error }) => setPeri(error ? [] : (data || [])));
+    supabase.rpc('perimetre_admin').then(({ data, error }) => { if (error) setErreurPeri(error.message); setPeri(error ? [] : (data || [])); });
   }, [utilisateur]);
 
   const charger = useCallback(async () => {
@@ -49,6 +50,7 @@ export default function Regional() {
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
   if (!utilisateur || peri === null) return <div className="conteneur section discret">Chargement…</div>;
+  if (!peri.length && erreurPeri) return <div className="conteneur section"><div className="vide">Le tableau de bord n’est pas encore activé : exécutez le fichier SQL 041 (groupe 037 à 041) dans Supabase. <br /><span className="discret">{erreurPeri}</span></div></div>;
   if (!peri.length) return <div className="conteneur section"><div className="vide">Cet espace est réservé aux administrateurs locaux et nationaux. <Link href="/compte">Retour</Link></div></div>;
 
   const libelle = peri.map((p) => (p.niveau === 'central' ? 'Administration centrale' : p.niveau === 'national' ? `National · ${p.pays || 'tous pays'}` : `Local · ${p.zone || '?'}`)).join(' / ');

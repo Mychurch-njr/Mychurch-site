@@ -78,7 +78,7 @@ export default function Compte() {
         <div className="encadre ligne entre"><span><strong>{t('Vous êtes responsable d’une église ?')}</strong> {t('Passez en compte responsable pour gérer votre église.')}</span><button type="button" className="bouton petit" onClick={passerResponsable}>{t('Compte responsable')}</button></div>
       ) : null}
       {estResponsable ? <p className="discret" style={{ margin: 0 }}><Link href="/proposer">{t('Proposer une autre église')}</Link></p> : null}
-      {estCentral ? <div className="menu-liste"><Ligne href="/admin" icone="stats" texte="Administration (musique, clips, vidéos)" couleur="#F2A93B" /></div> : estAdmin ? <div className="menu-liste"><Ligne href="/regional" icone="stats" texte="Tableau de bord régional" couleur="#F2A93B" /></div> : null}
+      {estCentral ? <div className="menu-liste"><Ligne href="/admin" icone="stats" texte="Administration (musique, clips, vidéos)" couleur="#F2A93B" /><Ligne href="/regional" icone="stats" texte="Tableau de bord (statistiques et lieux)" couleur="#F2A93B" /></div> : estAdmin ? <div className="menu-liste"><Ligne href="/regional" icone="stats" texte="Tableau de bord régional" couleur="#F2A93B" /></div> : null}
 
       <button type="button" className="bouton secondaire" onClick={deconnexion}>{t('Se déconnecter')}</button>
     </div>
