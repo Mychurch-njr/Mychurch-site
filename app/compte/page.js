@@ -20,6 +20,7 @@ export default function Compte() {
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/compte'); }, [charge, utilisateur, router]);
   useEffect(() => {
     if (!supabase || !utilisateur) return;
+    supabase.rpc('purger_comptes_echus').then(() => {}, () => {});
     supabase.from('roles').select('niveau').eq('utilisateur', utilisateur.id).then(({ data }) => setRoles(data || []));
     supabase.from('profils').select('prenom, nom, photo_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setProfil(data || null));
   }, [utilisateur]);
@@ -51,6 +52,7 @@ export default function Compte() {
 
       <div className="menu-liste">
         <Ligne href="/compte/profil" icone="etoile" texte={t('Modifier mon profil')} couleur="#F2A93B" />
+        <Ligne href="/compte/donnees" icone="verifie" texte={t('Mes données et mon compte')} couleur="#6B7280" />
         <Ligne href="/amis" icone="groupe" texte={t('Mes amis')} couleur="#2F5BD6" />
         <Ligne href="/favoris" icone="coeur" texte={t('Mes favoris')} couleur="#16348C" />
         <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte={t('Mes événements')} couleur="#2F5BD6" />
@@ -76,7 +78,7 @@ export default function Compte() {
         <div className="encadre ligne entre"><span><strong>{t('Vous êtes responsable d’une église ?')}</strong> {t('Passez en compte responsable pour gérer votre église.')}</span><button type="button" className="bouton petit" onClick={passerResponsable}>{t('Compte responsable')}</button></div>
       ) : null}
       {estResponsable ? <p className="discret" style={{ margin: 0 }}><Link href="/proposer">{t('Proposer une autre église')}</Link></p> : null}
-      {estCentral ? <div className="menu-liste"><Ligne href="/admin" icone="stats" texte="Administration (musique, clips, vidéos)" couleur="#F2A93B" /></div> : estAdmin ? <div className="encadre"><strong>Rôle d’administration détecté.</strong> Le tableau de bord arrive dans une prochaine version.</div> : null}
+      {estCentral ? <div className="menu-liste"><Ligne href="/admin" icone="stats" texte="Administration (musique, clips, vidéos)" couleur="#F2A93B" /></div> : estAdmin ? <div className="menu-liste"><Ligne href="/regional" icone="stats" texte="Tableau de bord régional" couleur="#F2A93B" /></div> : null}
 
       <button type="button" className="bouton secondaire" onClick={deconnexion}>{t('Se déconnecter')}</button>
     </div>
