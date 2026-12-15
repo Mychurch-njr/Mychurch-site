@@ -9,6 +9,7 @@ import Publication from '@/components/Publication';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import EncartPub from '@/components/EncartPub';
+import SuggestionsPersonnes from '@/components/SuggestionsPersonnes';
 import { chargerFil, publier, PAR_PAGE } from '@/lib/social';
 
 export default function Communaute() {
@@ -110,9 +111,11 @@ export default function Communaute() {
               <Publication pub={p} utilisateur={utilisateur}
                 onChange={(n) => setListe((l) => l.map((x) => (x.id === n.id ? n : x)))}
                 onRetire={(id) => setListe((l) => l.filter((x) => x.id !== id))} />
+              {i === 1 && utilisateur ? <SuggestionsPersonnes /> : null}
               {i === 3 ? <EncartPub /> : null}
             </div>
           ))}
+          {liste.length < 2 && utilisateur ? <SuggestionsPersonnes /> : null}
           {liste.length === 0 && !erreur ? (
             <div className="vide">{onglet === 'suivis' ? t('Suivez des églises (cœur sur leur fiche) pour voir leurs publications ici.') : t('Aucune publication pour le moment. Soyez le premier à partager !')}</div>
           ) : null}

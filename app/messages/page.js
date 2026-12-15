@@ -9,7 +9,8 @@ import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ilYa } from '@/lib/social';
-import { mesConversations, creerGroupe, rejoindreGroupe } from '@/lib/messagerie';
+import { mesConversationsV2, creerGroupe, rejoindreGroupe, photosDe } from '@/lib/messagerie';
+import { Avatar } from '@/components/Publication';
 
 export default function Messages() {
   const router = useRouter();
@@ -20,11 +21,17 @@ export default function Messages() {
   const [nomGroupe, setNomGroupe] = useState('');
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
+  const [photos, setPhotos] = useState({});
+  const [filtre, setFiltre] = useState('');
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/messages'); }, [charge, utilisateur, router]);
 
   const recharger = useCallback(async () => {
-    try { setListe(await mesConversations()); setErreur(''); } catch (e) { setErreur(e.message); setListe((l) => l || []); }
+    try {
+      const l = await mesConversationsV2();
+      setListe(l); setErreur('');
+      photosDe(l.map((c) => c.autre)).then(setPhotos).catch(() => {});
+    } catch (e) { setErreur(e.message); setListe((l) => l || []); }
   }, []);
   useEffect(() => {
     if (!supabase || !utilisateur) return undefined;
@@ -52,18 +59,29 @@ export default function Messages() {
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <h1 style={{ fontSize: 26 }}>{t('Messages')}</h1>
       {erreur ? <div className="encadre">{t('Impossible de charger')} : {erreur}</div> : null}
+      {liste && liste.length ? (
+        <input type="search" aria-label={t('Rechercher une conversation')} placeholder={t('Rechercher une conversation')} value={filtre} onChange={(e) => setFiltre(e.target.value)}
+          style={{ border: '1px solid var(--trait)', borderRadius: 22, padding: '10px 16px', fontSize: 16, background: 'var(--surface)', color: 'var(--texte)' }} />
+      ) : null}
       {liste === null ? <p className="discret">{t('Chargement…')}</p> : liste.length ? (
-        <div className="liste">
-          {liste.map((c) => (
-            <Link key={c.id} href={`/conversation?id=${c.id}`} className="element" style={{ textDecoration: 'none' }}>
-              <span className="date-bloc" style={{ display: 'grid', placeItems: 'center', height: 48, width: 48 }}><Icone nom={ICONE[c.type] || 'message'} /></span>
-              <span className="element-info">
-                <strong>{c.titre}</strong>
-                <span className="discret" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 240 }}>{c.dernier_texte || t('Aucun message')} · {ilYa(c.dernier_le, langue)}</span>
-              </span>
-              {c.non_lus > 0 ? <span className="tag tag-ok" aria-label={`${c.non_lus} ${t('non lus')}`}>{c.non_lus}</span> : null}
-            </Link>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {liste.filter((c) => !filtre.trim() || (c.titre || '').toLowerCase().includes(filtre.trim().toLowerCase())).map((c) => {
+            const nonLu = c.non_lus > 0;
+            return (
+              <Link key={c.id} href={`/conversation?id=${c.id}`} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', textDecoration: 'none', color: 'inherit', borderRadius: 14 }}>
+                {c.type === 'prive' ? <Avatar nom={c.titre} photo={photos[c.autre]} taille={56} /> : (
+                  <span className="avatar" style={{ width: 56, height: 56, flex: 'none' }}><Icone nom={ICONE[c.type] || 'message'} taille={26} /></span>
+                )}
+                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                  <strong style={{ fontWeight: nonLu ? 800 : 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.titre}</strong>
+                  <span className={nonLu ? '' : 'discret'} style={{ fontWeight: nonLu ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14 }}>
+                    {c.dernier_texte || t('Aucun message')} · {ilYa(c.dernier_le, langue)}
+                  </span>
+                </span>
+                {nonLu ? <span aria-label={`${c.non_lus} ${t('non lus')}`} style={{ minWidth: 22, height: 22, borderRadius: 11, background: '#2F5BD6', color: '#fff', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center', padding: '0 6px', flex: 'none' }}>{c.non_lus}</span> : null}
+              </Link>
+            );
+          })}
         </div>
       ) : <div className="vide">{t('Aucune conversation. Écrivez à quelqu’un depuis la Communauté, à une église depuis sa fiche, ou créez un groupe.')}</div>}
 
