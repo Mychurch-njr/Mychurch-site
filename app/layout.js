@@ -3,6 +3,7 @@ import EnTete from '@/components/EnTete';
 import BarreOnglets from '@/components/BarreOnglets';
 import Pied from '@/components/Pied';
 import EnregistrerSW from '@/components/EnregistrerSW';
+import BandeauCookies from '@/components/BandeauCookies';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--police-corps' });
@@ -25,6 +26,7 @@ export default function RootLayout({ children }) {
         <Pied />
         <BarreOnglets />
         <EnregistrerSW />
+        <BandeauCookies />
       </body>
     </html>
   );

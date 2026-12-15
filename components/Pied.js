@@ -12,6 +12,7 @@ export default function Pied() {
         <nav className="pied-liens" aria-label="Informations">
           <Link href="/a-propos">{t('À propos')}</Link>
           <Link href="/confidentialite">{t('Confidentialité')}</Link>
+          <Link href="/cookies">{t('Cookies')}</Link>
           <Link href="/conditions">{t('Conditions')}</Link>
           <Link href="/contact">{t('Contact')}</Link>
         </nav>
