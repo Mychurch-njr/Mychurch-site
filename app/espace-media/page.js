@@ -49,7 +49,7 @@ export default function EspaceMedia() {
     if (a.source_url && !/^https?:\/\//i.test(a.source_url)) { setMsg('La source doit commencer par http ou https.'); return; }
     let photo_url = null; let chemin = null;
     if (photo) {
-      const blob = await compresser(photo, 1600, 0.82);
+      const blob = await compresser(photo, 1280, 0.78);
       chemin = `${utilisateur.id}/article-${Date.now()}.jpg`;
       const up = await supabase.storage.from('photos-publications').upload(chemin, blob, { contentType: 'image/jpeg' });
       if (up.error) { setMsg(up.error.message); return; }
