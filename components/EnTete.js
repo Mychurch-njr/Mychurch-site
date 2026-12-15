@@ -37,7 +37,7 @@ export default function EnTete() {
       <div className="conteneur entete-ligne">
         <Link href="/" className="logo">
           <span className="logo-marque" aria-hidden="true"><Logo taille={38} /></span>
-          MYCHURCH <span style={{ fontWeight: 500, opacity: 0.85, marginLeft: 4 }}>Kongo</span>
+          <span className="logo-texte">MYCHURCH<span className="logo-kongo">KONGO</span></span>
         </Link>
         <nav className="menu" aria-label="Navigation principale">
           {LIENS.map((l) => (
