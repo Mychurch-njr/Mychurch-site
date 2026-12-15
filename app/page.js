@@ -9,6 +9,7 @@ import { CarteLieu, LigneEvenement, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/lib/bible';
+import { lireCache, ecrireCache } from '@/lib/cache';
 
 const TUILES = [
   { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#16348C' },
@@ -48,16 +49,18 @@ export default function Accueil() {
 
   useEffect(() => {
     if (!supabase) return;
+    const c1 = lireCache('accueil:proches'); if (c1) setProches(c1);
+    const c2 = lireCache('accueil:evts'); if (c2) setEvts(c2);
     supabase
       .rpc('rechercher_lieux', { p_lat: KINSHASA.lat, p_lng: KINSHASA.lng, p_rayon_km: 15, p_limite: 6 })
-      .then(({ data, error }) => { if (error) setErreur(error.message); setProches(data || []); });
+      .then(({ data, error }) => { if (error) setErreur(error.message); setProches(data || []); if (!error) ecrireCache('accueil:proches', data || []); });
     supabase
       .from('evenements')
       .select('id, titre, type, debut, lieu_id, lieux(nom, commune)')
       .gte('debut', new Date().toISOString())
       .order('debut')
       .limit(4)
-      .then(({ data }) => setEvts(data || []));
+      .then(({ data }) => { setEvts(data || []); if (data) ecrireCache('accueil:evts', data); });
   }, []);
 
   function chercher(e) {

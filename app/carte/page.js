@@ -9,6 +9,7 @@ import { KINSHASA, RELIGIONS, formatKm } from '@/lib/outils';
 import { Note, NonConfigure, PointReligion } from '@/components/Elements';
 import FeuilleItineraire from '@/components/FeuilleItineraire';
 import Icone from '@/components/Icones';
+import { lireCache, ecrireCache } from '@/lib/cache';
 
 const Carte = dynamic(() => import('@/components/Carte'), { ssr: false, loading: () => <div className="carte" style={{ height: '100%' }} /> });
 
@@ -22,9 +23,13 @@ export default function PageCarte() {
 
   useEffect(() => {
     if (!supabase) return;
+    const cle = `carte:${centre.lat.toFixed(2)},${centre.lng.toFixed(2)}`;
+    const vu = lireCache(cle);
+    if (vu) { setLieux(vu); setChoisi((c) => c || vu[0] || null); }
     supabase.rpc('rechercher_lieux', { p_lat: centre.lat, p_lng: centre.lng, p_limite: 200 })
       .then(({ data, error }) => {
         if (error) { setErreur(error.message); return; }
+        ecrireCache(cle, data || []);
         setLieux(data || []);
         setChoisi((c) => (c && (data || []).find((l) => l.id === c.id)) || (data && data[0]) || null);
       });

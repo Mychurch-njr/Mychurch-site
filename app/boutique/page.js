@@ -50,7 +50,7 @@ function Vitrine() {
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <Link href="/marche" className="discret">← {t('Marché chrétien')}</Link>
       <div className="ligne">
-        {b.logo_url ? <img src={b.logo_url} alt="" style={{ width: 64, height: 64, borderRadius: 16, objectFit: 'cover' }} /> : null}
+        {b.logo_url ? <img loading="lazy" decoding="async" src={b.logo_url} alt="" style={{ width: 64, height: 64, borderRadius: 16, objectFit: 'cover' }} /> : null}
         <div><h1 style={{ fontSize: 24 }}>{b.nom}</h1>{b.ville ? <span className="discret">{b.ville}</span> : null}</div>
       </div>
       {b.statut !== 'active' ? <div className="encadre">{t('Boutique en attente de validation.')}</div> : null}

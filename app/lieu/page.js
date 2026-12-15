@@ -17,6 +17,7 @@ import { contacterEglise } from '@/lib/messagerie';
 import ReseauBadge from '@/components/ReseauBadge';
 import LienMiniSite from '@/components/LienMiniSite';
 import { useLangue } from '@/lib/i18n';
+import { lireCache, ecrireCache } from '@/lib/cache';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
   ssr: false,
@@ -47,22 +48,25 @@ function FicheLieu() {
   useEffect(() => {
     if (!supabase || !id) return;
     (async () => {
+      const vu = lireCache(`lieu:${id}`);
+      if (vu) setLieu(vu);
+      // tout part en même temps : plus d'attente en cascade
+      const pEv = supabase.from('evenements').select('id, titre, type, debut, lieu_id').eq('lieu_id', id).gte('debut', new Date().toISOString()).order('debut').limit(20);
+      const pAvis = supabase.from('avis').select('id, note, texte, cree_le').eq('lieu_id', id).eq('modere', true).order('cree_le', { ascending: false }).limit(100);
+      const pPhotos = supabase.from('photos_lieux').select('id, url').eq('lieu_id', id).order('cree_le');
       const { data, error } = await supabase.from('lieux_publics').select('*').eq('id', id).maybeSingle();
       if (error) { setErreur(error.message); setLieu(null); return; }
       setLieu(data);
       if (!data) return;
+      ecrireCache(`lieu:${id}`, data);
       supabase.rpc('compter_vue', { p_lieu: id }).then(() => {}, () => {});
-      supabase.from('photos_lieux').select('id, url').eq('lieu_id', id).order('cree_le').then(({ data: ph }) => setPhotos(ph || []), () => {});
-      const [b, e, a] = await Promise.all([
-        data.organisation_id
-          ? supabase.from('lieux_publics').select('id, nom, commune, religion_id, statut, lat, lng').eq('organisation_id', data.organisation_id)
-          : Promise.resolve({ data: [] }),
-        supabase.from('evenements').select('id, titre, type, debut, lieu_id').eq('lieu_id', id).gte('debut', new Date().toISOString()).order('debut').limit(20),
-        supabase.from('avis').select('id, note, texte, cree_le').eq('lieu_id', id).eq('modere', true).order('cree_le', { ascending: false }).limit(100),
-      ]);
-      setBranches(b.data || []);
-      setEvenements(e.data || []);
-      setAvis(a.data || []);
+      pPhotos.then(({ data: ph }) => setPhotos(ph || []), () => {});
+      pEv.then((e) => setEvenements(e.data || []), () => {});
+      pAvis.then((a) => setAvis(a.data || []), () => {});
+      if (data.organisation_id) {
+        supabase.from('lieux_publics').select('id, nom, commune, religion_id, statut, lat, lng').eq('organisation_id', data.organisation_id)
+          .then((b) => setBranches(b.data || []), () => {});
+      } else setBranches([]);
     })();
   }, [id]);
 

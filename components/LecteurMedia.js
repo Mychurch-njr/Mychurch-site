@@ -30,7 +30,7 @@ export default function LecteurMedia({ url, titre, pochette, audioSeul = false }
       <button type="button" onClick={() => setActif(true)} aria-label={`Lire ${titre}`}
         style={{ position: 'relative', display: 'block', width: '100%', padding: 0, border: 0, borderRadius: 14, overflow: 'hidden', cursor: 'pointer', background: '#000' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={pochette || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', display: 'block', opacity: .9 }} />
+        <img loading="lazy" decoding="async" src={pochette || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', display: 'block', opacity: .9 }} />
         <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
           <span style={{ width: 58, height: 58, borderRadius: '50%', background: '#F2A93B', display: 'grid', placeItems: 'center' }}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="#16348C"><path d="M8 5v14l11-7z" /></svg>

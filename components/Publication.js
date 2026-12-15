@@ -12,7 +12,7 @@ const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce'
 export function Avatar({ nom, photo, taille = 42 }) {
   return (
     <span className="avatar" style={{ width: taille, height: taille, fontSize: taille * 0.36, overflow: 'hidden', flex: 'none' }}>
-      {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (nom || '?').slice(0, 2).toUpperCase()}
+      {photo ? <img loading="lazy" decoding="async" src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (nom || '?').slice(0, 2).toUpperCase()}
     </span>
   );
 }

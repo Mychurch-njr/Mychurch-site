@@ -9,6 +9,7 @@ import { useLangue } from '@/lib/i18n';
 import { KINSHASA, RAYONS, formatKm } from '@/lib/outils';
 import { ElementLieu, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import { lireCache, ecrireCache } from '@/lib/cache';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
   ssr: false,
@@ -37,6 +38,10 @@ function Recherche() {
 
   useEffect(() => {
     if (!supabase) return;
+    const q0 = texte.trim();
+    const cleR = `rech:${q0}|${rayon}|${centre.lat.toFixed(3)},${centre.lng.toFixed(3)}`;
+    const vuR = lireCache(cleR);
+    if (vuR) setLieux(vuR);
     const t = setTimeout(async () => {
       const q = texte.trim();
       const { data, error } = await supabase.rpc('rechercher_lieux', {
@@ -45,13 +50,14 @@ function Recherche() {
       });
       if (error) { setErreur(error.message); setLieux([]); return; }
       setErreur('');
+      ecrireCache(cleR, data || []);
       setLieux(data || []);
       setPlusProche(null);
       if ((!data || data.length === 0) && q) {
         const r = await supabase.rpc('rechercher_lieux', { p_lat: centre.lat, p_lng: centre.lng, p_texte: q, p_limite: 1 });
         if (r.data && r.data.length) setPlusProche(r.data[0]);
       }
-    }, 300);
+    }, texte.trim() ? 250 : 0);
     return () => clearTimeout(t);
   }, [texte, rayon, centre]);
 

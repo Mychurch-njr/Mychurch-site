@@ -164,7 +164,7 @@ function Lieu({ lieu }) {
             {photos.map((p) => (
               <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 12, outline: couverture === p.url ? '3px solid var(--jaune)' : 'none' }} />
+                <img loading="lazy" decoding="async" src={p.url} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 12, outline: couverture === p.url ? '3px solid var(--jaune)' : 'none' }} />
                 <div className="ligne" style={{ gap: 6 }}>
                   {couverture === p.url ? <span className="tag">Couverture</span> : <button type="button" className="bouton secondaire petit" onClick={() => choisirCouverture(p.url)}>Couverture</button>}
                   <button type="button" className="bouton secondaire petit" onClick={() => effacerPhoto(p)}>Supprimer</button>
