@@ -51,6 +51,7 @@ export default function Compte() {
 
       <div className="menu-liste">
         <Ligne href="/compte/profil" icone="etoile" texte={t('Modifier mon profil')} couleur="#F2A93B" />
+        <Ligne href="/amis" icone="groupe" texte={t('Mes amis')} couleur="#2F5BD6" />
         <Ligne href="/favoris" icone="coeur" texte={t('Mes favoris')} couleur="#16348C" />
         <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte={t('Mes événements')} couleur="#2F5BD6" />
         <Ligne href="/mes-avis" icone="etoile" texte={t('Mes avis')} couleur="#F2A93B" />

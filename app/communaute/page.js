@@ -10,6 +10,7 @@ import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import EncartPub from '@/components/EncartPub';
 import SuggestionsPersonnes from '@/components/SuggestionsPersonnes';
+import { nbDemandesAmis } from '@/lib/amis';
 import { chargerFil, publier, PAR_PAGE } from '@/lib/social';
 
 export default function Communaute() {
@@ -20,6 +21,8 @@ export default function Communaute() {
   const [encore, setEncore] = useState(false);
   const [erreur, setErreur] = useState('');
   const [eglises, setEglises] = useState([]);
+  const [demandesAmis, setDemandesAmis] = useState(0);
+  useEffect(() => { if (supabase && utilisateur) nbDemandesAmis().then(setDemandesAmis).catch(() => {}); }, [utilisateur]);
 
   const [texte, setTexte] = useState('');
   const [type, setType] = useState('publication');
@@ -67,7 +70,10 @@ export default function Communaute() {
 
   return (
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <h1 style={{ fontSize: 26 }}>{t('Communauté')}</h1>
+      <div className="ligne entre">
+        <h1 style={{ fontSize: 26 }}>{t('Communauté')}</h1>
+        {utilisateur ? <Link className="bouton secondaire petit" href="/amis">{t('Amis')}{demandesAmis > 0 ? ` (${demandesAmis})` : ''}</Link> : null}
+      </div>
 
       {utilisateur ? (
         <form onSubmit={envoyer} className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

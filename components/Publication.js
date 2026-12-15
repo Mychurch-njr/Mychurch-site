@@ -62,7 +62,9 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
   const etiquette = TYPES[pub.type];
   const nom = pub.lieu_id
     ? <Link href={`/lieu?id=${pub.lieu_id}`}><strong>{pub.auteur_nom}</strong></Link>
-    : <strong>{pub.auteur_nom === 'Un fidèle' ? t('Un fidèle') : pub.auteur_nom}</strong>;
+    : pub.auteur && pub.auteur_nom !== 'Un fidèle'
+      ? <Link href={`/personne?id=${pub.auteur}`} style={{ color: 'inherit', textDecoration: 'none' }}><strong>{pub.auteur_nom}</strong></Link>
+      : <strong>{pub.auteur_nom === 'Un fidèle' ? t('Un fidèle') : pub.auteur_nom}</strong>;
 
   return (
     <article className="publication">
