@@ -8,14 +8,44 @@ import { quand } from '@/lib/outils';
 import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
+import { rafraichirCompteurs } from '@/lib/compteurs';
+import { ilYa } from '@/lib/social';
 
-const FILTRES = [['tout', 'Toutes'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
+const FILTRES = [['tout', 'Toutes'], ['perso', 'Pour moi'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
 
 export default function Notifications() {
-  const { t: tr, locale } = useLangue();
+  const { t: tr, locale, langue } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
   const [filtre, setFiltre] = useState('tout');
   const [items, setItems] = useState(null);
+  const [perso, setPerso] = useState([]);
+
+  function texteNotif(n) {
+    const nom = n.acteur_nom === 'Un fidèle' ? tr('Un fidèle') : n.acteur_nom;
+    switch (n.type) {
+      case 'ami_demande': return `${nom} ${tr('vous a envoyé une demande d’ami')}`;
+      case 'ami_accepte': return `${nom} ${tr('a accepté votre demande d’ami')}`;
+      case 'commentaire': return `${nom} ${tr('a commenté votre publication')}`;
+      case 'jaime': return n.nb > 1 ? `${n.nb} ${tr('personnes ont aimé votre publication')}` : `${nom} ${tr('a aimé votre publication')}`;
+      case 'responsable_ok': return `${tr('Votre accès responsable est approuvé')} · ${n.detail || ''}`;
+      case 'responsable_refuse': return `${tr('Votre demande d’accès responsable a été refusée')} · ${n.detail || ''}`;
+      case 'verification_approuvee': return `${tr('Votre église est vérifiée')} · ${n.detail || ''}`;
+      case 'verification_refusee': return `${tr('Votre demande de vérification a été refusée')} · ${n.detail || ''}`;
+      case 'verification_a_completer': return `${tr('Votre dossier de vérification est à compléter')} · ${n.detail || ''}`;
+      default: return tr('Nouvelle notification');
+    }
+  }
+
+  useEffect(() => {
+    if (!supabase || !utilisateur) { setPerso([]); return; }
+    supabase.rpc('mes_notifications', { p_limite: 40 }).then(({ data }) => {
+      setPerso(data || []);
+      if ((data || []).some((n) => !n.lue)) {
+        // on laisse un instant pour voir ce qui est nouveau, puis on marque comme lu
+        setTimeout(() => supabase.rpc('marquer_notifications_lues').then(() => rafraichirCompteurs(), () => {}), 2500);
+      }
+    }, () => {});
+  }, [utilisateur]);
 
   useEffect(() => {
     if (!supabase || !charge) return;
@@ -46,7 +76,7 @@ export default function Notifications() {
   }, [utilisateur, charge, locale]);
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
-  const visibles = (items || []).filter((i) => filtre === 'tout' || i.genre === filtre);
+  const visibles = filtre === 'perso' ? [] : (items || []).filter((i) => filtre === 'tout' || i.genre === filtre);
 
   return (
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -57,7 +87,19 @@ export default function Notifications() {
       {charge && !utilisateur ? (
         <div className="encadre ligne entre"><span>{tr('Connectez-vous et suivez des lieux pour recevoir leurs nouveautés. Voici les dernières actualités publiques.')}</span><Link className="bouton petit" href="/connexion?retour=/notifications">{tr('Se connecter')}</Link></div>
       ) : null}
-      {items === null ? <p className="discret">{tr('Chargement…')}</p> : visibles.length ? (
+      {utilisateur && perso.length > 0 && (filtre === 'tout' || filtre === 'perso') ? (
+        <div className="liste">
+          {perso.map((n) => (
+            <Link key={n.id} href={n.lien || '/notifications'} className="element" style={{ textDecoration: 'none', background: n.lue ? undefined : 'rgba(47,91,214,.10)' }}>
+              <span className="date-bloc" style={{ display: 'grid', placeItems: 'center', height: 48, width: 48 }}><Icone nom={n.type.startsWith('ami') ? 'groupe' : n.type === 'jaime' ? 'coeur' : n.type === 'commentaire' ? 'message' : 'verifie'} /></span>
+              <span className="element-info"><strong style={{ fontWeight: n.lue ? 600 : 800 }}>{texteNotif(n)}</strong><span className="discret">{ilYa(n.cree_le, langue)}</span></span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+      {filtre === 'perso' && utilisateur && !perso.length ? <div className="vide">{tr('Rien de nouveau pour le moment.')}</div> : null}
+      {filtre === 'perso' && !utilisateur ? <div className="vide">{tr('Connectez-vous pour voir vos notifications personnelles.')}</div> : null}
+      {filtre === 'perso' ? null : items === null ? <p className="discret">{tr('Chargement…')}</p> : visibles.length ? (
         <div className="liste">
           {visibles.map((i) => (
             <Link key={i.cle} href={i.lien || `/lieu?id=${i.lieu}`} className="element" style={{ textDecoration: 'none' }}>
