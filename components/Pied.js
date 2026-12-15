@@ -8,7 +8,7 @@ export default function Pied() {
   return (
     <footer className="pied">
       <div className="conteneur pied-ligne">
-        <span><strong>MYCHURCH</strong> · {t('Votre église, où que vous soyez.')}</span>
+        <span><strong>MYCHURCH Kongo</strong> · {t('Votre église, où que vous soyez.')}</span>
         <nav className="pied-liens" aria-label="Informations">
           <Link href="/a-propos">{t('À propos')}</Link>
           <Link href="/confidentialite">{t('Confidentialité')}</Link>

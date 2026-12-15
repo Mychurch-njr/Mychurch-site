@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--police-corps' });
 const manrope = Manrope({ subsets: ['latin'], weight: ['700', '800'], variable: '--police-titre' });
 
 export const metadata = {
-  title: 'MYCHURCH · Votre église, où que vous soyez',
+  title: 'MYCHURCH Kongo · Votre église, où que vous soyez',
   description:
     'Trouvez une église près de chez vous, lisez la Bible (Louis Segond 1910, World English Bible) et retrouvez votre communauté où que vous soyez.',
 };

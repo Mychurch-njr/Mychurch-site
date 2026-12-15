@@ -32,12 +32,12 @@ export default function APropos() {
   return (
     <div className="conteneur section" style={{ maxWidth: 780, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <header style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 style={{ fontSize: 32 }}>{t('À propos de MYCHURCH')}</h1>
+        <h1 style={{ fontSize: 32 }}>{t('À propos de MYCHURCH Kongo')}</h1>
         <p style={{ fontSize: 18, margin: 0 }}><strong>{t('Votre église, où que vous soyez.')}</strong></p>
       </header>
 
       <p>
-        {t('MYCHURCH est une plateforme chrétienne qui rassemble, au même endroit, les églises, les fidèles et les responsables. Elle aide chacun à retrouver sa communauté, à découvrir les églises autour de lui, à lire la Bible, à prier et à grandir dans la foi, et elle donne aux églises des outils simples pour se faire connaître et s’organiser.')}
+        {t('MYCHURCH Kongo est une plateforme chrétienne qui rassemble, au même endroit, les églises, les fidèles et les responsables. Elle aide chacun à retrouver sa communauté, à découvrir les églises autour de lui, à lire la Bible, à prier et à grandir dans la foi, et elle donne aux églises des outils simples pour se faire connaître et s’organiser.')}
       </p>
       <p className="discret" style={{ margin: 0 }}>
         {t('Lancée en République démocratique du Congo, MYCHURCH a vocation à servir ensuite les communautés chrétiennes du monde entier. Elle est disponible en français, en anglais et en lingala.')}
