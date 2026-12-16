@@ -93,6 +93,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
 
       <p className="publication-texte">{pub.texte}</p>
       {pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" /> : null}
+      {pub.video_url ? <video src={pub.video_url} poster={pub.video_poster || undefined} controls playsInline preload="none" style={{ width: '100%', maxHeight: '70vh', borderRadius: 14, background: '#000' }} /> : null}
 
       <footer className="ligne" style={{ gap: 6, marginTop: 4 }}>
         <button type="button" className="bouton secondaire petit" aria-pressed={pub.jaime} onClick={aimer} style={pub.jaime ? { color: '#c0392b' } : undefined}>

@@ -13,6 +13,7 @@ import SuggestionsPersonnes from '@/components/SuggestionsPersonnes';
 import StoriesBarre from '@/components/StoriesBarre';
 import { nbDemandesAmis } from '@/lib/amis';
 import { chargerFil, publier, PAR_PAGE } from '@/lib/social';
+import { preparerVideo, compresserVideo, libererVideo } from '@/lib/video';
 
 export default function Communaute() {
   const { t } = useLangue();
@@ -31,6 +32,8 @@ export default function Communaute() {
   const [photo, setPhoto] = useState(null);
   const [envoi, setEnvoi] = useState(false);
   const [msg, setMsg] = useState('');
+  const [video, setVideo] = useState(null);
+  const [pct, setPct] = useState(null);
 
   const recharger = useCallback(async () => {
     if (!supabase) return;
@@ -60,10 +63,13 @@ export default function Communaute() {
     if (!texte.trim()) return;
     setEnvoi(true);
     try {
-      await publier({ utilisateurId: utilisateur.id, texte: texte.trim(), type, lieuId: auNomDe || null, photo });
+      let vid = null;
+      if (video) { setPct(0); vid = await compresserVideo(video, (x) => setPct(Math.round(x * 100))); setPct(100); }
+      await publier({ utilisateurId: utilisateur.id, texte: texte.trim(), type, lieuId: auNomDe || null, photo, video: vid });
+      libererVideo(video); setVideo(null); setPct(null);
       setTexte(''); setPhoto(null); setType('publication');
       await recharger();
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg(err.message); setPct(null); }
     setEnvoi(false);
   }
 
@@ -99,8 +105,24 @@ export default function Communaute() {
               <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => setPhoto((e.target.files && e.target.files[0]) || null)} />
             </label>
             {photo ? <button type="button" className="bouton secondaire petit" onClick={() => setPhoto(null)}>{t('Retirer')}</button> : null}
+            <label className="bouton secondaire petit" style={{ cursor: 'pointer' }}>
+              🎬 {video ? t('Vidéo ajoutée') : t('Vidéo')}
+              <input type="file" accept="video/*" style={{ display: 'none' }} disabled={envoi} onChange={async (e) => {
+                const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+                setMsg('');
+                try { const p = await preparerVideo(f); libererVideo(video); setVideo(p); setPhoto(null); } catch (err) { setMsg(err.message); }
+              }} />
+            </label>
+            {video ? <button type="button" className="bouton secondaire petit" disabled={envoi} onClick={() => { libererVideo(video); setVideo(null); }}>{t('Retirer')}</button> : null}
             <button className="bouton petit" type="submit" disabled={envoi || !texte.trim()} style={{ marginLeft: 'auto' }}>{envoi ? '…' : t('Publier')}</button>
           </div>
+          {video ? <span className="discret" style={{ fontSize: 12 }}>{t('Vidéo')} · {Math.floor(video.duree / 60)}:{String(Math.round(video.duree % 60)).padStart(2, '0')} · {t('elle sera compressée avant l’envoi (gardez l’écran allumé).')}</span> : null}
+          {pct !== null && envoi ? (
+            <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span className="discret">{pct < 100 ? `${t('Compression de la vidéo…')} ${pct} %` : t('Envoi…')}</span>
+              <span style={{ height: 6, borderRadius: 3, background: 'var(--trait)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${pct}%`, background: 'var(--marque-2)' }} /></span>
+            </div>
+          ) : null}
           {msg ? <span role="alert" className="discret">{msg}</span> : null}
         </form>
       ) : charge ? (
