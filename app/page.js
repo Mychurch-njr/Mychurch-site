@@ -11,6 +11,7 @@ import { useLangue } from '@/lib/i18n';
 import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/lib/bible';
 import { lireCache, ecrireCache } from '@/lib/cache';
 import ALaUne from '@/components/ALaUne';
+import StoriesBarre from '@/components/StoriesBarre';
 
 const TUILES = [
   { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#16348C' },
@@ -95,6 +96,8 @@ export default function Accueil() {
           </div>
         </div>
       </section>
+
+      <section className="section" style={{ paddingBottom: 0 }}><div className="conteneur"><StoriesBarre /></div></section>
 
       <ALaUne />
 

@@ -208,6 +208,7 @@ details.pliant > div { padding: 16px; }
 
 /* bienvenue et langue */
 .accueil-plein { position: fixed; inset: 0; z-index: 100; overflow: auto; min-height: 100dvh; background: radial-gradient(circle at 50% 38%, #FFD36B 0, #F2A93B 14%, transparent 34%), linear-gradient(180deg, #16348C 0, #2F5BD6 45%, #5B7FE0 70%, #F2A93B 100%); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding: 64px 24px 40px; }
+@keyframes mc-story { from { width: 0%; } to { width: 100%; } }
 .chargeur { width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(255,255,255,.35); border-top-color: #fff; animation: mc-tour .8s linear infinite; }
 .logo-pulse { animation: mc-pulse 1.4s ease-in-out infinite; }
 @keyframes mc-tour { to { transform: rotate(360deg); } }
