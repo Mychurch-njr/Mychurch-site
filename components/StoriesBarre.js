@@ -6,7 +6,8 @@ import { useUtilisateur } from '@/lib/auth';
 import { useLangue } from '@/lib/i18n';
 import { ilYa } from '@/lib/social';
 import { Avatar } from '@/components/Publication';
-import { storiesActives, storiesGroupe, voirStory, supprimerStory, publierStory, purgerStories } from '@/lib/stories';
+import { storiesActives, storiesGroupe, voirStory, supprimerStory, purgerStories } from '@/lib/stories';
+import EditeurStory from '@/components/EditeurStory';
 
 const DUREE = 6000;
 
@@ -86,91 +87,73 @@ function Visionneuse({ groupes, depart, onFermer, onChange }) {
   );
 }
 
-function Publication({ fichier, eglises, utilisateurId, onFini, onAnnuler }) {
-  const { t } = useLangue();
-  const [legende, setLegende] = useState('');
-  const [lieu, setLieu] = useState('');
-  const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState('');
-  const [aperc] = useState(() => URL.createObjectURL(fichier));
-  useEffect(() => () => URL.revokeObjectURL(aperc), [aperc]);
-  async function publier() {
-    setEnvoi(true); setErreur('');
-    try { await publierStory({ utilisateurId, fichier, legende: legende.trim(), lieuId: lieu || null }); onFini(); }
-    catch (e) { setErreur(e.message); setEnvoi(false); }
-  }
-  return (
-    <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,.85)', display: 'grid', placeItems: 'center', padding: 16, overflow: 'auto' }}>
-      <div className="panneau" style={{ width: '100%', maxWidth: 420, gap: 10 }}>
-        <h2 style={{ fontSize: 18 }}>{t('Nouvelle story')}</h2>
-        <img src={aperc} alt="" style={{ width: '100%', maxHeight: '50vh', objectFit: 'contain', borderRadius: 12, background: '#000' }} />
-        <input aria-label={t('Légende')} placeholder={t('Légende (facultatif)')} maxLength={200} value={legende} onChange={(e) => setLegende(e.target.value)} />
-        {eglises.length ? (
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="discret">{t('Publier en tant que')}</span>
-            <select value={lieu} onChange={(e) => setLieu(e.target.value)}>
-              <option value="">{t('Moi (visible par mes amis)')}</option>
-              {eglises.map((e) => <option key={e.lieu_id} value={e.lieu_id}>{e.lieux && e.lieux.nom} {t('(visible par tous)')}</option>)}
-            </select>
-          </label>
-        ) : null}
-        <span className="discret" style={{ fontSize: 12 }}>{t('Elle disparaîtra automatiquement après 24 h.')}</span>
-        {erreur ? <span role="alert" className="discret">{erreur}</span> : null}
-        <div className="ligne">
-          <button type="button" className="bouton" onClick={publier} disabled={envoi}>{envoi ? '…' : t('Publier')}</button>
-          <button type="button" className="bouton secondaire" onClick={onAnnuler} disabled={envoi}>{t('Annuler')}</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Barre de stories : photos visibles 24 h, façon réseau social
+// Barre de stories façon réseau social : cartes verticales, « Créer une story » en premier
 export default function StoriesBarre() {
   const { t } = useLangue();
   const { utilisateur } = useUtilisateur();
   const [groupes, setGroupes] = useState(null);
   const [ouvert, setOuvert] = useState(null);
-  const [fichier, setFichier] = useState(null);
+  const [editeur, setEditeur] = useState(null); // { fichier: File | null }
+  const [choix, setChoix] = useState(false);
   const [eglises, setEglises] = useState([]);
   const [info, setInfo] = useState('');
+  const [moiPhoto, setMoiPhoto] = useState(null);
 
   const charger = useCallback(() => { if (supabase) storiesActives().then(setGroupes).catch(() => setGroupes([])); }, []);
   useEffect(() => { if (supabase) { purgerStories().catch(() => {}); } charger(); }, [charger, utilisateur]);
   useEffect(() => {
-    if (!supabase || !utilisateur) { setEglises([]); return; }
+    if (!supabase || !utilisateur) { setEglises([]); setMoiPhoto(null); return; }
     supabase.from('roles').select('lieu_id, lieux(nom)').eq('utilisateur', utilisateur.id).eq('niveau', 'responsable').not('lieu_id', 'is', null)
       .then(({ data }) => setEglises(data || []));
+    supabase.from('profils').select('photo_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setMoiPhoto((data && data.photo_url) || null), () => {});
   }, [utilisateur]);
 
   if (!supabase) return null;
   const liste = groupes || [];
   if (!utilisateur && !liste.length) return null;
   const moi = utilisateur ? `u:${utilisateur.id}` : null;
+  const W = 112; const Ht = 190;
+  const carte = { position: 'relative', flex: 'none', width: W, height: Ht, borderRadius: 14, overflow: 'hidden', border: 0, padding: 0, cursor: 'pointer', color: '#fff', background: '#1B2647', boxShadow: '0 2px 8px rgba(0,0,0,.18)', textAlign: 'left' };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '2px 2px 8px', scrollbarWidth: 'none' }}>
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '2px 2px 8px', scrollbarWidth: 'none' }}>
         {utilisateur ? (
-          <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flex: 'none', width: 68, cursor: 'pointer' }}>
-            <span style={{ width: 62, height: 62, borderRadius: '50%', border: '2px dashed var(--marque-2)', display: 'grid', placeItems: 'center', fontSize: 28, color: 'var(--marque-2)' }} aria-hidden="true">+</span>
-            <span style={{ fontSize: 12, textAlign: 'center' }}>{t('Ma story')}</span>
-            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setInfo(''); setFichier(f); } }} />
-          </label>
+          <button type="button" onClick={() => setChoix(true)} style={{ ...carte, color: 'inherit', background: 'var(--surface)', border: '1px solid var(--trait)', display: 'flex', flexDirection: 'column' }} aria-label={t('Créer une story')}>
+            <span style={{ flex: 1, background: '#16348C', display: 'block', position: 'relative' }}>
+              {moiPhoto ? <img src={moiPhoto} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ display: 'grid', placeItems: 'center', height: '100%', fontSize: 38, opacity: 0.5 }}>🙂</span>}
+            </span>
+            <span style={{ position: 'absolute', left: '50%', top: Ht * 0.62 - 20, transform: 'translateX(-50%)', width: 40, height: 40, borderRadius: '50%', background: '#2F5BD6', color: '#fff', border: '3px solid var(--surface)', display: 'grid', placeItems: 'center', fontSize: 24, fontWeight: 700 }} aria-hidden="true">+</span>
+            <span style={{ height: Ht * 0.38, display: 'grid', placeItems: 'end center', paddingBottom: 8, fontSize: 12, fontWeight: 700 }}>{t('Créer une story')}</span>
+          </button>
         ) : null}
         {liste.map((gr, k) => (
-          <button key={gr.cle} type="button" onClick={() => setOuvert(k)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flex: 'none', width: 68, background: 'none', border: 0, cursor: 'pointer', color: 'inherit', padding: 0 }}>
-            <span style={{ width: 62, height: 62, borderRadius: '50%', padding: 3, background: gr.tout_vu ? 'var(--trait)' : 'linear-gradient(135deg, #F2A93B, #C2410C 55%, #2F5BD6)', display: 'grid', placeItems: 'center' }}>
-              <span style={{ width: 56, height: 56, borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--fond)', display: 'block' }}>
-                {gr.miniature ? <img src={gr.miniature} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Avatar nom={gr.nom} photo={gr.photo} taille={52} />}
-              </span>
+          <button key={gr.cle} type="button" onClick={() => setOuvert(k)} style={carte} aria-label={gr.nom}>
+            {gr.miniature ? <img src={gr.miniature} alt="" loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+            <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 35%, transparent 55%, rgba(0,0,0,.7) 100%)' }} />
+            <span style={{ position: 'absolute', left: 8, top: 8, width: 38, height: 38, borderRadius: '50%', padding: 2, background: gr.tout_vu ? 'rgba(255,255,255,.55)' : 'linear-gradient(135deg, #2F5BD6, #60A5FA)', display: 'grid', placeItems: 'center' }}>
+              <span style={{ width: 32, height: 32, borderRadius: '50%', overflow: 'hidden', border: '2px solid #0B0F1A', display: 'block' }}><Avatar nom={gr.nom} photo={gr.photo} taille={32} /></span>
             </span>
-            <span style={{ fontSize: 12, maxWidth: 68, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{gr.cle === moi ? t('Ma story') : gr.nom}</span>
+            <span style={{ position: 'absolute', left: 8, right: 8, bottom: 8, fontSize: 12, fontWeight: 700, lineHeight: 1.2, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gr.cle === moi ? t('Votre story') : gr.nom}</span>
           </button>
         ))}
       </div>
       {info ? <span role="status" className="discret">{info}</span> : null}
-      {fichier ? <Publication fichier={fichier} eglises={eglises} utilisateurId={utilisateur.id} onAnnuler={() => setFichier(null)} onFini={() => { setFichier(null); setInfo(t('Story publiée pour 24 h.')); charger(); }} /> : null}
+
+      {choix ? (
+        <div role="dialog" aria-modal="true" onClick={() => setChoix(false)} style={{ position: 'fixed', inset: 0, zIndex: 290, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} className="panneau" style={{ width: '100%', maxWidth: 480, borderRadius: '20px 20px 0 0', gap: 10, paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
+            <h2 style={{ fontSize: 18 }}>{t('Créer une story')}</h2>
+            <label className="bouton plein" style={{ cursor: 'pointer' }}>
+              📷 {t('Photo')}
+              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setChoix(false); setInfo(''); setEditeur({ fichier: f }); } }} />
+            </label>
+            <button type="button" className="bouton secondaire plein" onClick={() => { setChoix(false); setInfo(''); setEditeur({ fichier: null }); }}>Aa {t('Texte')}</button>
+            <button type="button" className="bouton secondaire plein" onClick={() => setChoix(false)}>{t('Annuler')}</button>
+          </div>
+        </div>
+      ) : null}
+      {editeur ? <EditeurStory fichier={editeur.fichier} eglises={eglises} utilisateurId={utilisateur.id} onAnnuler={() => setEditeur(null)} onFini={() => { setEditeur(null); setInfo(t('Story publiée pour 24 h.')); charger(); }} /> : null}
       {ouvert !== null && liste[ouvert] ? <Visionneuse groupes={liste} depart={ouvert} onFermer={() => { setOuvert(null); charger(); }} onChange={charger} /> : null}
     </div>
   );
