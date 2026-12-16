@@ -9,8 +9,10 @@ import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ilYa, bloquer } from '@/lib/social';
-import { mesConversationsV2, messagesConversation, membresConversation, marquerLu, envoyerMessage, signalerMessage, supprimerMessage, quitterConversation, retirerMembre, luParAutres, photosDe } from '@/lib/messagerie';
+import { mesConversationsV2, messagesConversation, membresConversation, marquerLu, envoyerMessage, signalerMessage, supprimerMessage, quitterConversation, retirerMembre, luParAutres, photosDe, envoyerAudio, purgerAudios } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
+import MessageVocal from '@/components/MessageVocal';
+import EnregistreurVocal from '@/components/EnregistreurVocal';
 
 const LIEN = { background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit' };
 
@@ -55,6 +57,7 @@ function Fil() {
   }, [utilisateur, id]);
   useEffect(() => {
     if (!supabase || !utilisateur || !id) return undefined;
+    purgerAudios().catch(() => {});
     charger();
     const tm = setInterval(charger, 5000);
     return () => clearInterval(tm);
@@ -67,6 +70,10 @@ function Fil() {
     try { await envoyerMessage({ conv: id, utilisateurId: utilisateur.id, texte: texte.trim(), photo }); setTexte(''); setPhoto(null); dernier.current = -1; await charger(); }
     catch (err) { setInfo(err.message); }
     setEnvoi(false);
+  }
+  async function envoyerVocal(blob, duree) {
+    await envoyerAudio({ conv: id, utilisateurId: utilisateur.id, blob, duree });
+    dernier.current = -1; await charger();
   }
   async function signaler(m) {
     try { await signalerMessage(m.id, utilisateur.id); setInfo(t('Merci, le signalement a été enregistré.')); } catch (e) { setInfo(e.message); }
@@ -134,17 +141,19 @@ function Fil() {
               ? `${rond}px ${memeAvant ? coin : rond}px ${memeApres ? coin : rond}px ${rond}px`
               : `${memeAvant ? coin : rond}px ${rond}px ${rond}px ${memeApres ? coin : rond}px`;
             const vu = m.a_moi && dernierMien && dernierMien.id === m.id && lu && new Date(lu) >= new Date(m.cree_le);
+            const Enveloppe = m.audio_etat ? 'div' : 'button';
             return (
               <div key={m.id} style={{ display: 'flex', flexDirection: 'column', marginTop: memeAvant ? 0 : 8 }}>
                 {separe ? <span className="discret" style={{ alignSelf: 'center', fontSize: 12, margin: '8px 0' }}>{new Date(m.cree_le).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> : null}
                 {!m.a_moi && groupe && !memeAvant ? <span className="discret" style={{ fontSize: 12, marginLeft: 44, marginBottom: 2 }}>{m.auteur_nom}</span> : null}
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, justifyContent: m.a_moi ? 'flex-end' : 'flex-start' }}>
                   {!m.a_moi ? (memeApres ? <span style={{ width: 32, flex: 'none' }} /> : <Avatar nom={m.auteur_nom} photo={photos[m.auteur]} taille={32} />) : null}
-                  <button type="button" onClick={() => setActif(actif === m.id ? null : m.id)} aria-label={t('Options du message')}
+                  <Enveloppe {...(m.audio_etat ? {} : { type: 'button', onClick: () => setActif(actif === m.id ? null : m.id), 'aria-label': t('Options du message') })}
                     style={{ maxWidth: '78%', textAlign: 'left', font: 'inherit', cursor: 'pointer', background: m.a_moi ? '#16348C' : 'var(--surface)', color: m.a_moi ? '#fff' : 'inherit', border: m.a_moi ? 0 : '1px solid var(--trait)', borderRadius: rayon, padding: m.photo_url && !m.texte ? 4 : '9px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {m.photo_url ? <img src={m.photo_url} alt="" loading="lazy" decoding="async" style={{ maxWidth: '100%', borderRadius: 14 }} /> : null}
                     {m.texte ? <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.texte}</span> : null}
-                  </button>
+                    {m.audio_etat ? <MessageVocal message={m} moi={m.a_moi} onChange={charger} /> : null}
+                  </Enveloppe>
                 </div>
                 {actif === m.id ? (
                   <span className="discret" style={{ fontSize: 12, alignSelf: m.a_moi ? 'flex-end' : 'flex-start', marginLeft: m.a_moi ? 0 : 44, marginTop: 3 }}>
@@ -168,6 +177,7 @@ function Fil() {
           <Icone nom="media" taille={18} />{photo ? ' ✓' : ''}
           <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => setPhoto((e.target.files && e.target.files[0]) || null)} />
         </label>
+        <EnregistreurVocal onEnvoyer={envoyerVocal} desactive={envoi} />
         <textarea aria-label={t('Votre message')} value={texte} maxLength={2000} rows={1} placeholder={t('Votre message')} onChange={(e) => setTexte(e.target.value)} style={{ flex: 1, minWidth: 0, border: '1px solid var(--trait)', borderRadius: 22, padding: '10px 16px', fontSize: 16, background: 'var(--surface)', color: 'var(--texte)', resize: 'none' }} />
         <button className="bouton petit" type="submit" disabled={envoi || (!texte.trim() && !photo)}>{envoi ? '…' : t('Envoyer')}</button>
       </form>
