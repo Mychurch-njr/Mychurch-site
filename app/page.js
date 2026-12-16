@@ -32,7 +32,7 @@ export default function Accueil() {
   // Première visite sur téléphone : écran de bienvenue
   useEffect(() => {
     try {
-      if (window.innerWidth < 760 && !localStorage.getItem('mc_bienvenue')) router.replace('/bienvenue');
+      if (window.innerWidth < 760 && !sessionStorage.getItem('mc_accueil')) router.replace('/bienvenue');
     } catch {}
   }, [router]);
 
