@@ -20,10 +20,13 @@ const STYLE = {
   layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
 };
 
-export default function Carte({ lieux = [], centre, focusId = null, hauteur = 440, afficherCentre = true, onSelect = null }) {
+export default function Carte({ lieux = [], centre, focusId = null, hauteur = 440, afficherCentre = true, onSelect = null, moi = null, trace = null }) {
   const boite = useRef(null);
   const carte = useRef(null);
   const marqueurs = useRef([]);
+  const marqueurMoi = useRef(null);
+  const traceRef = useRef(null);
+  const pret = useRef(false);
 
   useEffect(() => {
     carte.current = new maplibregl.Map({
@@ -32,6 +35,7 @@ export default function Carte({ lieux = [], centre, focusId = null, hauteur = 44
       center: [centre.lng, centre.lat],
       zoom: 12,
     });
+    carte.current.on('load', () => { pret.current = true; });
     carte.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     return () => carte.current && carte.current.remove();
     // la carte n'est créée qu'une fois ; les mises à jour passent par l'effet suivant
@@ -66,9 +70,44 @@ export default function Carte({ lieux = [], centre, focusId = null, hauteur = 44
       limites.extend([l.lng, l.lat]);
     });
 
+    if (traceRef.current) return;
     if (lieux.length) m.fitBounds(limites, { padding: 60, maxZoom: 15, duration: 0 });
     else m.jumpTo({ center: [centre.lng, centre.lat], zoom: 12 });
   }, [lieux, centre.lat, centre.lng, focusId, afficherCentre]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Position réelle de l'utilisateur (point bleu), mise à jour sans recentrer la carte
+  useEffect(() => {
+    const m = carte.current;
+    if (!m) return;
+    if (!moi) { if (marqueurMoi.current) { marqueurMoi.current.remove(); marqueurMoi.current = null; } return; }
+    if (!marqueurMoi.current) {
+      const el = document.createElement('div'); el.className = 'pin-moi'; el.title = 'Votre position';
+      marqueurMoi.current = new maplibregl.Marker({ element: el }).setLngLat([moi.lng, moi.lat]).addTo(m);
+    } else marqueurMoi.current.setLngLat([moi.lng, moi.lat]);
+  }, [moi]);
+
+  // Tracé du trajet
+  useEffect(() => {
+    const m = carte.current;
+    traceRef.current = trace;
+    if (!m) return undefined;
+    const appliquer = () => {
+      const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: trace && trace.length > 1 ? trace : [] } };
+      if (!m.getSource('trajet')) {
+        m.addSource('trajet', { type: 'geojson', data });
+        m.addLayer({ id: 'trajet-bord', type: 'line', source: 'trajet', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9 } });
+        m.addLayer({ id: 'trajet-ligne', type: 'line', source: 'trajet', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2F5BD6', 'line-width': 5 } });
+      } else m.getSource('trajet').setData(data);
+      if (trace && trace.length > 1) {
+        const b = new maplibregl.LngLatBounds(trace[0], trace[0]);
+        trace.forEach((c) => b.extend(c));
+        m.fitBounds(b, { padding: { top: 70, bottom: 260, left: 40, right: 40 }, maxZoom: 17, duration: 600 });
+      }
+    };
+    if (pret.current) { appliquer(); return undefined; }
+    m.once('load', appliquer);
+    return () => { m.off('load', appliquer); };
+  }, [trace]);
 
   return <div ref={boite} className="carte" style={{ height: hauteur }} />;
 }
