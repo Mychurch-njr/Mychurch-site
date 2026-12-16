@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
+import AudiencePlateforme from '@/components/AudiencePlateforme';
 
 const STATUT = { verifie: 'Vérifié', en_attente: 'En attente', suspendu: 'Suspendu', refuse: 'Refusé' };
 
@@ -60,6 +61,8 @@ export default function Regional() {
     <div className="conteneur section" style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div><h1 style={{ fontSize: 26 }}>Tableau de bord régional</h1><span className="discret">{libelle}</span></div>
       {msg ? <div className="encadre" role="alert">{msg}</div> : null}
+
+      {peri.some((p) => p.niveau === 'central') ? <AudiencePlateforme /> : null}
 
       <div className="stats" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
         {tuile(stats && stats.lieux_total, 'Lieux')}
