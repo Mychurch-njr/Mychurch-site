@@ -68,7 +68,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
 
   return (
     <article className="publication">
-      <header className="ligne" style={{ gap: 10, flexWrap: 'nowrap', alignItems: 'center' }}>
+      <header className="publication-tete">
         <Avatar nom={pub.auteur_nom} photo={pub.auteur_photo} />
         <span className="element-info" style={{ flex: 1, minWidth: 0 }}>
           <span>{nom}{pub.lieu_id && pub.lieu_verifie ? <span className="verifie-icone" title={t('Profil vérifié')} style={{ marginLeft: 4 }}><Icone nom="verifie" taille={16} /></span> : null}</span>
@@ -91,22 +91,28 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         </span>
       </header>
 
-      <p className="publication-texte">{pub.texte}</p>
-      {pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" /> : null}
-      {pub.video_url ? <video src={pub.video_url} poster={pub.video_poster || undefined} controls playsInline preload="none" style={{ width: '100%', maxHeight: '70vh', borderRadius: 14, background: '#000' }} /> : null}
+      {pub.texte ? <p className={`publication-texte${!pub.photo_url && !pub.video_url && pub.texte.length <= 90 ? ' grand' : ''}`}>{pub.texte}</p> : null}
+      {pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" decoding="async" /> : null}
+      {pub.video_url ? <video className="publication-video" src={pub.video_url} poster={pub.video_poster || undefined} controls playsInline preload="none" /> : null}
 
-      <footer className="ligne" style={{ gap: 6, marginTop: 4 }}>
-        <button type="button" className="bouton secondaire petit" aria-pressed={pub.jaime} onClick={aimer} style={pub.jaime ? { color: '#c0392b' } : undefined}>
-          <Icone nom="coeur" rempli={pub.jaime} taille={18} /> {pub.nb_jaimes > 0 ? pub.nb_jaimes : ''} <span>{t('J’aime')}</span>
+      {pub.nb_jaimes > 0 || pub.nb_commentaires > 0 ? (
+        <div className="publication-compteurs">
+          <span>{pub.nb_jaimes > 0 ? <><span className="publication-coeur" aria-hidden="true">♥</span> {pub.nb_jaimes}</> : null}</span>
+          <span>{pub.nb_commentaires > 0 ? `${pub.nb_commentaires} ${t('commentaires')}` : null}</span>
+        </div>
+      ) : null}
+      <footer className="publication-actions">
+        <button type="button" aria-pressed={pub.jaime} onClick={aimer} className={pub.jaime ? 'actif' : undefined}>
+          <Icone nom="coeur" rempli={pub.jaime} taille={20} /> <span>{t('J’aime')}</span>
         </button>
         {detail ? (
-          <span className="discret">{pub.nb_commentaires} {t('commentaires')}</span>
+          <span className="discret" style={{ flex: 1, textAlign: 'center', alignSelf: 'center' }}>{t('Commenter')} ↓</span>
         ) : (
-          <Link className="bouton secondaire petit" href={`/publication?id=${pub.id}`}>{pub.nb_commentaires > 0 ? pub.nb_commentaires : ''} {t('Commenter')}</Link>
+          <Link href={`/publication?id=${pub.id}`}><Icone nom="message" taille={20} /> <span>{t('Commenter')}</span></Link>
         )}
-        <button type="button" className="bouton secondaire petit" onClick={partager}><Icone nom="partage" taille={18} /> {t('Partager')}</button>
-        {info ? <span role="status" className="discret">{info}</span> : null}
+        <button type="button" onClick={partager}><Icone nom="partage" taille={20} /> <span>{t('Partager')}</span></button>
       </footer>
+      {info ? <span role="status" className="discret" style={{ padding: '0 14px 10px', fontSize: 13 }}>{info}</span> : null}
     </article>
   );
 }
