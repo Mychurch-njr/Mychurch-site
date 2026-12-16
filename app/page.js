@@ -10,6 +10,7 @@ import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/lib/bible';
 import { lireCache, ecrireCache } from '@/lib/cache';
+import ALaUne from '@/components/ALaUne';
 
 const TUILES = [
   { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#16348C' },
@@ -94,6 +95,8 @@ export default function Accueil() {
           </div>
         </div>
       </section>
+
+      <ALaUne />
 
       <section className="section">
         <div className="conteneur">
