@@ -10,6 +10,7 @@ import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { rafraichirCompteurs } from '@/lib/compteurs';
 import { ilYa } from '@/lib/social';
+import { Avatar } from '@/components/Publication';
 
 const FILTRES = [['tout', 'Toutes'], ['perso', 'Pour moi'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
 
@@ -21,31 +22,65 @@ export default function Notifications() {
   const [perso, setPerso] = useState([]);
 
   function texteNotif(n) {
-    const nom = n.acteur_nom === 'Un fidèle' ? tr('Un fidèle') : n.acteur_nom;
+    const nom = <strong>{n.acteur_nom === 'Un fidèle' ? tr('Un fidèle') : n.acteur_nom}</strong>;
+    const det = <strong>{n.detail || ''}</strong>;
+    const autres = n.nb - 1;
     switch (n.type) {
-      case 'ami_demande': return `${nom} ${tr('vous a envoyé une demande d’ami')}`;
-      case 'ami_accepte': return `${nom} ${tr('a accepté votre demande d’ami')}`;
-      case 'commentaire': return `${nom} ${tr('a commenté votre publication')}`;
-      case 'jaime': return n.nb > 1 ? `${n.nb} ${tr('personnes ont aimé votre publication')}` : `${nom} ${tr('a aimé votre publication')}`;
-      case 'responsable_ok': return `${tr('Votre accès responsable est approuvé')} · ${n.detail || ''}`;
-      case 'responsable_refuse': return `${tr('Votre demande d’accès responsable a été refusée')} · ${n.detail || ''}`;
-      case 'verification_approuvee': return `${tr('Votre église est vérifiée')} · ${n.detail || ''}`;
-      case 'verification_refusee': return `${tr('Votre demande de vérification a été refusée')} · ${n.detail || ''}`;
-      case 'verification_a_completer': return `${tr('Votre dossier de vérification est à compléter')} · ${n.detail || ''}`;
+      case 'ami_demande': return <>{nom} {tr('vous a envoyé une demande d’ami')}</>;
+      case 'ami_accepte': return <>{nom} {tr('a accepté votre demande d’ami')}</>;
+      case 'commentaire': return autres > 0 ? <>{nom} {tr('et')} {autres} {autres > 1 ? tr('autres personnes ont commenté votre publication') : tr('autre personne a commenté votre publication')}</> : <>{nom} {tr('a commenté votre publication')}</>;
+      case 'commentaire_aussi': return <>{nom} {tr('a aussi commenté une publication que vous avez commentée')}</>;
+      case 'jaime': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes ont aimé votre publication')}</> : <>{nom} {tr('a aimé votre publication')}</>;
+      case 'abonne_eglise': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes suivent maintenant')} {det}</> : <>{nom} {tr('suit maintenant')} {det}</>;
+      case 'eglise_publie': return <>{det} {tr('a publié une nouvelle publication')}</>;
+      case 'eglise_evenement': return <>{tr('Nouvel événement')} : {det}</>;
+      case 'priere_soutien': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes prient pour votre sujet de prière')}</> : <>{nom} {tr('prie pour votre sujet de prière')}</>;
+      case 'candidature': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('candidatures reçues pour')} {det}</> : <>{nom} {tr('a postulé à votre annonce')} : {det}</>;
+      case 'annonce_publiee': return <>{tr('Votre annonce est publiée')} : {det}</>;
+      case 'annonce_refusee': return <>{tr('Votre annonce a été refusée')} : {det}</>;
+      case 'publication_retiree': return <>{tr('Votre publication a été retirée par la modération')} : « {n.detail} »</>;
+      case 'responsable_ok': return <>{tr('Votre accès responsable est approuvé')} · {det}</>;
+      case 'responsable_refuse': return <>{tr('Votre demande d’accès responsable a été refusée')} · {det}</>;
+      case 'verification_approuvee': return <>{tr('Votre église est vérifiée')} · {det}</>;
+      case 'verification_refusee': return <>{tr('Votre demande de vérification a été refusée')} · {det}</>;
+      case 'verification_a_completer': return <>{tr('Votre dossier de vérification est à compléter')} · {det}</>;
       default: return tr('Nouvelle notification');
     }
   }
+  const BADGE = (type) => {
+    if (type === 'jaime' || type === 'priere_soutien') return { i: 'coeur', c: '#E0245E' };
+    if (type.startsWith('commentaire')) return { i: 'message', c: '#2F5BD6' };
+    if (type.startsWith('ami') || type === 'abonne_eglise') return { i: 'groupe', c: '#2F5BD6' };
+    if (type === 'eglise_evenement') return { i: 'calendrier', c: '#F2A93B' };
+    if (type === 'eglise_publie' || type === 'candidature' || type.startsWith('annonce')) return { i: 'annonce', c: '#0E7C66' };
+    if (type === 'publication_retiree' || type.endsWith('refuse') || type.endsWith('refusee')) return { i: 'poubelle', c: '#DC2626' };
+    return { i: 'verifie', c: '#0E7C66' };
+  };
 
+  const [nouvelles, setNouvelles] = useState([]);
   useEffect(() => {
     if (!supabase || !utilisateur) { setPerso([]); return; }
-    supabase.rpc('mes_notifications', { p_limite: 40 }).then(({ data }) => {
-      setPerso(data || []);
-      if ((data || []).some((n) => !n.lue)) {
-        // on laisse un instant pour voir ce qui est nouveau, puis on marque comme lu
-        setTimeout(() => supabase.rpc('marquer_notifications_lues').then(() => rafraichirCompteurs(), () => {}), 2500);
+    supabase.rpc('mes_notifications_v2', { p_limite: 60 }).then(({ data, error }) => {
+      let liste = data;
+      if (error) { supabase.rpc('mes_notifications', { p_limite: 60 }).then((r) => setPerso((r.data || []).map((x) => ({ ...x, acteur_photo: null })))); return; }
+      liste = liste || [];
+      setPerso(liste);
+      setNouvelles(liste.filter((n) => !n.lue).map((n) => n.id));
+      if (liste.some((n) => !n.lue)) {
+        // on laisse le temps de voir ce qui est nouveau, puis le compteur repart à zéro
+        setTimeout(() => supabase.rpc('marquer_notifications_lues').then(() => rafraichirCompteurs(), () => {}), 6000);
       }
     }, () => {});
   }, [utilisateur]);
+  async function supprimerNotif(e, n) {
+    e.preventDefault(); e.stopPropagation();
+    setPerso((l) => l.filter((x) => x.id !== n.id));
+    await supabase.rpc('supprimer_notification', { p_id: n.id }).then(() => rafraichirCompteurs(), () => {});
+  }
+  async function toutLu() {
+    setNouvelles([]); setPerso((l) => l.map((n) => ({ ...n, lue: true })));
+    await supabase.rpc('marquer_notifications_lues').then(() => rafraichirCompteurs(), () => {});
+  }
 
   useEffect(() => {
     if (!supabase || !charge) return;
@@ -88,13 +123,33 @@ export default function Notifications() {
         <div className="encadre ligne entre"><span>{tr('Connectez-vous et suivez des lieux pour recevoir leurs nouveautés. Voici les dernières actualités publiques.')}</span><Link className="bouton petit" href="/connexion?retour=/notifications">{tr('Se connecter')}</Link></div>
       ) : null}
       {utilisateur && perso.length > 0 && (filtre === 'tout' || filtre === 'perso') ? (
-        <div className="liste">
-          {perso.map((n) => (
-            <Link key={n.id} href={n.lien || '/notifications'} className="element" style={{ textDecoration: 'none', background: n.lue ? undefined : 'rgba(47,91,214,.10)' }}>
-              <span className="date-bloc" style={{ display: 'grid', placeItems: 'center', height: 48, width: 48 }}><Icone nom={n.type.startsWith('ami') ? 'groupe' : n.type === 'jaime' ? 'coeur' : n.type === 'commentaire' ? 'message' : 'verifie'} /></span>
-              <span className="element-info"><strong style={{ fontWeight: n.lue ? 600 : 800 }}>{texteNotif(n)}</strong><span className="discret">{ilYa(n.cree_le, langue)}</span></span>
-            </Link>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {[[tr('Nouvelles'), perso.filter((n) => nouvelles.includes(n.id) || !n.lue)], [tr('Plus tôt'), perso.filter((n) => n.lue && !nouvelles.includes(n.id))]].map(([titre, liste], g) => (liste.length ? (
+            <section key={g} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div className="ligne entre" style={{ padding: '6px 2px' }}>
+                <strong style={{ fontSize: 17 }}>{titre}</strong>
+                {g === 0 && nouvelles.length > 0 ? <button type="button" onClick={toutLu} style={{ background: 'none', border: 0, color: 'var(--marque-2)', fontWeight: 600, cursor: 'pointer', font: 'inherit' }}>{tr('Tout marquer comme lu')}</button> : null}
+              </div>
+              {liste.map((n) => {
+                const nouv = nouvelles.includes(n.id) || !n.lue; const bd = BADGE(n.type);
+                return (
+                  <Link key={n.id} href={n.lien || '/notifications'} onClick={() => { if (!n.lue) supabase.rpc('marquer_notification_lue', { p_id: n.id }).then(() => rafraichirCompteurs(), () => {}); }}
+                    style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '10px 10px', borderRadius: 14, textDecoration: 'none', color: 'inherit', background: nouv ? 'rgba(47,91,214,.10)' : 'transparent' }}>
+                    <span style={{ position: 'relative', flex: 'none' }}>
+                      <Avatar nom={n.acteur_nom || n.detail || '?'} photo={n.acteur_photo} taille={56} />
+                      <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -2, width: 26, height: 26, borderRadius: '50%', background: bd.c, color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid var(--fond)' }}><Icone nom={bd.i} taille={14} /></span>
+                    </span>
+                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span style={{ fontSize: 15, lineHeight: 1.35, fontWeight: nouv ? 500 : 400, overflowWrap: 'anywhere' }}>{texteNotif(n)}</span>
+                      <span style={{ fontSize: 13, color: nouv ? 'var(--marque-2)' : undefined, fontWeight: nouv ? 700 : 400 }} className={nouv ? undefined : 'discret'}>{ilYa(n.cree_le, langue)}</span>
+                    </span>
+                    {nouv ? <span aria-label={tr('Non lue')} style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--marque-2)', flex: 'none' }} /> : null}
+                    <button type="button" onClick={(e) => supprimerNotif(e, n)} aria-label={tr('Supprimer')} style={{ background: 'none', border: 0, color: 'inherit', opacity: 0.5, fontSize: 20, cursor: 'pointer', padding: '0 4px', flex: 'none' }}>×</button>
+                  </Link>
+                );
+              })}
+            </section>
+          ) : null))}
         </div>
       ) : null}
       {filtre === 'perso' && utilisateur && !perso.length ? <div className="vide">{tr('Rien de nouveau pour le moment.')}</div> : null}
