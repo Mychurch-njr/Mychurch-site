@@ -11,6 +11,7 @@ import { useLangue } from '@/lib/i18n';
 import { ilYa } from '@/lib/social';
 import { mesConversationsV2, creerGroupe, rejoindreGroupe, photosDe } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
+import { usePresences } from '@/lib/presence';
 
 export default function Messages() {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function Messages() {
   const [msg, setMsg] = useState('');
   const [photos, setPhotos] = useState({});
   const [filtre, setFiltre] = useState('');
+  const presences = usePresences((liste || []).filter((c) => c.type === 'prive').map((c) => c.autre));
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/messages'); }, [charge, utilisateur, router]);
 
@@ -69,7 +71,7 @@ export default function Messages() {
             const nonLu = c.non_lus > 0;
             return (
               <Link key={c.id} href={`/conversation?id=${c.id}`} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', textDecoration: 'none', color: 'inherit', borderRadius: 14 }}>
-                {c.type === 'prive' ? <Avatar nom={c.titre} photo={photos[c.autre]} taille={56} /> : (
+                {c.type === 'prive' ? <Avatar nom={c.titre} photo={photos[c.autre]} taille={56} enLigne={!!(presences[c.autre] && presences[c.autre].en_ligne)} /> : (
                   <span className="avatar" style={{ width: 56, height: 56, flex: 'none' }}><Icone nom={ICONE[c.type] || 'message'} taille={26} /></span>
                 )}
                 <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>

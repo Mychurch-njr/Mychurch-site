@@ -10,14 +10,17 @@ import { Avatar } from '@/components/Publication';
 import SuggestionsPersonnes from '@/components/SuggestionsPersonnes';
 import { useLangue } from '@/lib/i18n';
 import { mesAmis, demandesRecues, repondreAmi } from '@/lib/amis';
+import { usePresences, libelleVu } from '@/lib/presence';
+import { ilYa } from '@/lib/social';
 
 export default function Amis() {
   const router = useRouter();
-  const { t } = useLangue();
+  const { t, langue } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
   const [amis, setAmis] = useState(null);
   const [demandes, setDemandes] = useState([]);
   const [filtre, setFiltre] = useState('');
+  const presences = usePresences((amis || []).map((a) => a.id));
   const [info, setInfo] = useState('');
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/amis'); }, [charge, utilisateur, router]);
@@ -61,8 +64,8 @@ export default function Amis() {
         {amis && amis.length ? <input type="search" aria-label={t('Rechercher un ami')} placeholder={t('Rechercher un ami')} value={filtre} onChange={(e) => setFiltre(e.target.value)} style={{ border: '1px solid var(--trait)', borderRadius: 22, padding: '10px 16px', fontSize: 16, background: 'var(--surface)', color: 'var(--texte)' }} /> : null}
         {amis === null ? <p className="discret">{t('Chargement…')}</p> : visibles.length ? visibles.map((a) => (
           <Link key={a.id} href={`/personne?id=${a.id}`} style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'inherit', padding: '6px 0' }}>
-            <Avatar nom={a.nom} photo={a.photo_url} taille={52} />
-            <span style={{ display: 'flex', flexDirection: 'column' }}><strong>{a.nom}</strong>{a.ville ? <span className="discret" style={{ fontSize: 13 }}>{a.ville}</span> : null}</span>
+            <Avatar nom={a.nom} photo={a.photo_url} taille={52} enLigne={!!(presences[a.id] && presences[a.id].en_ligne)} />
+            <span style={{ display: 'flex', flexDirection: 'column' }}><strong>{a.nom}</strong>{presences[a.id] ? <span style={{ fontSize: 13, color: presences[a.id].en_ligne ? '#16A34A' : undefined }} className={presences[a.id].en_ligne ? '' : 'discret'}>{libelleVu(presences[a.id], t, ilYa, langue)}</span> : a.ville ? <span className="discret" style={{ fontSize: 13 }}>{a.ville}</span> : null}</span>
           </Link>
         )) : <div className="vide">{amis && amis.length ? t('Aucun résultat.') : t('Pas encore d’amis. Ajoutez des personnes depuis les suggestions ou la Communauté.')}</div>}
       </section>

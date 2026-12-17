@@ -9,6 +9,7 @@ import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import DemandeResponsable from '@/components/DemandeResponsable';
 import { useLangue } from '@/lib/i18n';
+import { presenceVisible, reglerPresence } from '@/lib/presence';
 
 export default function Compte() {
   const router = useRouter();
@@ -16,6 +17,9 @@ export default function Compte() {
   const { utilisateur, charge } = useUtilisateur();
   const [roles, setRoles] = useState([]);
   const [profil, setProfil] = useState(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => { if (supabase && utilisateur) presenceVisible().then(setVisible).catch(() => {}); }, [utilisateur]);
+  async function basculerPresence() { const v = !visible; setVisible(v); try { await reglerPresence(v); } catch { setVisible(!v); } }
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/compte'); }, [charge, utilisateur, router]);
   useEffect(() => {
@@ -49,6 +53,14 @@ export default function Compte() {
         <h1 style={{ fontSize: 24, marginTop: 8 }}>{nomProfil || t('Mon profil')}</h1>
         <span className="discret">{utilisateur.email}</span>
       </div>
+
+      <label className="panneau" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer' }}>
+        <span style={{ display: 'flex', flexDirection: 'column' }}>
+          <strong>{t('Afficher mon statut en ligne')}</strong>
+          <span className="discret" style={{ fontSize: 13 }}>{t('Seuls vos amis le voient. Si vous le masquez, vous ne voyez pas non plus celui des autres.')}</span>
+        </span>
+        <input type="checkbox" checked={visible} onChange={basculerPresence} style={{ width: 22, height: 22 }} />
+      </label>
 
       <div className="menu-liste">
         <Ligne href="/compte/profil" icone="etoile" texte={t('Modifier mon profil')} couleur="#F2A93B" />

@@ -8,6 +8,8 @@ import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import Publication, { Avatar } from '@/components/Publication';
 import { useLangue } from '@/lib/i18n';
+import { usePresences, libelleVu } from '@/lib/presence';
+import { ilYa } from '@/lib/social';
 import { bloquer, chargerFil } from '@/lib/social';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
@@ -16,12 +18,13 @@ function Fiche() {
   const params = useSearchParams();
   const id = params.get('id');
   const router = useRouter();
-  const { t } = useLangue();
+  const { t, langue } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
   const [p, setP] = useState(null); // null = chargement, false = introuvable
   const [info, setInfo] = useState('');
   const [occupe, setOccupe] = useState(false);
   const [posts, setPosts] = useState(null);
+  const presences = usePresences(p && p.relation === 'amis' ? [id] : []);
 
   useEffect(() => { if (charge && !utilisateur) router.replace(`/connexion?retour=${encodeURIComponent(`/personne?id=${id}`)}`); }, [charge, utilisateur, router, id]);
 
@@ -57,8 +60,9 @@ function Fiche() {
   return (
     <div className="conteneur section" style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="panneau" style={{ alignItems: 'center', textAlign: 'center', gap: 8 }}>
-        <Avatar nom={p.nom} photo={p.photo_url} taille={112} />
+        <Avatar nom={p.nom} photo={p.photo_url} taille={112} enLigne={!!(presences[id] && presences[id].en_ligne)} />
         <h1 style={{ fontSize: 24, margin: '6px 0 0' }}>{p.nom === 'Un fidèle' ? t('Un fidèle') : p.nom}</h1>
+        {presences[id] ? <span style={{ fontSize: 14, color: presences[id].en_ligne ? '#16A34A' : undefined, fontWeight: 600 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
         {p.fonction ? <span>{p.fonction}</span> : null}
         <span className="discret">
           {[p.eglise, p.ville].filter(Boolean).join(' · ')}

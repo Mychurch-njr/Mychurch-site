@@ -11,6 +11,7 @@ import { useLangue } from '@/lib/i18n';
 import { ilYa, bloquer } from '@/lib/social';
 import { mesConversationsV2, messagesConversation, membresConversation, marquerLu, envoyerMessage, signalerMessage, supprimerMessage, quitterConversation, retirerMembre, luParAutres, photosDe, envoyerAudio, purgerAudios } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
+import { usePresences, libelleVu } from '@/lib/presence';
 import MessageVocal from '@/components/MessageVocal';
 import EnregistreurVocal from '@/components/EnregistreurVocal';
 
@@ -31,6 +32,7 @@ function Fil() {
   const [envoi, setEnvoi] = useState(false);
   const [info, setInfo] = useState('');
   const [photos, setPhotos] = useState({});
+  const presences = usePresences(conv && conv.type === 'prive' ? [conv.autre] : []);
   const [lu, setLu] = useState(null);
   const [actif, setActif] = useState(null);
   const bas = useRef(null);
@@ -107,8 +109,8 @@ function Fil() {
       <div className="ligne entre">
         <span className="ligne" style={{ gap: 8 }}>
           <Link className="rond" href="/messages" aria-label={t('Retour aux messages')}><Icone nom="retour" /></Link>
-          {conv ? <Avatar nom={conv.titre} photo={conv.type === 'prive' ? photos[conv.autre] : null} taille={40} /> : null}
-          <h1 style={{ fontSize: 19 }}>{conv ? conv.titre : '…'}</h1>
+          {conv ? <Avatar nom={conv.titre} photo={conv.type === 'prive' ? photos[conv.autre] : null} taille={40} enLigne={!!(conv.type === 'prive' && presences[conv.autre] && presences[conv.autre].en_ligne)} /> : null}
+          <span style={{ display: 'flex', flexDirection: 'column' }}><h1 style={{ fontSize: 19 }}>{conv ? conv.titre : '…'}</h1>{conv && conv.type === 'prive' && presences[conv.autre] ? <span className="discret" style={{ fontSize: 12, color: presences[conv.autre].en_ligne ? '#16A34A' : undefined }}>{libelleVu(presences[conv.autre], t, ilYa, langue)}</span> : null}</span>
         </span>
         <span className="ligne">
           {conv && conv.type !== 'prive' ? <button type="button" className="bouton secondaire petit" onClick={ouvrirMembres}>{t('Membres')}</button> : null}

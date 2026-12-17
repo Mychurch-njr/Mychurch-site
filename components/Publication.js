@@ -9,10 +9,18 @@ import { basculerJaime, bloquer, masquer, partagerPublication, signaler, supprim
 
 const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce' };
 
-export function Avatar({ nom, photo, taille = 42 }) {
-  return (
+export function Avatar({ nom, photo, taille = 42, enLigne = false }) {
+  const rond = (
     <span className="avatar" style={{ width: taille, height: taille, fontSize: taille * 0.36, overflow: 'hidden', flex: 'none' }}>
       {photo ? <img loading="lazy" decoding="async" src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (nom || '?').slice(0, 2).toUpperCase()}
+    </span>
+  );
+  if (!enLigne) return rond;
+  const d = Math.max(10, Math.round(taille * 0.26));
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex', flex: 'none' }}>
+      {rond}
+      <span aria-label="En ligne" style={{ position: 'absolute', right: 0, bottom: 0, width: d, height: d, borderRadius: '50%', background: '#22C55E', border: '2px solid var(--surface, #fff)', boxSizing: 'content-box' }} />
     </span>
   );
 }
