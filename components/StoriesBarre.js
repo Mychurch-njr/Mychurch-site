@@ -8,20 +8,32 @@ import { ilYa } from '@/lib/social';
 import { Avatar } from '@/components/Publication';
 import { storiesActives, storiesGroupe, voirStory, supprimerStory, purgerStories } from '@/lib/stories';
 import EditeurStory from '@/components/EditeurStory';
+import { ouvrirConversation, contacterEglise, envoyerMessage } from '@/lib/messagerie';
 
 const DUREE = 6000;
 
+const RAPIDES = ['Trop belle 😍', '🙏', '🔥', 'Amen !', 'Gloire à Dieu 🙌'];
+
 function Visionneuse({ groupes, depart, onFermer, onChange }) {
   const { t, langue } = useLangue();
+  const { utilisateur } = useUtilisateur();
   const [g, setG] = useState(depart);
   const [items, setItems] = useState(null);
   const [i, setI] = useState(0);
   const [info, setInfo] = useState('');
+  const [pause, setPause] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [texte, setTexte] = useState('');
+  const [focus, setFocus] = useState(false);
+  const [envoye, setEnvoye] = useState('');
   const tm = useRef(null);
+  const reste = useRef(DUREE);
+  const debut = useRef(0);
   const groupe = groupes[g];
+  const stop = pause || menu || focus;
 
   useEffect(() => {
-    let vivant = true; setItems(null); setI(0); setInfo('');
+    let vivant = true; setItems(null); setI(0); setInfo(''); setMenu(false);
     storiesGroupe(groupe.cle).then((d) => {
       if (!vivant) return;
       if (!d.length) { suivantGroupe(); return; }
@@ -38,49 +50,87 @@ function Visionneuse({ groupes, depart, onFermer, onChange }) {
   const suivant = useCallback(() => { if (items && i < items.length - 1) setI(i + 1); else suivantGroupe(); }, [items, i, suivantGroupe]);
   const precedent = () => { if (i > 0) setI(i - 1); else if (g > 0) setG(g - 1); };
 
+  useEffect(() => { if (courant) { reste.current = DUREE; voirStory(courant.id).catch(() => {}); } }, [courant]);
   useEffect(() => {
-    if (!courant) return undefined;
-    voirStory(courant.id).catch(() => {});
-    tm.current = setTimeout(suivant, DUREE);
-    return () => clearTimeout(tm.current);
-  }, [courant, suivant]);
+    if (!courant || stop) return undefined;
+    debut.current = Date.now();
+    tm.current = setTimeout(suivant, reste.current);
+    return () => { clearTimeout(tm.current); reste.current = Math.max(300, reste.current - (Date.now() - debut.current)); };
+  }, [courant, suivant, stop]);
 
   async function supprimer() {
+    setMenu(false);
     if (!window.confirm(t('Supprimer cette story ?'))) return;
-    try { await supprimerStory(courant.id); onChange(); const reste = items.filter((x) => x.id !== courant.id); if (reste.length) { setItems(reste); setI(Math.min(i, reste.length - 1)); } else suivantGroupe(); }
+    try { await supprimerStory(courant.id); onChange(); const rest = items.filter((x) => x.id !== courant.id); if (rest.length) { setItems(rest); setI(Math.min(i, rest.length - 1)); } else suivantGroupe(); }
     catch (e) { setInfo(e.message); }
   }
 
+  const monCompte = !groupe.est_eglise && utilisateur && groupe.auteur === utilisateur.id;
+  async function repondre(message) {
+    const m = (message || '').trim();
+    if (!m || !utilisateur) return;
+    setInfo('');
+    try {
+      const conv = groupe.est_eglise ? await contacterEglise(groupe.lieu_id) : await ouvrirConversation(groupe.auteur);
+      await envoyerMessage({ conv: conv && conv.id ? conv.id : conv, utilisateurId: utilisateur.id, texte: `↩️ ${t('Réponse à votre story')} : ${m}` });
+      setTexte(''); setFocus(false); setEnvoye(t('Envoyé'));
+      setTimeout(() => setEnvoye(''), 1800);
+    } catch (e) { setInfo(e.message); }
+  }
+
+  const bouton = { background: 'none', border: 0, color: '#fff', cursor: 'pointer', padding: '0 8px' };
   return (
     <div role="dialog" aria-modal="true" aria-label={t('Story')} style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#000', color: '#fff', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', gap: 4, padding: 'calc(10px + env(safe-area-inset-top)) 10px 6px' }}>
         {(items || []).map((x, k) => (
           <span key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, background: 'rgba(255,255,255,.3)', overflow: 'hidden' }}>
-            <span key={k === i ? `a${i}${g}` : `b${k}`} style={{ display: 'block', height: '100%', background: '#fff', width: k < i ? '100%' : '0%', animation: k === i ? `mc-story ${DUREE}ms linear forwards` : 'none' }} />
+            <span key={k === i ? `a${i}${g}` : `b${k}`} style={{ display: 'block', height: '100%', background: '#fff', width: k < i ? '100%' : '0%', animation: k === i ? `mc-story ${DUREE}ms linear forwards` : 'none', animationPlayState: stop ? 'paused' : 'running' }} />
           </span>
         ))}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 12px' }}>
-        <Avatar nom={groupe.nom} photo={groupe.photo} taille={36} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 12px', position: 'relative', zIndex: 3 }}>
+        <Avatar nom={groupe.nom} photo={groupe.photo} taille={38} />
         <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-          <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{groupe.nom}</strong>
-          {courant ? <span style={{ fontSize: 12, opacity: 0.8 }}>{ilYa(courant.cree_le, langue)}</span> : null}
+          <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{groupe.nom}{courant ? <span style={{ fontWeight: 400, opacity: 0.75, marginLeft: 8, fontSize: 13 }}>{ilYa(courant.cree_le, langue)}</span> : null}</strong>
         </span>
-        <button type="button" onClick={onFermer} aria-label={t('Fermer')} style={{ background: 'none', border: 0, color: '#fff', fontSize: 28, cursor: 'pointer', padding: '0 8px' }}>×</button>
-      </div>
-      <div style={{ flex: 1, position: 'relative', display: 'grid', placeItems: 'center', minHeight: 0 }}>
-        {courant ? <img src={courant.url} alt="" decoding="async" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <span style={{ opacity: 0.7 }}>{info || t('Chargement…')}</span>}
-        <button type="button" aria-label={t('Précédent')} onClick={precedent} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '35%', background: 'transparent', border: 0 }} />
-        <button type="button" aria-label={t('Suivant')} onClick={suivant} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '65%', background: 'transparent', border: 0 }} />
-      </div>
-      <div style={{ padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {courant && courant.legende ? <p style={{ margin: 0, textAlign: 'center' }}>{courant.legende}</p> : null}
-        {courant && courant.peut_gerer ? (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-            <span>👁 {courant.nb_vues || 0}</span>
-            <button type="button" onClick={supprimer} style={{ background: 'rgba(255,255,255,.15)', border: 0, color: '#fff', borderRadius: 999, padding: '6px 14px', cursor: 'pointer' }}>{t('Supprimer')}</button>
+        {courant && courant.peut_gerer ? <button type="button" onClick={() => setMenu(!menu)} aria-label={t('Options')} style={{ ...bouton, fontSize: 26 }}>⋯</button> : null}
+        <button type="button" onClick={onFermer} aria-label={t('Fermer')} style={{ ...bouton, fontSize: 30 }}>×</button>
+        {menu ? (
+          <div style={{ position: 'absolute', right: 48, top: 40, background: '#262628', borderRadius: 12, padding: 6, boxShadow: '0 6px 20px rgba(0,0,0,.5)' }}>
+            <button type="button" onClick={supprimer} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}>🗑 {t('Supprimer')}</button>
           </div>
         ) : null}
+      </div>
+      <div style={{ flex: 1, position: 'relative', display: 'grid', placeItems: 'center', minHeight: 0, margin: '6px 0', borderRadius: 16, overflow: 'hidden' }}>
+        {courant ? <img src={courant.url} alt="" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ opacity: 0.7 }}>{info || t('Chargement…')}</span>}
+        <button type="button" aria-label={t('Précédent')} onClick={precedent}
+          onPointerDown={() => setPause(true)} onPointerUp={() => setPause(false)} onPointerLeave={() => setPause(false)} onPointerCancel={() => setPause(false)}
+          style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '35%', background: 'transparent', border: 0 }} />
+        <button type="button" aria-label={t('Suivant')} onClick={suivant}
+          onPointerDown={() => setPause(true)} onPointerUp={() => setPause(false)} onPointerLeave={() => setPause(false)} onPointerCancel={() => setPause(false)}
+          style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '65%', background: 'transparent', border: 0 }} />
+        {courant && courant.legende ? <p style={{ position: 'absolute', left: 0, right: 0, bottom: 8, margin: 0, textAlign: 'center', textShadow: '0 1px 4px #000', padding: '0 16px', pointerEvents: 'none' }}>{courant.legende}</p> : null}
+      </div>
+      <div style={{ padding: '4px 12px calc(12px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {monCompte || (courant && courant.peut_gerer) ? (
+          <div style={{ fontSize: 14, textAlign: 'center' }}>👁 {(courant && courant.nb_vues) || 0}</div>
+        ) : (
+          <>
+            {focus || !texte ? (
+              <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+                {RAPIDES.map((r) => <button key={r} type="button" onClick={() => repondre(r)} style={{ flex: 'none', borderRadius: 999, border: '1px solid rgba(255,255,255,.5)', background: 'rgba(255,255,255,.12)', color: '#fff', padding: '8px 14px', fontSize: 15, cursor: 'pointer' }}>{r}</button>)}
+              </div>
+            ) : null}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input value={texte} onChange={(e) => setTexte(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} maxLength={500} placeholder={t('Envoyer un message…')} aria-label={t('Envoyer un message…')}
+                onKeyDown={(e) => { if (e.key === 'Enter') repondre(texte); }}
+                style={{ flex: 1, minWidth: 0, borderRadius: 999, border: '1px solid rgba(255,255,255,.5)', background: 'transparent', color: '#fff', padding: '11px 16px', fontSize: 16 }} />
+              {texte.trim() ? <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => repondre(texte)} style={{ ...bouton, fontWeight: 800, fontSize: 15 }}>{t('Envoyer')}</button>
+                : ['❤️', '👍', '😆'].map((e) => <button key={e} type="button" onClick={() => repondre(e)} aria-label={e} style={{ ...bouton, fontSize: 28, padding: '0 3px' }}>{e}</button>)}
+            </div>
+          </>
+        )}
+        {envoye ? <span style={{ textAlign: 'center', fontSize: 13 }}>✓ {envoye}</span> : null}
         {info && courant ? <span role="alert" style={{ fontSize: 12 }}>{info}</span> : null}
       </div>
     </div>

@@ -27,7 +27,7 @@ export default function Bienvenue() {
     <div className="accueil-plein">
       <div />
       <div>
-        <div style={{ margin: '0 auto 18px', width: 110 }} className={charge ? undefined : 'logo-pulse'}><Logo taille={110} /></div>
+        <div style={{ margin: '0 auto 18px', width: 88 }} className={charge ? undefined : 'logo-pulse'}><Logo taille={110} /></div>
         <h1>MYCHURCH <span style={{ color: 'var(--or-clair)' }}>KONGO</span></h1>
         <p>{t('Votre église, où que vous soyez.')}</p>
       </div>

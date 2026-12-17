@@ -1,5 +1,5 @@
 // MYCHURCH : service worker (v1). Ne met jamais en cache les données Supabase ni la Bible (gérée à part).
-const VERSION = 'mychurch-shell-v1';
+const VERSION = 'mychurch-shell-v2';
 const HORS_LIGNE = '/hors-ligne.html';
 
 self.addEventListener('install', (e) => {
