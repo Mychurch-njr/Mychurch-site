@@ -10,6 +10,7 @@ import { useLangue } from '@/lib/i18n';
 import EncartPub from '@/components/EncartPub';
 import SuggestionsPersonnes from '@/components/SuggestionsPersonnes';
 import StoriesBarre from '@/components/StoriesBarre';
+import RecherchePersonnes from '@/components/RecherchePersonnes';
 import { nbDemandesAmis } from '@/lib/amis';
 import { chargerFil, PAR_PAGE } from '@/lib/social';
 import EditeurPublication from '@/components/EditeurPublication';
@@ -57,6 +58,8 @@ export default function Communaute() {
         <h1 style={{ fontSize: 26 }}>{t('Communauté')}</h1>
         {utilisateur ? <Link className="bouton secondaire petit" href="/amis">{t('Amis')}{demandesAmis > 0 ? ` (${demandesAmis})` : ''}</Link> : null}
       </div>
+
+      {utilisateur ? <RecherchePersonnes /> : null}
 
       <StoriesBarre />
 
