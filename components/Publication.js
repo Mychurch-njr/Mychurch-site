@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ouvrirConversation } from '@/lib/messagerie';
+import { FONDS_PUB, tailleTexteFond } from '@/lib/fondsPublication';
 import { basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
 
 const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce' };
@@ -99,7 +100,11 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         </span>
       </header>
 
-      {pub.texte ? <p className={`publication-texte${!pub.photo_url && !pub.video_url && pub.texte.length <= 90 ? ' grand' : ''}`}>{pub.texte}</p> : null}
+      {pub.texte && pub.fond > 0 && !pub.photo_url && !pub.video_url && FONDS_PUB[pub.fond] ? (
+        <div style={{ background: FONDS_PUB[pub.fond].c, minHeight: 260, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
+          <p style={{ margin: 0, color: '#fff', fontWeight: 800, fontSize: tailleTexteFond(pub.texte.length), lineHeight: 1.3, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', textShadow: '0 2px 6px rgba(0,0,0,.25)' }}>{pub.texte}</p>
+        </div>
+      ) : pub.texte ? <p className={`publication-texte${!pub.photo_url && !pub.video_url && pub.texte.length <= 90 ? ' grand' : ''}`}>{pub.texte}</p> : null}
       {pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" decoding="async" /> : null}
       {pub.video_url ? <video className="publication-video" src={pub.video_url} poster={pub.video_poster || undefined} controls playsInline preload="none" /> : null}
 
