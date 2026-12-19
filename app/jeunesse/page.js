@@ -55,7 +55,7 @@ export default function Jeunesse() {
   return (
     <div className="conteneur section" style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <h1 style={{ fontSize: 26 }}>{t('Jeunesse et enfants')}</h1>
-      <div className="encadre">{t('Espace sans messages ni photos : les contenus sont choisis par MYCHURCH. Si quelque chose te met mal à l’aise, parle-en à un adulte de confiance (parent, responsable de ton église). Les enfants sont invités à utiliser MYCHURCH avec un adulte.')}</div>
+      <div className="encadre">{t('Espace sans messages ni photos : les contenus sont choisis par MYCHURCH Kongo. Si quelque chose te met mal à l’aise, parle-en à un adulte de confiance (parent, responsable de ton église). Les enfants sont invités à utiliser MYCHURCH Kongo avec un adulte.')}</div>
       <div className="puces" role="group" aria-label={t('Tranche d’âge')}>
         {Object.entries(TRANCHES).map(([k, l]) => <button key={k} type="button" className="puce" aria-pressed={tranche === k} onClick={() => choisir(k)}>{t(l)}</button>)}
       </div>

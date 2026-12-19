@@ -69,7 +69,7 @@ export default function VerificationEglise({ lieu }) {
   return (
     <div className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <h3 style={{ fontSize: 18 }}>Obtenir le badge « Église vérifiée »</h3>
-      <p className="discret" style={{ margin: 0 }}>Ce badge atteste uniquement que MYCHURCH a effectué ses contrôles. Il ne représente ni une reconnaissance de l’État ni une certification théologique. Vos documents restent privés : seule l’administration MYCHURCH les voit.</p>
+      <p className="discret" style={{ margin: 0 }}>Ce badge atteste uniquement que MYCHURCH Kongo a effectué ses contrôles. Il ne représente ni une reconnaissance de l’État ni une certification théologique. Vos documents restent privés : seule l’administration MYCHURCH Kongo les voit.</p>
       {dem ? (
         <div className="encadre"><strong>{ETATS[dem.statut]}</strong>{dem.note_admin ? <p style={{ margin: '6px 0 0' }}>Message de l’administration : {dem.note_admin}</p> : null}</div>
       ) : null}

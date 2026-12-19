@@ -84,7 +84,7 @@ export default function MaBoutique() {
       {msg ? <span role="alert" className="discret">{msg}</span> : null}
 
       <h2 style={{ fontSize: 18 }}>{b ? 'Ma vitrine' : 'Créer ma boutique'}</h2>
-      {b ? <span><span className={`tag ${b.statut === 'active' ? 'tag-ok' : 'tag-attente'}`}>{ETAT_BOUTIQUE[b.statut]}</span>{b.note_admin ? ` · Note de MYCHURCH : ${b.note_admin}` : ''} {b.statut === 'active' ? <Link href={`/boutique?id=${b.id}`}>Voir ma vitrine</Link> : null}</span> : null}
+      {b ? <span><span className={`tag ${b.statut === 'active' ? 'tag-ok' : 'tag-attente'}`}>{ETAT_BOUTIQUE[b.statut]}</span>{b.note_admin ? ` · Note de MYCHURCH Kongo : ${b.note_admin}` : ''} {b.statut === 'active' ? <Link href={`/boutique?id=${b.id}`}>Voir ma vitrine</Link> : null}</span> : null}
       <form onSubmit={enregistrerBoutique} className="grille-form">
         <div className="champ plein"><label htmlFor="bn">Nom de la boutique</label><input id="bn" required minLength={2} maxLength={80} value={fb.nom} onChange={(e) => setFb({ ...fb, nom: e.target.value })} /></div>
         <div className="champ"><label htmlFor="bv">Ville</label><input id="bv" maxLength={80} value={fb.ville} onChange={(e) => setFb({ ...fb, ville: e.target.value })} /></div>

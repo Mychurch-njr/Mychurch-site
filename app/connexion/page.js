@@ -126,7 +126,7 @@ function Formulaire() {
             <button type="button" role="radio" aria-checked={typeCompte === 'fidele'} className="puce" aria-pressed={typeCompte === 'fidele'} onClick={() => setTypeCompte('fidele')}>{tr('Fidèle')}</button>
             <button type="button" role="radio" aria-checked={typeCompte === 'responsable'} className="puce" aria-pressed={typeCompte === 'responsable'} onClick={() => setTypeCompte('responsable')}>{tr('Responsable d’église')}</button>
           </div>
-          {typeCompte === 'responsable' ? <span className="discret" style={{ fontSize: 13 }}>{tr('Après l’inscription, vous demanderez l’accès à votre église depuis votre compte ; l’équipe MYCHURCH vérifie la demande.')}</span> : null}
+          {typeCompte === 'responsable' ? <span className="discret" style={{ fontSize: 13 }}>{tr('Après l’inscription, vous demanderez l’accès à votre église depuis votre compte ; l’équipe MYCHURCH Kongo vérifie la demande.')}</span> : null}
         </fieldset>
       ) : null}
       {mode === 'inscription' ? (

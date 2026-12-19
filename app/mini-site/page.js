@@ -77,9 +77,9 @@ function Site() {
         <div style={bloc}>
           <h2 style={titre}>{t('Contact')}</h2>
           {adresse ? <span>{adresse}</span> : null}
-          <div className="ligne"><Link className="bouton" href={`/lieu?id=${lieu.id}`}>{t('Fiche sur MYCHURCH')}</Link></div>
+          <div className="ligne"><Link className="bouton" href={`/lieu?id=${lieu.id}`}>{t('Fiche sur MYCHURCH Kongo')}</Link></div>
         </div>
-        <p className="discret" style={{ margin: 0, fontSize: 13 }}>{t('Mini-site hébergé gratuitement par MYCHURCH. Le contenu est publié sous la responsabilité de l’église.')}</p>
+        <p className="discret" style={{ margin: 0, fontSize: 13 }}>{t('Mini-site hébergé gratuitement par MYCHURCH Kongo. Le contenu est publié sous la responsabilité de l’église.')}</p>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-export const metadata = { title: 'Conditions d’utilisation · MYCHURCH' };
+export const metadata = { title: 'Conditions d’utilisation · MYCHURCH Kongo' };
 
 export default function Conditions() {
   return (
@@ -6,7 +6,7 @@ export default function Conditions() {
       <h1 style={{ fontSize: 30 }}>Conditions d’utilisation</h1>
       <p className="discret" style={{ margin: 0 }}>Version provisoire de lancement, à valider avec un juriste.</p>
       <h2 style={{ fontSize: 20 }}>Un service ouvert à tous</h2>
-      <p style={{ margin: 0 }}>MYCHURCH référence des églises et lieux de culte chrétiens, toutes dénominations confondues, sans les classer ni les hiérarchiser.</p>
+      <p style={{ margin: 0 }}>MYCHURCH Kongo référence des églises et lieux de culte chrétiens, toutes dénominations confondues, sans les classer ni les hiérarchiser.</p>
       <h2 style={{ fontSize: 20 }}>Le badge « Vérifié »</h2>
       <p style={{ margin: 0 }}>Il confirme que les informations du lieu ont été contrôlées. Ce n’est pas une reconnaissance religieuse ou théologique.</p>
       <h2 style={{ fontSize: 20 }}>Avis et propositions</h2>

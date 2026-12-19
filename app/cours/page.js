@@ -66,7 +66,7 @@ function Cours() {
   return (
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <Link href="/formations" className="discret">← {t('Retour aux formations')}</Link>
-      <span className="discret">{cours.lieux ? cours.lieux.nom : 'Académie MYCHURCH'} · {t(cours.domaine)} · {t(NIVEAUX[cours.niveau])}</span>
+      <span className="discret">{cours.lieux ? cours.lieux.nom : 'Académie MYCHURCH Kongo'} · {t(cours.domaine)} · {t(NIVEAUX[cours.niveau])}</span>
       <h1 style={{ fontSize: 26 }}>{cours.titre}</h1>
       {cours.description ? <p style={{ margin: 0 }}>{cours.description}</p> : null}
       <div className="liste">

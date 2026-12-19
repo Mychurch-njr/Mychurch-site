@@ -178,7 +178,7 @@ export default function Admin() {
 
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2>Demandes de vérification d’églises ({demandes.length})</h2>
-        <p className="discret" style={{ margin: 0 }}>Vérifiez les documents (ils s’ouvrent 10 minutes), puis approuvez, demandez un complément ou refusez. Le badge atteste seulement que MYCHURCH a effectué ses contrôles.</p>
+        <p className="discret" style={{ margin: 0 }}>Vérifiez les documents (ils s’ouvrent 10 minutes), puis approuvez, demandez un complément ou refusez. Le badge atteste seulement que MYCHURCH Kongo a effectué ses contrôles.</p>
         <div className="liste">
           {demandes.map((dm) => (
             <div key={dm.id} className="element" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
@@ -234,7 +234,7 @@ export default function Admin() {
       </section>
 
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2>Académie MYCHURCH</h2>
+        <h2>Académie MYCHURCH Kongo</h2>
         <FormationsEglise lieu={null} />
       </section>
 

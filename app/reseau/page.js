@@ -123,7 +123,7 @@ export default function Reseau() {
             <div className="champ"><label htmlFor="np">Dépend de</label><select id="np" value={f.parent} onChange={(e) => setF({ ...f, parent: e.target.value })}><option value="">— (niveau le plus haut)</option>{noeuds.map((n) => <option key={n.id} value={n.id}>{n.nom}</option>)}</select></div>
             <div className="champ plein"><label htmlFor="nr">Responsable (nom, facultatif)</label><input id="nr" maxLength={100} value={f.responsable} onChange={(e) => setF({ ...f, responsable: e.target.value })} /></div>
             <div className="champ plein">
-              <label htmlFor="nl">Rattacher une église de MYCHURCH (facultatif)</label>
+              <label htmlFor="nl">Rattacher une église de MYCHURCH Kongo (facultatif)</label>
               <div className="ligne"><input id="nl" value={rech} onChange={(e) => setRech(e.target.value)} placeholder="Nom de l’église" style={{ flex: 1 }} /><button type="button" className="bouton secondaire petit" onClick={chercher}>Chercher</button></div>
               {trouves.map((l) => <button key={l.id} type="button" className="bouton secondaire petit" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={() => { setLieuChoisi(l); setTrouves([]); }}>{l.nom} · {l.commune || l.ville}</button>)}
               {lieuChoisi ? <span className="discret">Église choisie : {lieuChoisi.nom} (son responsable devra accepter)</span> : null}

@@ -37,7 +37,7 @@ function Certificat() {
       {c ? (
         <>
           <article className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'center', padding: 28 }}>
-            <strong style={{ letterSpacing: 2 }}>MYCHURCH</strong>
+            <strong style={{ letterSpacing: 2 }}>MYCHURCH Kongo</strong>
             <h1 style={{ fontSize: 24 }}>{t('Certificat de réussite')}</h1>
             <p style={{ margin: 0 }}>{t('Il est attesté que')}</p>
             <h2 style={{ fontSize: 26 }}>{nom || c.titulaire}</h2>

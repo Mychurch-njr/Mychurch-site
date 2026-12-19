@@ -55,7 +55,7 @@ export default function Proposer() {
   return (
     <div className="conteneur section" style={{ maxWidth: 860 }}>
       <h1 style={{ fontSize: 30 }}>{t('Proposer un lieu de culte')}</h1>
-      <p className="discret">{t('Chaque proposition est vérifiée avant d’apparaître sur MYCHURCH.')}</p>
+      <p className="discret">{t('Chaque proposition est vérifiée avant d’apparaître sur MYCHURCH Kongo.')}</p>
       <form className="panneau" onSubmit={envoyer} noValidate>
         <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="puces">
           <legend className="discret" style={{ marginBottom: 8, fontWeight: 600 }}>{t('Vous êtes')}</legend>

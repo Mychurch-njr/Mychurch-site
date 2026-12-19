@@ -38,7 +38,7 @@ export default function DemandeResponsable({ utilisateur }) {
   return (
     <div className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <strong>{t('Compte responsable d’église')}</strong>
-      <span className="discret">{t('Pour gérer votre église (fiche, événements, membres, finances…), demandez l’accès : l’équipe MYCHURCH vérifie votre demande.')}</span>
+      <span className="discret">{t('Pour gérer votre église (fiche, événements, membres, finances…), demandez l’accès : l’équipe MYCHURCH Kongo vérifie votre demande.')}</span>
       {demandes.map((d) => <span key={d.id} className="discret">{d.lieux?.nom} · {t(ETAT[d.statut])}{d.note_admin ? ` — ${d.note_admin}` : ''}</span>)}
       {!lieu ? (
         <>

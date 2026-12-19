@@ -173,7 +173,7 @@ function FicheLieu() {
                 <ReseauBadge lieuId={lieu.id} />
                 <LienMiniSite lieuId={lieu.id} />
                 {lieu.statut === 'verifie' ? (
-                  <div className="verif ok"><strong>{t('Église vérifiée')}</strong> {t('Ce badge atteste uniquement que MYCHURCH a effectué ses contrôles. Il ne représente pas une reconnaissance de l’État ni une certification théologique.')}</div>
+                  <div className="verif ok"><strong>{t('Église vérifiée')}</strong> {t('Ce badge atteste uniquement que MYCHURCH Kongo a effectué ses contrôles. Il ne représente pas une reconnaissance de l’État ni une certification théologique.')}</div>
                 ) : (
                   <div className="verif attente"><strong>{t('Vérification en cours.')}</strong> {t('Ces informations n’ont pas encore été confirmées par un modérateur.')}</div>
                 )}

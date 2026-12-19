@@ -31,7 +31,7 @@ export default function ModerationBoutiques() {
   );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <p className="discret" style={{ margin: 0 }}>Vérifiez que la boutique est sérieuse et que les produits respectent les valeurs de MYCHURCH (pas d’alcool, de tabac, ni de produits illicites). Les produits signalés 3 fois sont masqués automatiquement.</p>
+      <p className="discret" style={{ margin: 0 }}>Vérifiez que la boutique est sérieuse et que les produits respectent les valeurs de MYCHURCH Kongo (pas d’alcool, de tabac, ni de produits illicites). Les produits signalés 3 fois sont masqués automatiquement.</p>
       <h3 style={{ fontSize: 15 }}>À valider ({liste.length})</h3>
       {liste.map((b) => carte(b, <><button type="button" className="bouton petit" onClick={() => decider(b, 'active')}>Activer</button><button type="button" className="bouton secondaire petit" onClick={() => decider(b, 'refusee')}>Refuser</button></>))}
       <h3 style={{ fontSize: 15 }}>Actives ({actives.length})</h3>

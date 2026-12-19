@@ -91,7 +91,7 @@ export default function FinancesEglise({ lieu }) {
     <details className="pliant">
       <summary><Icone nom="calendrier" /> Finances de l’église</summary>
       <div className="pliant-corps" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <p className="discret" style={{ margin: 0 }}>Données privées, visibles uniquement par les responsables. Cet outil sert à tenir la comptabilité : aucun argent ne transite par MYCHURCH.{nbResp >= 2 ? ' Les dépenses doivent être validées par un autre responsable que celui qui les saisit.' : ' Avec un seul responsable, les dépenses sont validées directement ; ajoutez un second responsable pour activer la double validation.'}</p>
+        <p className="discret" style={{ margin: 0 }}>Données privées, visibles uniquement par les responsables. Cet outil sert à tenir la comptabilité : aucun argent ne transite par MYCHURCH Kongo.{nbResp >= 2 ? ' Les dépenses doivent être validées par un autre responsable que celui qui les saisit.' : ' Avec un seul responsable, les dépenses sont validées directement ; ajoutez un second responsable pour activer la double validation.'}</p>
         <div className="ligne">
           <label htmlFor={`fa-${lieu.id}`}>Année</label>
           <select id={`fa-${lieu.id}`} value={annee} onChange={(e) => setAnnee(parseInt(e.target.value, 10))}>

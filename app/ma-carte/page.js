@@ -57,7 +57,7 @@ export default function MaCarte() {
         const valide = c.active && !expiree;
         return (
           <article key={c.id} className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center', opacity: valide ? 1 : 0.65 }}>
-            <strong style={{ letterSpacing: 1 }}>MYCHURCH</strong>
+            <strong style={{ letterSpacing: 1 }}>MYCHURCH Kongo</strong>
             <span className="tag tag-ok">{t(TYPES[c.type])}</span>
             <h2 style={{ fontSize: 22 }}>{nom}</h2>
             {c.lieu_nom ? <span>{c.lieu_nom}{c.lieu_verifie ? ' ✓' : ''}</span> : null}
@@ -73,7 +73,7 @@ export default function MaCarte() {
           </article>
         );
       })}
-      <p className="discret" style={{ margin: 0 }}><Icone nom="verifie" taille={16} /> {t('Une carte MYCHURCH ne constitue pas une reconnaissance religieuse ou administrative officielle. Elle permet seulement de vérifier une identité sur MYCHURCH.')}</p>
+      <p className="discret" style={{ margin: 0 }}><Icone nom="verifie" taille={16} /> {t('Une carte MYCHURCH Kongo ne constitue pas une reconnaissance religieuse ou administrative officielle. Elle permet seulement de vérifier une identité sur MYCHURCH Kongo.')}</p>
     </div>
   );
 }

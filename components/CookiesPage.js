@@ -19,7 +19,7 @@ export default function CookiesPage() {
   return (
     <div className="conteneur section" style={{ maxWidth: 780, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <h1 style={{ fontSize: 30 }}>{t('Cookies et stockage local')}</h1>
-      <p style={{ margin: 0 }}>{t('MYCHURCH n’utilise aucun cookie publicitaire, aucun outil de mesure d’audience tiers et aucun suivi de votre navigation. Nous n’enregistrons que ce qui est indispensable au fonctionnement du site, ou ce que vous choisissez vous-même.')}</p>
+      <p style={{ margin: 0 }}>{t('MYCHURCH Kongo n’utilise aucun cookie publicitaire, aucun outil de mesure d’audience tiers et aucun suivi de votre navigation. Nous n’enregistrons que ce qui est indispensable au fonctionnement du site, ou ce que vous choisissez vous-même.')}</p>
       <h2 style={{ fontSize: 20 }}>{t('Ce qui est enregistré sur votre appareil')}</h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {LIGNES.map(([nom, role, type, duree]) => (

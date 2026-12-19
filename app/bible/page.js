@@ -139,7 +139,7 @@ function Bible() {
   }
 
   async function partager(v) {
-    const texte = `« ${v.texte} » — ${nomLivre(livre, langue)} ${chapitre}:${v.verset} (${VERSIONS[version].court})\nMYCHURCH`;
+    const texte = `« ${v.texte} » — ${nomLivre(livre, langue)} ${chapitre}:${v.verset} (${VERSIONS[version].court})\nMYCHURCH Kongo`;
     try {
       if (navigator.share) await navigator.share({ text: texte });
       else { await navigator.clipboard.writeText(texte); setInfo(t('Verset copié.')); setTimeout(() => setInfo(''), 2000); }

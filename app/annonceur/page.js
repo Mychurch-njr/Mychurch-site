@@ -79,7 +79,7 @@ export default function Annonceur() {
           <strong>{p.titre}</strong>
           <span className="discret">{p.entreprise} · {CATEGORIES_PUB[p.categorie]} · {p.debut} → {p.fin}{p.ville ? ` · ${p.ville}` : ''}</span>
           <span><span className={`tag ${p.statut === 'active' ? 'tag-ok' : 'tag-attente'}`}>{ETAT[p.statut]}</span> · {p.vues} vues · {p.clics} clics{p.vues ? ` (${((p.clics / p.vues) * 100).toFixed(1)} %)` : ''}</span>
-          {p.note_admin ? <span className="discret">Note de MYCHURCH : {p.note_admin}</span> : null}
+          {p.note_admin ? <span className="discret">Note de MYCHURCH Kongo : {p.note_admin}</span> : null}
           <div className="ligne">
             <button type="button" className="bouton secondaire petit" onClick={() => stats(p)}>Statistiques par jour</button>
             {p.statut === 'active' ? <button type="button" className="bouton secondaire petit" onClick={() => terminer(p)}>Arrêter</button> : null}

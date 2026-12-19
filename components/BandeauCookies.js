@@ -25,7 +25,7 @@ export default function BandeauCookies() {
       style={{ position: 'fixed', left: 12, right: 12, bottom: 'calc(76px + env(safe-area-inset-bottom))', zIndex: 60, background: '#fff', color: '#16202e', border: '1px solid #d5dbe6', borderRadius: 14, boxShadow: '0 8px 28px rgba(0,0,0,.18)', padding: 14, maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <strong>{t('Cookies et stockage local')}</strong>
       <span style={{ fontSize: 14 }}>
-        {t('MYCHURCH utilise uniquement le stockage nécessaire au fonctionnement : votre connexion, votre langue et vos préférences. Aucun cookie publicitaire ni de suivi.')}{' '}
+        {t('MYCHURCH Kongo utilise uniquement le stockage nécessaire au fonctionnement : votre connexion, votre langue et vos préférences. Aucun cookie publicitaire ni de suivi.')}{' '}
         <Link href="/cookies">{t('En savoir plus')}</Link>
       </span>
       <button type="button" className="bouton" onClick={ok}>{t('Compris')}</button>

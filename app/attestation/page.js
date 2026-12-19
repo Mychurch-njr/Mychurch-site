@@ -28,7 +28,7 @@ function Attestation() {
   return (
     <div className="conteneur section" style={{ maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <article className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'center', padding: 28 }}>
-        <strong style={{ letterSpacing: 2 }}>MYCHURCH</strong>
+        <strong style={{ letterSpacing: 2 }}>MYCHURCH Kongo</strong>
         <h1 style={{ fontSize: 24 }}>{t('Attestation de participation')}</h1>
         <p style={{ margin: 0 }}>{t('Il est attesté que')}</p>
         <h2 style={{ fontSize: 26 }}>{a.titulaire}</h2>
@@ -37,7 +37,7 @@ function Attestation() {
           {[a.endroit, a.debut ? `${dateCourte(a.debut, locale)}${a.fin ? ` → ${dateCourte(a.fin, locale)}` : ''}` : null, a.heures != null ? `${a.heures} ${t('heures')}` : null].filter(Boolean).join(' · ')}
         </p>
         <p className="discret" style={{ margin: 0 }}>{t('Délivrée le')} {new Date(a.delivree_le).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-        <p className="discret" style={{ margin: 0, fontSize: 12 }}>{t('Cette attestation est délivrée par l’église organisatrice via MYCHURCH. Elle ne constitue pas une reconnaissance religieuse ou administrative officielle.')}</p>
+        <p className="discret" style={{ margin: 0, fontSize: 12 }}>{t('Cette attestation est délivrée par l’église organisatrice via MYCHURCH Kongo. Elle ne constitue pas une reconnaissance religieuse ou administrative officielle.')}</p>
       </article>
       <button type="button" className="bouton" onClick={() => window.print()}>{t('Imprimer ou enregistrer en PDF')}</button>
     </div>

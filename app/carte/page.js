@@ -46,7 +46,7 @@ export default function PageCarte() {
         moiRef.current = pos; setMoi(pos); setErreur('');
         if (recentrer) setCentre({ ...pos, nom: 'votre position' });
       },
-      () => setErreur(t('Position refusée ou indisponible : autorisez la localisation de Safari pour MYCHURCH.')),
+      () => setErreur(t('Position refusée ou indisponible : autorisez la localisation de Safari pour MYCHURCH Kongo.')),
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
     );
   }, [t]);

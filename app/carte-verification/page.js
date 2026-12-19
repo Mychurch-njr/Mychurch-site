@@ -32,7 +32,7 @@ function Verification() {
         <input aria-label={t('Code de la carte')} placeholder={t('Code de la carte (12 caractères)')} value={code} maxLength={12} onChange={(e) => setCode(e.target.value.toUpperCase())} style={{ flex: 1, minWidth: 0, fontFamily: 'monospace' }} />
         <button className="bouton petit" type="submit" disabled={attente}>{t('Vérifier')}</button>
       </form>
-      {res === null ? <div className="encadre" role="alert"><strong>✗ {t('Carte inconnue')}</strong><p style={{ margin: '6px 0 0' }}>{t('Aucune carte MYCHURCH ne correspond à ce code.')}</p></div> : null}
+      {res === null ? <div className="encadre" role="alert"><strong>✗ {t('Carte inconnue')}</strong><p style={{ margin: '6px 0 0' }}>{t('Aucune carte MYCHURCH Kongo ne correspond à ce code.')}</p></div> : null}
       {res ? (
         <div className={`verif ${res.valide ? 'ok' : 'attente'}`} role="status" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <strong style={{ fontSize: 20 }}>{res.valide ? `✓ ${t('Carte valide')}` : `✗ ${res.active ? t('Carte expirée') : t('Carte désactivée')}`}</strong>
@@ -42,7 +42,7 @@ function Verification() {
           <span className="discret">{t('Valable jusqu’au')} {new Date(`${res.expire_le}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
         </div>
       ) : null}
-      <p className="discret" style={{ margin: 0 }}>{t('Une carte MYCHURCH ne constitue pas une reconnaissance religieuse ou administrative officielle. Elle permet seulement de vérifier une identité sur MYCHURCH.')}</p>
+      <p className="discret" style={{ margin: 0 }}>{t('Une carte MYCHURCH Kongo ne constitue pas une reconnaissance religieuse ou administrative officielle. Elle permet seulement de vérifier une identité sur MYCHURCH Kongo.')}</p>
     </div>
   );
 }

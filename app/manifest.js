@@ -3,7 +3,7 @@ export const dynamic = 'force-static';
 export default function manifest() {
   return {
     name: 'MYCHURCH Kongo',
-    short_name: 'MYCHURCH',
+    short_name: 'MYCHURCH Kongo',
     description: 'Trouvez une église près de chez vous et lisez la Bible.',
     start_url: '/',
     display: 'standalone',

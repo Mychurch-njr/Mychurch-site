@@ -40,7 +40,7 @@ export default function APropos() {
         {t('MYCHURCH Kongo est une plateforme chrétienne qui rassemble, au même endroit, les églises, les fidèles et les responsables. Elle aide chacun à retrouver sa communauté, à découvrir les églises autour de lui, à lire la Bible, à prier et à grandir dans la foi, et elle donne aux églises des outils simples pour se faire connaître et s’organiser.')}
       </p>
       <p className="discret" style={{ margin: 0 }}>
-        {t('Lancée en République démocratique du Congo, MYCHURCH a vocation à servir ensuite les communautés chrétiennes du monde entier. Elle est disponible en français, en anglais et en lingala.')}
+        {t('Lancée en République démocratique du Congo, MYCHURCH Kongo a vocation à servir ensuite les communautés chrétiennes du monde entier. Elle est disponible en français, en anglais et en lingala.')}
       </p>
 
       <h2 style={{ fontSize: 22 }}>{t('Notre mission')}</h2>
@@ -76,7 +76,7 @@ export default function APropos() {
       <h2 style={{ fontSize: 22 }}>{t('Le créateur de la plateforme')}</h2>
       <div className="panneau" style={{ gap: 6 }}>
         <strong style={{ fontSize: 18 }}>Sayrus Emmanuel Mbole Mayembe</strong>
-        <span className="discret">{t('Fondateur et créateur de MYCHURCH. Entrepreneur et innovateur congolais, basé à Kinshasa, il a conçu cette plateforme pour mettre la technologie au service des communautés chrétiennes.')}</span>
+        <span className="discret">{t('Fondateur et créateur de MYCHURCH Kongo. Entrepreneur et innovateur congolais, basé à Kinshasa, il a conçu cette plateforme pour mettre la technologie au service des communautés chrétiennes.')}</span>
       </div>
 
       <p className="discret" style={{ margin: 0 }}>

@@ -61,7 +61,7 @@ export default function MesDonnees() {
 
       <section className="panneau" style={{ gap: 10 }}>
         <h2 style={{ fontSize: 18 }}>{t('Télécharger mes données')}</h2>
-        <p className="discret" style={{ margin: 0 }}>{t('Un fichier avec tout ce que MYCHURCH conserve à votre sujet : profil, publications, messages envoyés, inscriptions, notes, etc.')}</p>
+        <p className="discret" style={{ margin: 0 }}>{t('Un fichier avec tout ce que MYCHURCH Kongo conserve à votre sujet : profil, publications, messages envoyés, inscriptions, notes, etc.')}</p>
         <button type="button" className="bouton secondaire" style={{ alignSelf: 'flex-start' }} disabled={occupe} onClick={exporter}>{t('Télécharger le fichier')}</button>
       </section>
 

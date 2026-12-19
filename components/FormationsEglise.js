@@ -74,7 +74,7 @@ export default function FormationsEglise({ lieu }) {
 
   return (
     <details className="pliant">
-      <summary><Icone nom="annonce" /> {lieu ? 'Formations et cours' : 'Académie MYCHURCH : cours'}</summary>
+      <summary><Icone nom="annonce" /> {lieu ? 'Formations et cours' : 'Académie MYCHURCH Kongo : cours'}</summary>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <p className="discret" style={{ margin: 0 }}>Créez un cours, ajoutez des leçons (texte, vidéo ou audio, document) puis un quiz. Les fidèles obtiennent un certificat numérique en réussissant le quiz. Un cours n’apparaît qu’une fois publié.</p>
         <div className="liste">

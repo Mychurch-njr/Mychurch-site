@@ -58,7 +58,7 @@ export default function MesAnnonces() {
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <Link href="/opportunites" className="discret">← Annonces</Link>
       <h1 style={{ fontSize: 26 }}>Mes annonces</h1>
-      <div className="encadre">⚠️ Chaque annonce est vérifiée par l’administration avant publication. Il est interdit de demander de l’argent aux candidats. Les contacts passent par la messagerie MYCHURCH : ne publiez pas de numéro ni d’adresse e-mail dans le texte.</div>
+      <div className="encadre">⚠️ Chaque annonce est vérifiée par l’administration avant publication. Il est interdit de demander de l’argent aux candidats. Les contacts passent par la messagerie MYCHURCH Kongo : ne publiez pas de numéro ni d’adresse e-mail dans le texte.</div>
       {msg ? <div className="encadre" role="status">{msg}</div> : null}
       <div className="liste">
         {(liste || []).map((o) => (

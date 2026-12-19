@@ -23,7 +23,7 @@ export default function ProfilEglise({ lieuId }) {
 
   return (
     <>
-      {membres > 0 ? <p className="discret" style={{ margin: 0 }}>{membres} {membres > 1 ? t('membres sur MYCHURCH') : t('membre sur MYCHURCH')}</p> : null}
+      {membres > 0 ? <p className="discret" style={{ margin: 0 }}>{membres} {membres > 1 ? t('membres sur MYCHURCH Kongo') : t('membre sur MYCHURCH Kongo')}</p> : null}
 
       {equipe.length ? (
         <section>
