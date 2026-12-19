@@ -11,6 +11,7 @@ import { useLangue } from '@/lib/i18n';
 import { rafraichirCompteurs } from '@/lib/compteurs';
 import { ilYa } from '@/lib/social';
 import { Avatar } from '@/components/Publication';
+import ActiverNotifications from '@/components/ActiverNotifications';
 
 const FILTRES = [['tout', 'Toutes'], ['perso', 'Pour moi'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
 
@@ -116,6 +117,7 @@ export default function Notifications() {
   return (
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <h1 style={{ fontSize: 26 }}>{tr('Notifications')}</h1>
+      {utilisateur ? <ActiverNotifications /> : null}
       <div className="puces" role="group" aria-label="Filtrer">
         {FILTRES.map(([k, nom]) => <button key={k} type="button" className="puce" aria-pressed={filtre === k} onClick={() => setFiltre(k)}>{tr(nom)}</button>)}
       </div>

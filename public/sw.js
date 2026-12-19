@@ -1,5 +1,5 @@
 // MYCHURCH Kongo : service worker (v1). Ne met jamais en cache les données Supabase ni la Bible (gérée à part).
-const VERSION = 'mychurch-shell-v2';
+const VERSION = 'mychurch-shell-v3';
 const HORS_LIGNE = '/hors-ligne.html';
 
 self.addEventListener('install', (e) => {
@@ -40,4 +40,21 @@ self.addEventListener('fetch', (e) => {
       }).catch(() => caches.match(req).then((r) => r || caches.match(HORS_LIGNE)))
     );
   }
+});
+
+// Notifications téléphone (Web Push)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { corps: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titre || 'MYCHURCH Kongo', {
+    body: d.corps || '', icon: '/icone-192.png', badge: '/icone-192.png', data: { url: d.url || '/notifications' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/notifications';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => {
+    for (const c of l) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
