@@ -9,6 +9,7 @@ import { NonConfigure } from '@/components/Elements';
 import { lienValide } from '@/lib/media';
 import { quand } from '@/lib/outils';
 import FormationsEglise from '@/components/FormationsEglise';
+import AjoutMusique from '@/components/AjoutMusique';
 import ModerationMedias from '@/components/ModerationMedias';
 import ModerationOpportunites from '@/components/ModerationOpportunites';
 import ModerationPubs from '@/components/ModerationPubs';
@@ -42,7 +43,7 @@ export default function Admin() {
   }, [utilisateur]);
 
   const recharger = useCallback(() => {
-    supabase.from('medias').select('id, type, titre, artiste, url, cree_le').order('cree_le', { ascending: false }).limit(100).then(({ data }) => setMedias(data || []));
+    supabase.from('medias').select('id, type, titre, artiste, url, cree_le, taille, duree').order('cree_le', { ascending: false }).limit(100).then(({ data }) => setMedias(data || []));
     supabase.from('evenements').select('id, titre, video_url, debut, lieux(nom)').not('video_url', 'is', null).order('debut', { ascending: false }).limit(50).then(({ data }) => setVideos(data || []));
     supabase.from('demandes_verification').select('*, lieux(nom, commune, ville, statut)').in('statut', ['en_attente', 'a_completer']).order('cree_le').then(({ data }) => setDemandes(data || []), () => {});
     supabase.rpc('signalements_ouverts').then(({ data }) => setSignalements(data || []));
@@ -139,8 +140,10 @@ export default function Admin() {
       <h1 style={{ fontSize: 26 }}>Administration</h1>
       <Link className="bouton" style={{ alignSelf: 'flex-start' }} href="/ajouter-lieu">+ Ajouter un lieu de culte sur la carte</Link>
 
+      <AjoutMusique utilisateurId={utilisateur.id} onAjoute={recharger} />
+
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2>Ajouter de la musique ou un clip</h2>
+        <h2>Ajouter un lien (musique ou clip)</h2>
         <p className="discret" style={{ margin: 0 }}>
           Collez un lien YouTube ou un lien direct vers un fichier (.mp3, .mp4). N’ajoutez que des contenus dont vous avez les droits
           ou des liens officiels des artistes.
@@ -273,7 +276,7 @@ export default function Admin() {
         <div className="liste">
           {medias.map((m) => (
             <div key={m.id} className="element">
-              <span className="element-info"><strong>{m.titre}</strong><span className="discret">{m.type === 'clip' ? 'Clip' : 'Musique'}{m.artiste ? ` · ${m.artiste}` : ''}</span></span>
+              <span className="element-info"><strong>{m.titre}</strong><span className="discret">{m.type === 'clip' ? 'Clip' : 'Musique'}{m.artiste ? ` · ${m.artiste}` : ''}{m.taille ? ` · ${(m.taille / 1048576).toFixed(1)} Mo` : ''}</span></span>
               <button type="button" className="bouton secondaire petit" onClick={() => supprimer(m.id)}>Supprimer</button>
             </div>
           ))}
