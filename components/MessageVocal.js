@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useRef, useState } from 'react';
 import { useLangue } from '@/lib/i18n';
 import { ecouterAudio, finirEcouteAudio } from '@/lib/messagerie';
@@ -33,8 +34,8 @@ export default function MessageVocal({ message, moi, onChange }) {
   let libelle; let action = null;
   if (message.audio_etat === 'a_ecouter') {
     libelle = lecture ? `${mmss(pos)} / ${mmss(duree)}` : `${t('Message vocal')} · ${mmss(duree)}`;
-    action = lecture ? <button type="button" onClick={stop} aria-label={t('Arrêter')} style={{ ...bt, background: '#DC2626' }}>■</button>
-      : <button type="button" onClick={lire} aria-label={t('Écouter')} style={{ ...bt, background: '#F2A93B', color: '#1B1000' }}>▶</button>;
+    action = lecture ? <button type="button" onClick={stop} aria-label={t('Arrêter')} style={{ ...bt, background: '#DC2626' }}><IcWA n="arret" t={18} /></button>
+      : <button type="button" onClick={lire} aria-label={t('Écouter')} style={{ ...bt, background: '#F2A93B', color: '#1B1000' }}><IcWA n="lecture" t={22} /></button>;
   } else if (message.audio_etat === 'envoye') {
     libelle = `${t('Message vocal envoyé')} · ${mmss(duree)}`;
   } else {
@@ -42,7 +43,7 @@ export default function MessageVocal({ message, moi, onChange }) {
   }
   return (
     <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: couleur, minWidth: 190, opacity: message.audio_etat === 'efface' || message.audio_etat === 'ecoute' ? 0.7 : 1 }}>
-      {action || <span aria-hidden="true" style={{ ...bt, background: 'transparent', border: `1px dashed ${moi ? '#fff' : 'var(--trait)'}` }}>🎤</span>}
+      {action || <span aria-hidden="true" style={{ ...bt, background: 'transparent', border: `1px dashed ${moi ? '#fff' : 'var(--trait)'}` }}><IcWA n="micro" t={18} /></span>}
       <span style={{ display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontWeight: 600 }}>{libelle}</span>
         {message.audio_etat === 'a_ecouter' && !lecture ? <span style={{ fontSize: 11, opacity: 0.8 }}>{t('Une seule écoute, puis le message disparaît.')}</span> : null}

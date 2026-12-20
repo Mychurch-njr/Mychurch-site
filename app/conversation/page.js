@@ -11,6 +11,7 @@ import { ilYa, bloquer } from '@/lib/social';
 import { mesConversationsV2, messagesConversation, membresConversation, marquerLu, envoyerMessage, signalerMessage, supprimerMessage, quitterConversation, retirerMembre, luParAutres, photosDe, envoyerAudio, purgerAudios } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
 import { usePresences, libelleVu } from '@/lib/presence';
+import { IcWA } from '@/components/Icones';
 import MessageVocal from '@/components/MessageVocal';
 import EnregistreurVocal from '@/components/EnregistreurVocal';
 
@@ -86,7 +87,7 @@ function Fil() {
     dernier.current = -1; await charger();
   }
   function citer(m) {
-    setReponse({ id: m.id, nom: m.a_moi ? t('Vous') : m.auteur_nom, extrait: m.texte ? m.texte.slice(0, 100) : m.photo_url ? `📷 ${t('Photo')}` : `🎤 ${t('Message vocal')}` });
+    setReponse({ id: m.id, nom: m.a_moi ? t('Vous') : m.auteur_nom, extrait: m.texte ? m.texte.slice(0, 100) : m.photo_url ? t('Photo') : t('Message vocal') });
     setActif(null);
     setTimeout(() => { const el = document.getElementById('champ-message'); if (el) el.focus(); }, 50);
   }
@@ -144,17 +145,17 @@ function Fil() {
     <div className="conteneur section wa" style={{ maxWidth: 680, paddingBlock: 0 }}>
       <div className="wa-ecran">
         <div className="wa-tete">
-          <Link className="wa-icone" href="/messages" aria-label={t('Retour aux messages')}>‹</Link>
+          <Link className="wa-icone" href="/messages" aria-label={t('Retour aux messages')}><IcWA n="retour" t={24} /></Link>
           {conv ? <Avatar nom={conv.titre} photo={conv.type === 'prive' ? photos[conv.autre] : null} taille={40} enLigne={!!(present && present.en_ligne)} /> : null}
           <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
             <h1 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{conv ? conv.titre : '…'}</h1>
             {present ? <span style={{ fontSize: 12.5, color: present.en_ligne ? '#25D366' : 'var(--wa-meta)' }}>{libelleVu(present, t, ilYa, langue)}</span> : null}
           </span>
-          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="wa-icone" onClick={() => appeler(true)} aria-label={t('Appel vidéo')}>📹</button> : null}
-          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="wa-icone" onClick={() => appeler(false)} aria-label={t('Appel vocal')}>📞</button> : null}
+          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="wa-icone" onClick={() => appeler(true)} aria-label={t('Appel vidéo')}><IcWA n="video" t={26} /></button> : null}
+          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="wa-icone" onClick={() => appeler(false)} aria-label={t('Appel vocal')}><IcWA n="telephone" t={22} /></button> : null}
           {conv && conv.type !== 'prive' ? <button type="button" className="bouton secondaire petit" onClick={ouvrirMembres}>{t('Membres')}</button> : null}
           <span style={{ position: 'relative' }}>
-            <button type="button" className="wa-icone" onClick={() => setMenuTete(!menuTete)} aria-label={t('Options')}>⋮</button>
+            <button type="button" className="wa-icone" onClick={() => setMenuTete(!menuTete)} aria-label={t('Options')}><IcWA n="plusVertical" t={24} /></button>
             {menuTete ? (
               <span style={{ position: 'absolute', right: 0, top: 44, zIndex: 30, background: 'var(--surface)', border: '1px solid var(--trait)', borderRadius: 12, boxShadow: '0 6px 20px rgba(0,0,0,.3)', padding: 6, minWidth: 170 }}>
                 <button type="button" onClick={() => { setMenuTete(false); quitter(); }} style={{ ...LIEN, textDecoration: 'none', padding: '10px 12px', display: 'block', width: '100%', textAlign: 'left' }}>{t('Quitter')}</button>
@@ -198,7 +199,7 @@ function Fil() {
                       </span>
                     ) : null}
                     {m.photo_url ? <img src={m.photo_url} alt="" loading="lazy" decoding="async" style={{ maxWidth: '100%', borderRadius: 7 }} /> : null}
-                    {m.texte ? <span className="wa-texte">{m.texte}</span> : null}
+                    {m.texte ? <span className="wa-texte"><TexteMsg texte={m.texte} /></span> : null}
                     {m.audio_etat ? <MessageVocal message={m} moi={m.a_moi} onChange={charger} /> : null}
                     <span className="wa-meta">{heure(m.cree_le)}{m.a_moi ? <span className={`wa-coches ${luParAutre ? 'lu' : ''}`} aria-label={luParAutre ? t('Vu') : t('Envoyé')}>{luParAutre ? '✓✓' : '✓'}</span> : null}</span>
                   </Enveloppe>
@@ -228,24 +229,37 @@ function Fil() {
           </div>
         ) : null}
         <form onSubmit={envoyer} className="wa-saisie" style={{ background: 'var(--wa-fond)' }}>
-          <label className="wa-icone" style={{ cursor: 'pointer', alignSelf: 'center' }} aria-label={t('Photo')}>＋
+          <label className="wa-icone" style={{ cursor: 'pointer', alignSelf: 'center' }} aria-label={t('Photo')}><IcWA n="plus" t={26} />
             <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => setPhoto((e.target.files && e.target.files[0]) || null)} />
           </label>
           <div className="wa-champ">
             <textarea id="champ-message" aria-label={t('Votre message')} value={texte} maxLength={2000} rows={1} placeholder={photo ? `📷 ${t('Photo')} ✓` : t('Votre message')} onChange={(e) => setTexte(e.target.value)} />
-            <label className="wa-icone" style={{ cursor: 'pointer', width: 40, height: 40 }} aria-label={t('Photo')}>📷
+            <label className="wa-icone" style={{ cursor: 'pointer', width: 40, height: 40 }} aria-label={t('Photo')}><IcWA n="camera" t={22} />
               <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={(e) => setPhoto((e.target.files && e.target.files[0]) || null)} />
             </label>
           </div>
-          {aTexte ? <button className="wa-rond" type="submit" disabled={envoi} aria-label={t('Envoyer')}>{envoi ? '…' : '➤'}</button>
+          {aTexte ? <button className="wa-rond" type="submit" disabled={envoi} aria-label={t('Envoyer')}>{envoi ? '…' : <IcWA n="envoyer" t={22} />}</button>
             : <span className="wa-mic"><EnregistreurVocal onEnvoyer={envoyerVocal} desactive={envoi} /></span>}
         </form>
       </div>
-      {!enBas ? <button type="button" className="wa-descendre" onClick={() => bas.current && bas.current.scrollIntoView({ behavior: 'smooth', block: 'end' })} aria-label={t('Descendre')}>⌄</button> : null}
+      {!enBas ? <button type="button" className="wa-descendre" onClick={() => bas.current && bas.current.scrollIntoView({ behavior: 'smooth', block: 'end' })} aria-label={t('Descendre')}><IcWA n="bas" t={26} /></button> : null}
     </div>
   );
 }
 
 export default function Conversation() {
   return <Suspense fallback={<div className="conteneur section discret">…</div>}><Fil /></Suspense>;
+}
+
+// Les traces d'appel sont enregistrées avec un émoji : on les affiche avec une vraie icône
+function TexteMsg({ texte }) {
+  const m = /^(📞|📹) (.*)$/s.exec(texte);
+  if (!m) return texte;
+  const manque = /manqué|refusé/i.test(m[2]);
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      <span style={{ width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', background: manque ? '#DC2626' : 'rgba(255,255,255,.2)', color: '#fff' }}><IcWA n={m[1] === '📹' ? 'video' : 'telephone'} t={16} /></span>
+      <span>{m[2]}</span>
+    </span>
+  );
 }

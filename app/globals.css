@@ -305,3 +305,8 @@ html { scroll-behavior: auto; }
 .wa-appel.video-actif .wa-appel-tete, .wa-appel.video-actif .wa-appel-panneau { position: relative; z-index: 2; }
 .wa-appel.video-actif .wa-appel-panneau { background: rgba(20,20,20,.55); backdrop-filter: blur(8px); }
 .wa-appel.video-actif .wa-appel-tete { text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+.wa-mic button svg { margin: auto; }
+.wa-icone { color: #fff; }
+.wa-saisie .wa-icone { color: var(--wa-meta); }
+.wa-appel-bouton span.b svg, .wa-appel-rond svg { margin: auto; }
+.wa-barre-appel { display: flex; align-items: center; justify-content: center; gap: 8px; }

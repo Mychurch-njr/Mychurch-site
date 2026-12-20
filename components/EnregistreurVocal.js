@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useEffect, useRef, useState } from 'react';
 import { useLangue } from '@/lib/i18n';
 import { formatAudio } from '@/lib/messagerie';
@@ -63,7 +64,7 @@ export default function EnregistreurVocal({ onEnvoyer, desactive = false }) {
   return (
     <>
       <button type="button" className="bouton secondaire petit" onClick={demarrer} disabled={desactive || etat !== 'repos'} aria-label={t('Message vocal')}>
-        {etat === 'envoi' ? '…' : <span aria-hidden="true">🎤</span>}
+        {etat === 'envoi' ? '…' : <IcWA n="micro" t={24} />}
       </button>
       {erreur ? <span role="alert" className="discret" style={{ fontSize: 12, flexBasis: '100%' }}>{erreur}</span> : null}
     </>

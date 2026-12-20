@@ -6,6 +6,7 @@ import { useUtilisateur } from '@/lib/auth';
 import { useLangue } from '@/lib/i18n';
 import { Appel, envoyerSonnerie, ecouterAppels, demarrerSonnerie } from '@/lib/appel';
 import { mesConversationsV2, envoyerMessage, photosDe } from '@/lib/messagerie';
+import { IcWA } from '@/components/Icones';
 import { Avatar } from '@/components/Publication';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -164,7 +165,7 @@ export default function AppelsGlobaux() {
     || (a.etat === 'sonne' ? (a.sens === 'entrant' ? `${nomAppel} ${t('entrant…')}` : t('Ça sonne…'))
       : a.etat === 'connexion' ? t('Connexion…') : a.etat === 'en-cours' ? t('Appel en cours') : '');
   if (reduit && a.etat !== 'termine') {
-    return <button type="button" className="wa-barre-appel" onClick={() => setReduit(false)}>{enVideo ? '📹' : '📞'} {a.nom} · {a.etat === 'en-cours' ? mmss(a.duree || 0) : libelle} — {t('Touchez pour revenir à l’appel')}</button>;
+    return <button type="button" className="wa-barre-appel" onClick={() => setReduit(false)}><IcWA n={enVideo ? 'video' : 'telephone'} t={16} /> {a.nom} · {a.etat === 'en-cours' ? mmss(a.duree || 0) : libelle} — {t('Touchez pour revenir à l’appel')}</button>;
   }
   const B = ({ classe = '', icone, label, onClick }) => (
     <button type="button" className={`wa-appel-bouton ${classe}`} onClick={onClick}><span className="b">{icone}</span>{label}</button>
@@ -175,7 +176,7 @@ export default function AppelsGlobaux() {
       {videoActif ? <video className="distant" ref={(el) => flux(el, x.distant)} autoPlay playsInline muted /> : null}
       {local ? <video className="local" ref={(el) => flux(el, local)} autoPlay playsInline muted /> : null}
       <div className="wa-appel-tete" style={{ position: 'relative', zIndex: 2 }}>
-        {a.etat !== 'termine' ? <button type="button" className="wa-appel-rond" onClick={() => setReduit(true)} aria-label={t('Réduire')}>↙</button> : <span style={{ width: 64 }} />}
+        {a.etat !== 'termine' ? <button type="button" className="wa-appel-rond" onClick={() => setReduit(true)} aria-label={t('Réduire')}><IcWA n="reduire" t={34} /></button> : <span style={{ width: 64 }} />}
         <div className="centre">
           <h2 style={{ fontSize: 30, margin: 0, fontWeight: 800 }}>{a.nom}</h2>
           <div style={{ fontSize: 18, opacity: 0.7, marginTop: 4 }}>{libelle}</div>
@@ -187,15 +188,15 @@ export default function AppelsGlobaux() {
       <div className="wa-appel-panneau">
         {a.sens === 'entrant' && a.etat === 'sonne' ? (
           <>
-            <B classe="rouge" icone="✕" label={t('Refuser')} onClick={refuser} />
-            <B classe="vert" icone={enVideo ? '📹' : '📞'} label={t('Répondre')} onClick={accepter} />
+            <B classe="rouge" icone={<IcWA n="raccrocher" t={34} />} label={t('Refuser')} onClick={refuser} />
+            <B classe="vert" icone={<IcWA n={enVideo ? 'video' : 'telephone'} t={32} />} label={t('Répondre')} onClick={accepter} />
           </>
         ) : a.etat === 'termine' ? <span style={{ padding: '14px 0', fontSize: 17, opacity: 0.85 }}>{a.message}</span> : (
           <>
-            {local ? <B classe={a.camera ? '' : 'actif'} icone={a.camera ? '📹' : '🚫'} label={t('Caméra')} onClick={basculerCamera} /> : null}
-            {local ? <B icone="🔄" label={t('Retourner')} onClick={retourner} /> : null}
-            <B classe={a.muet ? 'actif' : ''} icone={a.muet ? '🔇' : '🎤'} label={t('Silence')} onClick={basculerMuet} />
-            <B classe="rouge" icone="📵" label={t('Terminer')} onClick={raccrocher} />
+            {local ? <B classe={a.camera ? '' : 'actif'} icone={<IcWA n={a.camera ? 'video' : 'videoCoupee'} t={30} />} label={t('Caméra')} onClick={basculerCamera} /> : null}
+            {local ? <B icone={<IcWA n="retourner" t={30} />} label={t('Retourner')} onClick={retourner} /> : null}
+            <B classe={a.muet ? 'actif' : ''} icone={<IcWA n={a.muet ? 'microCoupe' : 'micro'} t={30} />} label={t('Silence')} onClick={basculerMuet} />
+            <B classe="rouge" icone={<IcWA n="raccrocher" t={34} />} label={t('Terminer')} onClick={raccrocher} />
           </>
         )}
       </div>
