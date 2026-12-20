@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLangue } from '@/lib/i18n';
@@ -39,7 +40,7 @@ export default function RecherchePersonnes() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ position: 'relative' }}>
-        <span aria-hidden="true" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', opacity: 0.6 }}>🔍</span>
+        <span aria-hidden="true" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', opacity: 0.6, display: 'flex' }}><IcWA n="loupe" t={20} /></span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Rechercher une personne')} aria-label={t('Rechercher une personne')}
           style={{ width: '100%', border: '1px solid var(--trait)', borderRadius: 999, padding: '11px 16px 11px 40px', fontSize: 16, background: 'var(--surface)', color: 'var(--texte)' }} />
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -67,7 +68,7 @@ export default function Communaute() {
         <>
         <div className="panneau" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <button type="button" onClick={() => setEditeur(true)} style={{ flex: 1, textAlign: 'left', border: '1px solid var(--trait)', borderRadius: 999, padding: '12px 16px', background: 'var(--fond)', color: 'var(--texte-doux, #6B7280)', fontSize: 16, cursor: 'pointer' }}>{t('Quoi de neuf ?')}</button>
-          <button type="button" aria-label={t('Photo')} onClick={() => setEditeur(true)} style={{ border: 0, background: 'none', fontSize: 26, cursor: 'pointer' }}>🖼️</button>
+          <button type="button" aria-label={t('Photo')} onClick={() => setEditeur(true)} style={{ border: 0, background: 'none', fontSize: 26, cursor: 'pointer', color: '#45BD62' }}><IcWA n="image" t={28} /></button>
         </div>
         {editeur ? <EditeurPublication utilisateurId={utilisateur.id} eglises={eglises} onAnnuler={() => setEditeur(false)} onFini={() => { setEditeur(false); recharger(); }} /> : null}
         </>

@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -40,7 +41,7 @@ export default function Formations() {
               <span className="discret">{c.organisateur} · {t(c.domaine)} · {t(NIVEAUX[c.niveau])}</span>
               <strong>{c.titre}</strong>
               <span className="discret">{c.nb_lecons} {t('leçons')}{c.nb_questions ? ` · ${t('quiz')}` : ''}{utilisateur && c.nb_lecons ? ` · ${c.nb_faites}/${c.nb_lecons}` : ''}</span>
-              {c.reussi ? <span className="tag tag-ok" style={{ alignSelf: 'flex-start' }}>🎓 {t('Certificat obtenu')}</span> : null}
+              {c.reussi ? <span className="tag tag-ok" style={{ alignSelf: 'flex-start' }}><IcWA n="diplome" t={16} /> {t('Certificat obtenu')}</span> : null}
             </Link>
           ))}
         </div>

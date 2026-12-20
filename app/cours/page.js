@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -76,7 +77,7 @@ function Cours() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {l.media_url ? <LecteurMedia url={l.media_url} titre={l.titre} /> : null}
               {l.contenu ? <p className="publication-texte" style={{ margin: 0 }}>{l.contenu}</p> : null}
-              {l.document_url ? <a className="bouton secondaire petit" style={{ alignSelf: 'flex-start' }} href={l.document_url} target="_blank" rel="noopener noreferrer">📄 {t('Document pédagogique')}</a> : null}
+              {l.document_url ? <a className="bouton secondaire petit" style={{ alignSelf: 'flex-start' }} href={l.document_url} target="_blank" rel="noopener noreferrer"><IcWA n="document" t={16} /> {t('Document pédagogique')}</a> : null}
               <button type="button" className={`bouton petit ${faites.has(l.id) ? 'secondaire' : ''}`} style={{ alignSelf: 'flex-start' }} onClick={() => terminer(l)}>{faites.has(l.id) ? t('Marquer comme non terminée') : t('Marquer comme terminée')}</button>
             </div>
           </details>
@@ -86,11 +87,11 @@ function Cours() {
       {utilisateur && lecons.length ? <span className="discret">{t('Progression')} : {lecons.filter((l) => faites.has(l.id)).length}/{lecons.length}</span> : null}
 
       {res && res.reussi ? (
-        <div className="verif ok"><strong>🎓 {t('Cours réussi')} ({res.meilleur} %)</strong> <Link className="bouton petit" href={`/certificat?c=${res.code}`}>{t('Voir mon certificat')}</Link></div>
+        <div className="verif ok"><strong><IcWA n="diplome" t={18} /> {t('Cours réussi')} ({res.meilleur} %)</strong> <Link className="bouton petit" href={`/certificat?c=${res.code}`}>{t('Voir mon certificat')}</Link></div>
       ) : null}
       {resultat ? (
         <div className={`verif ${resultat.reussi ? 'ok' : 'attente'}`} role="status">
-          <strong>{resultat.reussi ? `🎓 ${t('Réussi')}` : t('Pas encore réussi')} : {resultat.score} % ({t('seuil')} {resultat.seuil} %)</strong>
+          <strong>{resultat.reussi ? <><IcWA n="diplome" t={18} /> {t('Réussi')}</> : t('Pas encore réussi')} : {resultat.score} % ({t('seuil')} {resultat.seuil} %)</strong>
           {resultat.reussi ? <> <Link className="bouton petit" href={`/certificat?c=${resultat.code}`}>{t('Voir mon certificat')}</Link></> : <p style={{ margin: '6px 0 0' }}>{t('Relisez les leçons puis réessayez.')}</p>}
         </div>
       ) : null}

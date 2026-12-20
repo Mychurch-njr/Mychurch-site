@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useMemo, useState } from 'react';
 import { useLangue } from '@/lib/i18n';
 import { publier } from '@/lib/social';
@@ -68,7 +69,7 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
               textShadow: fondActif ? '0 2px 6px rgba(0,0,0,.25)' : 'none', minHeight: fondActif ? 220 : 120, fontFamily: 'inherit' }} />
         </div>
         {photo ? <div style={{ padding: '0 14px 12px' }}><img alt="" src={apercu} style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 12 }} /></div> : null}
-        {video ? <div style={{ padding: '0 14px 12px', fontSize: 13 }} className="discret">🎬 {t('Vidéo')} · {Math.floor(video.duree / 60)}:{String(Math.round(video.duree % 60)).padStart(2, '0')} · {t('elle sera compressée avant l’envoi (gardez l’écran allumé).')}</div> : null}
+        {video ? <div style={{ padding: '0 14px 12px', fontSize: 13 }} className="discret"><IcWA n="video" t={16} /> {t('Vidéo')} · {Math.floor(video.duree / 60)}:{String(Math.round(video.duree % 60)).padStart(2, '0')} · {t('elle sera compressée avant l’envoi (gardez l’écran allumé).')}</div> : null}
         {pct !== null && envoi ? (
           <div role="status" style={{ padding: '0 14px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span className="discret">{pct < 100 ? `${t('Compression de la vidéo…')} ${pct} %` : t('Envoi…')}</span>
@@ -80,7 +81,7 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
 
       {!media ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', overflowX: 'auto', background: 'var(--surface, #fff)' }}>
-          {tous ? <button type="button" aria-label={t('Retour')} onClick={() => setTous(false)} style={{ ...chip(), width: 40, height: 40 }}>‹</button> : null}
+          {tous ? <button type="button" aria-label={t('Retour')} onClick={() => setTous(false)} style={{ ...chip(), width: 40, height: 40 }}><IcWA n="retour" t={20} /></button> : null}
           {visibles.map((k) => (
             <button key={k} type="button" aria-label={`${t('Fond')} ${k}`} onClick={() => setFond(k)}
               style={{ flex: 'none', width: 40, height: 40, borderRadius: 9, background: FONDS_PUB[k].c, border: k === 0 ? '1px solid #D1D5DB' : '0', outline: fond === k ? '3px solid #1C74E4' : 'none', outlineOffset: 2, cursor: 'pointer' }} />
@@ -112,19 +113,19 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
       ) : null}
 
       <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '6px 8px calc(8px + env(safe-area-inset-bottom))', background: 'var(--surface, #fff)', borderTop: '1px solid var(--trait, #e5e7eb)', borderRadius: '18px 18px 0 0' }}>
-        <label style={{ ...icone, cursor: 'pointer' }} aria-label={t('Photo')}>🖼️
+        <label style={{ ...icone, cursor: 'pointer' }} aria-label={t('Photo')}><IcWA n="image" t={28} />
           <input type="file" accept="image/*" style={{ display: 'none' }} disabled={envoi} onChange={(e) => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if (x) { setPhoto(x); libererVideo(video); setVideo(null); } }} />
         </label>
-        <label style={{ ...icone, cursor: 'pointer' }} aria-label={t('Vidéo')}>🎬
+        <label style={{ ...icone, cursor: 'pointer' }} aria-label={t('Vidéo')}><IcWA n="video" t={30} />
           <input type="file" accept="video/*" style={{ display: 'none' }} disabled={envoi} onChange={async (e) => {
             const x = e.target.files && e.target.files[0]; e.target.value = ''; if (!x) return;
             setMsg('');
             try { const p = await preparerVideo(x); libererVideo(video); setVideo(p); setPhoto(null); } catch (err) { setMsg(err.message); }
           }} />
         </label>
-        <button type="button" style={icone} aria-label={t('Emoji')} onClick={() => setEmojis(!emojis)}>😀</button>
+        <button type="button" style={icone} aria-label={t('Emoji')} onClick={() => setEmojis(!emojis)}><IcWA n="sourire" t={28} /></button>
         {media ? <button type="button" style={{ ...icone, fontSize: 16, fontWeight: 700 }} disabled={envoi} onClick={() => { setPhoto(null); libererVideo(video); setVideo(null); }}>{t('Retirer')}</button> : null}
-        <button type="button" style={{ ...icone, fontSize: 22 }} aria-label={t('Plus d’options')} onClick={() => setPlus(!plus)}>{plus ? '⌄' : '⌃'}</button>
+        <button type="button" style={{ ...icone, fontSize: 22 }} aria-label={t('Plus d’options')} onClick={() => setPlus(!plus)}><IcWA n={plus ? 'bas' : 'haut'} t={28} /></button>
       </div>
     </div>
   );

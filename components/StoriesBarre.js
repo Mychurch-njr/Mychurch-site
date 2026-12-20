@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
@@ -79,7 +80,7 @@ function Visionneuse({ groupes, depart, onFermer, onChange }) {
     setInfo('');
     try {
       const conv = groupe.est_eglise ? await contacterEglise(groupe.lieu_id) : await ouvrirConversation(groupe.auteur);
-      await envoyerMessage({ conv: conv && conv.id ? conv.id : conv, utilisateurId: utilisateur.id, texte: `↩️ ${t('Réponse à votre story')} : ${m}` });
+      await envoyerMessage({ conv: conv && conv.id ? conv.id : conv, utilisateurId: utilisateur.id, texte: `${t('Réponse à votre story')} : ${m}` });
       setTexte(''); setFocus(false); setEnvoye(t('Envoyé'));
       setTimeout(() => setEnvoye(''), 1800);
     } catch (e) { setInfo(e.message); }
@@ -100,12 +101,12 @@ function Visionneuse({ groupes, depart, onFermer, onChange }) {
         <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
           <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{groupe.nom}{courant ? <span style={{ fontWeight: 400, opacity: 0.75, marginLeft: 8, fontSize: 13 }}>{ilYa(courant.cree_le, langue)}</span> : null}</strong>
         </span>
-        {courant && (courant.peut_gerer || utilisateur) ? <button type="button" onClick={() => setMenu(!menu)} aria-label={t('Options')} style={{ ...bouton, fontSize: 26 }}>⋯</button> : null}
+        {courant && (courant.peut_gerer || utilisateur) ? <button type="button" onClick={() => setMenu(!menu)} aria-label={t('Options')} style={{ ...bouton, fontSize: 26 }}><IcWA n="pointsH" t={26} /></button> : null}
         <button type="button" onClick={onFermer} aria-label={t('Fermer')} style={{ ...bouton, fontSize: 30 }}>×</button>
         {menu ? (
           <div style={{ position: 'absolute', right: 48, top: 40, background: '#262628', borderRadius: 12, padding: 6, boxShadow: '0 6px 20px rgba(0,0,0,.5)' }}>
-            {courant && courant.peut_gerer ? <button type="button" onClick={supprimer} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}>🗑 {t('Supprimer')}</button> : null}
-            {courant && !courant.peut_gerer ? <button type="button" onClick={signalerStory} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}>🚩 {t('Signaler')}</button> : null}
+            {courant && courant.peut_gerer ? <button type="button" onClick={supprimer} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}><IcWA n="corbeille" t={18} /> {t('Supprimer')}</button> : null}
+            {courant && !courant.peut_gerer ? <button type="button" onClick={signalerStory} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}><IcWA n="drapeau" t={18} /> {t('Signaler')}</button> : null}
           </div>
         ) : null}
       </div>
@@ -121,7 +122,7 @@ function Visionneuse({ groupes, depart, onFermer, onChange }) {
       </div>
       <div style={{ padding: '4px 12px calc(12px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {monCompte || (courant && courant.peut_gerer) ? (
-          <div style={{ fontSize: 14, textAlign: 'center' }}>👁 {(courant && courant.nb_vues) || 0}</div>
+          <div style={{ fontSize: 14, textAlign: 'center' }}><IcWA n="oeil" t={16} /> {(courant && courant.nb_vues) || 0}</div>
         ) : (
           <>
             {focus || !texte ? (
@@ -179,7 +180,7 @@ export default function StoriesBarre() {
         {utilisateur ? (
           <button type="button" onClick={() => setChoix(true)} style={{ ...carte, color: 'inherit', background: 'var(--surface)', border: '1px solid var(--trait)', display: 'flex', flexDirection: 'column' }} aria-label={t('Créer une story')}>
             <span style={{ flex: 1, background: '#16348C', display: 'block', position: 'relative' }}>
-              {moiPhoto ? <img src={moiPhoto} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ display: 'grid', placeItems: 'center', height: '100%', fontSize: 38, opacity: 0.5 }}>🙂</span>}
+              {moiPhoto ? <img src={moiPhoto} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ display: 'grid', placeItems: 'center', height: '100%', fontSize: 38, opacity: 0.5 }}><IcWA n="amis" t={44} /></span>}
             </span>
             <span style={{ position: 'absolute', left: '50%', top: Ht * 0.62 - 20, transform: 'translateX(-50%)', width: 40, height: 40, borderRadius: '50%', background: '#2F5BD6', color: '#fff', border: '3px solid var(--surface)', display: 'grid', placeItems: 'center', fontSize: 24, fontWeight: 700 }} aria-hidden="true">+</span>
             <span style={{ height: Ht * 0.38, display: 'grid', placeItems: 'end center', paddingBottom: 8, fontSize: 12, fontWeight: 700 }}>{t('Créer une story')}</span>
@@ -203,7 +204,7 @@ export default function StoriesBarre() {
           <div onClick={(e) => e.stopPropagation()} className="panneau" style={{ width: '100%', maxWidth: 480, borderRadius: '20px 20px 0 0', gap: 10, paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
             <h2 style={{ fontSize: 18 }}>{t('Créer une story')}</h2>
             <label className="bouton plein" style={{ cursor: 'pointer' }}>
-              📷 {t('Photo')}
+              <IcWA n="camera" t={20} /> {t('Photo')}
               <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setChoix(false); setInfo(''); setEditeur({ fichier: f }); } }} />
             </label>
             <button type="button" className="bouton secondaire plein" onClick={() => { setChoix(false); setInfo(''); setEditeur({ fichier: null }); }}>Aa {t('Texte')}</button>

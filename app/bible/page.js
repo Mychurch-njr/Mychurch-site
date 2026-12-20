@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Icone from '@/components/Icones';
@@ -187,8 +188,8 @@ function Bible() {
         <h2 style={{ marginBottom: 12 }}>{nomLivre(livre, langue)} {chapitre}</h2>
         {versets ? (
           <div className="ligne" style={{ flexWrap: 'wrap', marginBottom: 12 }}>
-            <button type="button" className="bouton secondaire petit" onClick={ecouter} aria-pressed={lecture}>{lecture ? `⏹ ${t('Arrêter')}` : `🔊 ${t('Écouter')}`}</button>
-            <button type="button" className="bouton secondaire petit" onClick={hors}>⬇ {t('Lire ce livre hors connexion')}</button>
+            <button type="button" className="bouton secondaire petit" onClick={ecouter} aria-pressed={lecture}>{lecture ? <><IcWA n="arret" t={16} /> {t('Arrêter')}</> : <><IcWA n="volume" t={16} /> {t('Écouter')}</>}</button>
+            <button type="button" className="bouton secondaire petit" onClick={hors}><IcWA n="telecharger" t={16} /> {t('Lire ce livre hors connexion')}</button>
             {telechargement ? <span role="status" className="discret">{telechargement}</span> : null}
           </div>
         ) : null}
@@ -203,7 +204,7 @@ function Bible() {
               <p key={v.verset} id={`v${v.verset}`} style={{ margin: '0 0 8px', padding: '4px 6px', borderRadius: 8, background: surligne === v.verset ? 'rgba(232,137,43,.18)' : 'transparent' }}>
                 <sup style={{ fontWeight: 700, color: 'var(--primaire, #2F5BD6)', marginRight: 6 }}>{v.verset}</sup>
                 {v.texte}
-                {notes.filter((n) => n.verset === v.verset).map((n) => <span key={n.id} className="discret" style={{ display: 'block', fontSize: 14, marginTop: 4 }}>📝 {n.texte}</span>)}
+                {notes.filter((n) => n.verset === v.verset).map((n) => <span key={n.id} className="discret" style={{ display: 'block', fontSize: 14, marginTop: 4 }}><IcWA n="crayon" t={14} /> {n.texte}</span>)}
                 <span style={{ whiteSpace: 'nowrap', marginLeft: 8 }}>
                   <button type="button" aria-label={estSauve(v.verset) ? 'Retirer des versets enregistrés' : 'Enregistrer ce verset'} aria-pressed={estSauve(v.verset)}
                     onClick={() => basculer(v)} style={{ background: 'none', border: 0, cursor: 'pointer', color: estSauve(v.verset) ? '#D6336C' : 'var(--discret, #6B7488)', verticalAlign: 'middle' }}>

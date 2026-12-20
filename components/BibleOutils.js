@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -116,7 +117,7 @@ export default function BibleOutils({ utilisateur, livreNr, chapitre, langue, ve
 
       {onglet === 'histo' ? (
         <>
-          <p style={{ margin: 0 }}>🔥 <strong>{serie}</strong> {serie > 1 ? t('jours de suite') : t('jour de suite')}</p>
+          <p style={{ margin: 0 }}><IcWA n="flamme" t={18} /> <strong>{serie}</strong> {serie > 1 ? t('jours de suite') : t('jour de suite')}</p>
           <div className="ligne" style={{ flexWrap: 'wrap' }}>
             {histo.map((h) => <button key={`${h.livre}-${h.chapitre}`} type="button" className="puce" onClick={() => allerA(h.livre, h.chapitre)}>{nomLivre(LIVRES.find((l) => l.nr === h.livre), langue)} {h.chapitre}</button>)}
             {histo.length === 0 ? <p className="discret" style={{ margin: 0 }}>{t('Votre historique apparaîtra ici.')}</p> : null}

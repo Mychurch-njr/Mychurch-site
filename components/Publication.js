@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useState } from 'react';
 import Link from 'next/link';
 import Icone from '@/components/Icones';
@@ -110,7 +111,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
 
       {pub.nb_jaimes > 0 || pub.nb_commentaires > 0 ? (
         <div className="publication-compteurs">
-          <span>{pub.nb_jaimes > 0 ? <><span className="publication-coeur" aria-hidden="true">♥</span> {pub.nb_jaimes}</> : null}</span>
+          <span>{pub.nb_jaimes > 0 ? <><span className="publication-coeur" aria-hidden="true"><IcWA n="coeurPlein" t={12} /></span> {pub.nb_jaimes}</> : null}</span>
           <span>{pub.nb_commentaires > 0 ? `${pub.nb_commentaires} ${t('commentaires')}` : null}</span>
         </div>
       ) : null}

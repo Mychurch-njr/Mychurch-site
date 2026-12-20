@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -15,9 +16,9 @@ import { obtenirTrajet, formatDuree } from '@/lib/trajet';
 const Carte = dynamic(() => import('@/components/Carte'), { ssr: false, loading: () => <div className="carte" style={{ height: '100%' }} /> });
 
 const MODES = [
-  { id: 'voiture', icone: '🚗', nom: 'Voiture' },
-  { id: 'moto', icone: '🏍️', nom: 'Moto' },
-  { id: 'pied', icone: '🚶', nom: 'À pied' },
+  { id: 'voiture', icone: <IcWA n="voiture" t={22} />, nom: 'Voiture' },
+  { id: 'moto', icone: <IcWA n="moto" t={22} />, nom: 'Moto' },
+  { id: 'pied', icone: <IcWA n="marche" t={22} />, nom: 'À pied' },
 ];
 
 export default function PageCarte() {

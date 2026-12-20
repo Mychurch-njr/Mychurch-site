@@ -1,5 +1,6 @@
 'use client';
 
+import { IcWA } from '@/components/Icones';
 import { useEffect, useRef, useState } from 'react';
 import { useLangue } from '@/lib/i18n';
 import { construireFond, composer, canvasEnBlob, L, H, FONDS, COULEURS, FILTRES, STICKERS, TAILLES_TEXTE } from '@/lib/storyCanvas';
@@ -105,7 +106,7 @@ export default function EditeurStory({ fichier, eglises, utilisateurId, onFini, 
         <canvas ref={canvas} onPointerDown={enBas} onPointerMove={enMouvement} onPointerUp={enHaut} onPointerCancel={enHaut}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', borderRadius: 18, touchAction: 'none', background: '#000' }} />
 
-        <button type="button" onClick={onAnnuler} disabled={envoi} aria-label={t('Retour')} style={{ ...rond, position: 'absolute', left: 12, top: 12, background: 'rgba(0,0,0,.45)', fontSize: 28 }}>‹</button>
+        <button type="button" onClick={onAnnuler} disabled={envoi} aria-label={t('Retour')} style={{ ...rond, position: 'absolute', left: 12, top: 12, background: 'rgba(0,0,0,.45)', fontSize: 28 }}><IcWA n="retour" t={24} /></button>
 
         {courant ? (
           <div style={{ position: 'absolute', top: 12, left: 76, right: 12, display: 'flex', justifyContent: 'center', gap: 8 }}>
@@ -120,14 +121,14 @@ export default function EditeurStory({ fichier, eglises, utilisateurId, onFini, 
                 <button type="button" style={pillule(false)} onClick={() => maj(courant.id, { taille: Math.min(TAILLES_TEXTE.length - 1, (courant.taille ?? 2) + 1) })}>A+</button>
               </>
             )}
-            <button type="button" style={pillule(false)} onClick={supprimer} aria-label={t('Supprimer')}>🗑</button>
+            <button type="button" style={pillule(false)} onClick={supprimer} aria-label={t('Supprimer')}><IcWA n="corbeille" t={20} /></button>
           </div>
         ) : null}
 
         <div style={{ position: 'absolute', right: 14, top: '22%', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {outil('stickers', t('Stickers'), '☺')}
-          {outil('texte', t('Texte'), 'Aa')}
-          {outil('effets', t('Effets'), '✦')}
+          {outil('stickers', t('Stickers'), <IcWA n="sourire" t={24} />)}
+          {outil('texte', t('Texte'), <IcWA n="texteAa" t={24} />)}
+          {outil('effets', t('Effets'), <IcWA n="etincelle" t={22} />)}
         </div>
       </div>
 
@@ -170,7 +171,7 @@ export default function EditeurStory({ fichier, eglises, utilisateurId, onFini, 
             <option value="">{t('Mes amis')}</option>
             {eglises.map((e) => <option key={e.lieu_id} value={e.lieu_id}>{e.lieux && e.lieux.nom} · {t('Public')}</option>)}
           </select>
-        ) : <span style={{ background: '#2B2B2E', borderRadius: 999, padding: '10px 14px', fontSize: 14 }}>👥 {t('Mes amis')}</span>}
+        ) : <span style={{ background: '#2B2B2E', borderRadius: 999, padding: '10px 14px', fontSize: 14 }}><IcWA n="amis" t={16} /> {t('Mes amis')}</span>}
         <button type="button" onClick={partager} disabled={envoi} style={{ background: '#fff', color: '#000', border: 0, borderRadius: 12, padding: '14px 34px', fontWeight: 800, fontSize: 18, cursor: 'pointer' }}>{envoi ? '…' : t('Partager')}</button>
       </div>
       {erreur ? <span role="alert" style={{ position: 'absolute', left: 14, right: 14, bottom: 84, zIndex: 6, background: '#7F1D1D', borderRadius: 10, padding: '8px 12px', fontSize: 13 }}>{erreur}</span> : null}
