@@ -156,6 +156,12 @@ export default function Admin() {
         </form>
       </section>
 
+      <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <h2>Centre de modération</h2>
+        <p className="discret" style={{ margin: 0 }}>Publications, commentaires, stories, profils et messages signalés, avec sanctions (avertissement, suspension, bannissement) et journal.</p>
+        <div className="ligne"><Link className="bouton" href="/admin/moderation">Ouvrir le centre de modération</Link></div>
+      </section>
+
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2>Signalements de la communauté ({signalements.length})</h2>
         <p className="discret" style={{ margin: 0 }}>Un contenu signalé par 3 personnes est masqué automatiquement en attendant votre décision.</p>

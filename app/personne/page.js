@@ -10,7 +10,7 @@ import Publication, { Avatar } from '@/components/Publication';
 import { useLangue } from '@/lib/i18n';
 import { usePresences, libelleVu } from '@/lib/presence';
 import { ilYa } from '@/lib/social';
-import { bloquer, chargerFil } from '@/lib/social';
+import { bloquer, chargerFil, signaler } from '@/lib/social';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
 
@@ -45,6 +45,11 @@ function Fiche() {
   }
   async function ecrire() {
     try { window.location.href = `/conversation?id=${await ouvrirConversation(id)}`; } catch (e) { setInfo(e.message); }
+  }
+  async function signalerProfil() {
+    const motif = window.prompt(t('Pourquoi signalez-vous ce profil ?'));
+    if (motif === null) return;
+    try { await signaler('profil', id, utilisateur.id, motif.trim()); window.alert(t('Merci, signalement envoyé.')); } catch (e) { window.alert(e.message); }
   }
   async function bloquerPersonne() {
     if (!window.confirm(t('Bloquer cette personne ? Vous ne verrez plus ses publications ni ses commentaires.'))) return;
@@ -86,6 +91,7 @@ function Fiche() {
           {p.relation === 'amis' ? <button type="button" className="bouton secondaire" disabled={occupe} onClick={() => { if (window.confirm(t('Retirer cet ami ?'))) agir(() => retirerAmi(id)); }}>{t('Amis ✓ · Retirer')}</button> : null}
           <button type="button" className="bouton secondaire" onClick={ecrire}>{t('Écrire')}</button>
           <button type="button" className="bouton secondaire" onClick={bloquerPersonne}>{t('Bloquer')}</button>
+          <button type="button" className="bouton secondaire" onClick={signalerProfil}>{t('Signaler')}</button>
         </div>
       )}
       {info ? <span role="alert" className="discret">{info}</span> : null}

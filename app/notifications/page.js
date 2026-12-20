@@ -39,6 +39,10 @@ export default function Notifications() {
       case 'candidature': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('candidatures reçues pour')} {det}</> : <>{nom} {tr('a postulé à votre annonce')} : {det}</>;
       case 'annonce_publiee': return <>{tr('Votre annonce est publiée')} : {det}</>;
       case 'annonce_refusee': return <>{tr('Votre annonce a été refusée')} : {det}</>;
+      case 'contenu_retire': return <>{tr('Un de vos contenus a été retiré par la modération')} : « {n.detail} »</>;
+      case 'sanction_avertissement': return <>{tr('Avertissement de la modération')} : {n.detail}</>;
+      case 'sanction_suspension': return <>{tr('Votre compte est suspendu')} : {n.detail}</>;
+      case 'sanction_bannissement': return <>{tr('Votre compte a été banni')} : {n.detail}</>;
       case 'publication_retiree': return <>{tr('Votre publication a été retirée par la modération')} : « {n.detail} »</>;
       case 'responsable_ok': return <>{tr('Votre accès responsable est approuvé')} · {det}</>;
       case 'responsable_refuse': return <>{tr('Votre demande d’accès responsable a été refusée')} · {det}</>;
@@ -54,7 +58,7 @@ export default function Notifications() {
     if (type.startsWith('ami') || type === 'abonne_eglise') return { i: 'groupe', c: '#2F5BD6' };
     if (type === 'eglise_evenement') return { i: 'calendrier', c: '#F2A93B' };
     if (type === 'eglise_publie' || type === 'candidature' || type.startsWith('annonce')) return { i: 'annonce', c: '#0E7C66' };
-    if (type === 'publication_retiree' || type.endsWith('refuse') || type.endsWith('refusee')) return { i: 'poubelle', c: '#DC2626' };
+    if (type === 'publication_retiree' || type === 'contenu_retire' || type.startsWith('sanction') || type.endsWith('refuse') || type.endsWith('refusee')) return { i: 'poubelle', c: '#DC2626' };
     return { i: 'verifie', c: '#0E7C66' };
   };
 

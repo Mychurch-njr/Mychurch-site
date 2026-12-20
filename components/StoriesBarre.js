@@ -9,6 +9,7 @@ import { Avatar } from '@/components/Publication';
 import { storiesActives, storiesGroupe, voirStory, supprimerStory, purgerStories } from '@/lib/stories';
 import EditeurStory from '@/components/EditeurStory';
 import { ouvrirConversation, contacterEglise, envoyerMessage } from '@/lib/messagerie';
+import { signaler } from '@/lib/social';
 
 const DUREE = 6000;
 
@@ -65,6 +66,12 @@ function Visionneuse({ groupes, depart, onFermer, onChange }) {
     catch (e) { setInfo(e.message); }
   }
 
+  async function signalerStory() {
+    setMenu(false);
+    const motif = window.prompt(t('Pourquoi signalez-vous cette story ?'));
+    if (motif === null || !utilisateur) return;
+    try { await signaler('story', courant.id, utilisateur.id, motif.trim()); setInfo(t('Merci, signalement envoyé.')); } catch (e) { setInfo(e.message); }
+  }
   const monCompte = !groupe.est_eglise && utilisateur && groupe.auteur === utilisateur.id;
   async function repondre(message) {
     const m = (message || '').trim();
@@ -93,11 +100,12 @@ function Visionneuse({ groupes, depart, onFermer, onChange }) {
         <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
           <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{groupe.nom}{courant ? <span style={{ fontWeight: 400, opacity: 0.75, marginLeft: 8, fontSize: 13 }}>{ilYa(courant.cree_le, langue)}</span> : null}</strong>
         </span>
-        {courant && courant.peut_gerer ? <button type="button" onClick={() => setMenu(!menu)} aria-label={t('Options')} style={{ ...bouton, fontSize: 26 }}>⋯</button> : null}
+        {courant && (courant.peut_gerer || utilisateur) ? <button type="button" onClick={() => setMenu(!menu)} aria-label={t('Options')} style={{ ...bouton, fontSize: 26 }}>⋯</button> : null}
         <button type="button" onClick={onFermer} aria-label={t('Fermer')} style={{ ...bouton, fontSize: 30 }}>×</button>
         {menu ? (
           <div style={{ position: 'absolute', right: 48, top: 40, background: '#262628', borderRadius: 12, padding: 6, boxShadow: '0 6px 20px rgba(0,0,0,.5)' }}>
-            <button type="button" onClick={supprimer} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}>🗑 {t('Supprimer')}</button>
+            {courant && courant.peut_gerer ? <button type="button" onClick={supprimer} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}>🗑 {t('Supprimer')}</button> : null}
+            {courant && !courant.peut_gerer ? <button type="button" onClick={signalerStory} style={{ ...bouton, padding: '10px 16px', fontSize: 15 }}>🚩 {t('Signaler')}</button> : null}
           </div>
         ) : null}
       </div>

@@ -5,6 +5,7 @@ import Pied from '@/components/Pied';
 import EnregistrerSW from '@/components/EnregistrerSW';
 import BandeauCookies from '@/components/BandeauCookies';
 import Presence from '@/components/Presence';
+import BandeauSanction from '@/components/BandeauSanction';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--police-corps' });
@@ -29,6 +30,7 @@ export default function RootLayout({ children }) {
         <EnregistrerSW />
         <BandeauCookies />
         <Presence />
+        <BandeauSanction />
       </body>
     </html>
   );
