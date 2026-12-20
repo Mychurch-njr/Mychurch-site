@@ -14,7 +14,8 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export default function AppelsGlobaux() {
   const { t } = useLangue();
   const { utilisateur } = useUtilisateur();
-  const [a, setA] = useState(null); // { conv, nom, photo, sens, etat, duree, muet, message }
+  const [a, setA] = useState(null);
+  const [reduit, setReduit] = useState(false); // { conv, nom, photo, sens, etat, duree, muet, message }
   const appel = useRef(null);
   const sonnerie = useRef(null);
   const minuteur = useRef(null);
@@ -67,6 +68,7 @@ export default function AppelsGlobaux() {
   const appeler = useCallback(async ({ conv, autreId, nom, photo }) => {
     if (occupe.current || !utilisateur) return;
     occupe.current = true; infos.current = { conv, sens: 'sortant', autre: autreId };
+    setReduit(false);
     setA({ conv, nom, photo, sens: 'sortant', etat: 'connexion', duree: 0, muet: false });
     try {
       await demarrer(conv, 'appelant');
@@ -96,6 +98,7 @@ export default function AppelsGlobaux() {
       if (!c) return;
       occupe.current = true; infos.current = { conv, sens: 'entrant', autre: c.autre };
       const ph = c.autre ? (await photosDe([c.autre]))[c.autre] : null;
+      setReduit(false);
       setA({ conv, nom: c.titre, photo: ph, sens: 'entrant', etat: 'sonne', duree: 0, muet: false });
       sonnerie.current = demarrerSonnerie(false);
       attente.current = setTimeout(() => clore(t('Appel manqué')), 45000);
@@ -145,27 +148,37 @@ export default function AppelsGlobaux() {
   useEffect(() => () => { tout(); }, [tout]);
   if (!a) return null;
 
-  const bouton = (couleur) => ({ width: 68, height: 68, borderRadius: '50%', border: 0, background: couleur, color: '#fff', fontSize: 28, cursor: 'pointer', display: 'grid', placeItems: 'center' });
   const libelle = a.message
     || (a.etat === 'sonne' ? (a.sens === 'entrant' ? t('Appel vocal entrant…') : t('Ça sonne…'))
-      : a.etat === 'connexion' ? t('Connexion…') : a.etat === 'en-cours' ? mmss(a.duree || 0) : '');
+      : a.etat === 'connexion' ? t('Connexion…') : a.etat === 'en-cours' ? t('Appel en cours') : '');
+  if (reduit && a.etat !== 'termine') {
+    return <button type="button" className="wa-barre-appel" onClick={() => setReduit(false)}>📞 {a.nom} · {a.etat === 'en-cours' ? mmss(a.duree || 0) : libelle} — {t('Touchez pour revenir à l’appel')}</button>;
+  }
+  const B = ({ classe = '', icone, label, onClick }) => (
+    <button type="button" className={`wa-appel-bouton ${classe}`} onClick={onClick}><span className="b">{icone}</span>{label}</button>
+  );
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('Appel vocal')} style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'linear-gradient(180deg,#0B1B4D,#16348C)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: 'calc(60px + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom))' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, textAlign: 'center' }}>
-        <Avatar nom={a.nom} photo={a.photo} taille={132} />
-        <h2 style={{ fontSize: 28, margin: 0 }}>{a.nom}</h2>
-        <span style={{ fontSize: 18, opacity: 0.85 }}>{libelle}</span>
+    <div role="dialog" aria-modal="true" aria-label={t('Appel vocal')} className="wa-appel">
+      <div className="wa-appel-tete">
+        {a.etat !== 'termine' ? <button type="button" className="wa-appel-rond" onClick={() => setReduit(true)} aria-label={t('Réduire')}>↙</button> : <span style={{ width: 64 }} />}
+        <div className="centre">
+          <h2 style={{ fontSize: 30, margin: 0, fontWeight: 800 }}>{a.nom}</h2>
+          <div style={{ fontSize: 18, opacity: 0.7, marginTop: 4 }}>{libelle}</div>
+          {a.etat === 'en-cours' ? <div style={{ fontSize: 18, opacity: 0.9, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{mmss(a.duree || 0)}</div> : null}
+        </div>
+        <span style={{ width: 64 }} />
       </div>
-      <div style={{ display: 'flex', gap: 36, alignItems: 'center' }}>
+      <Avatar nom={a.nom} photo={a.photo} taille={Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 90 : 280)} />
+      <div className="wa-appel-panneau">
         {a.sens === 'entrant' && a.etat === 'sonne' ? (
           <>
-            <button type="button" onClick={refuser} aria-label={t('Refuser')} style={bouton('#DC2626')}>✕</button>
-            <button type="button" onClick={accepter} aria-label={t('Répondre')} style={bouton('#16A34A')}>📞</button>
+            <B classe="rouge" icone="✕" label={t('Refuser')} onClick={refuser} />
+            <B classe="vert" icone="📞" label={t('Répondre')} onClick={accepter} />
           </>
-        ) : a.etat === 'termine' ? null : (
+        ) : a.etat === 'termine' ? <span style={{ padding: '14px 0', fontSize: 17, opacity: 0.85 }}>{a.message}</span> : (
           <>
-            {a.etat === 'en-cours' ? <button type="button" onClick={basculerMuet} aria-label={t('Couper le micro')} style={bouton(a.muet ? '#F2A93B' : 'rgba(255,255,255,.2)')}>{a.muet ? '🔇' : '🎤'}</button> : null}
-            <button type="button" onClick={raccrocher} aria-label={t('Raccrocher')} style={bouton('#DC2626')}>📵</button>
+            <B classe={a.muet ? 'actif' : ''} icone={a.muet ? '🔇' : '🎤'} label={t('Silence')} onClick={basculerMuet} />
+            <B classe="rouge" icone="📵" label={t('Terminer')} onClick={raccrocher} />
           </>
         )}
       </div>
