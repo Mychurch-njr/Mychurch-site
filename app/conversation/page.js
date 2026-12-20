@@ -35,6 +35,7 @@ function Fil() {
   const presences = usePresences(conv && conv.type === 'prive' ? [conv.autre] : []);
   const [lu, setLu] = useState(null);
   const [actif, setActif] = useState(null);
+  const [reponse, setReponse] = useState(null);
   const bas = useRef(null);
   const dernier = useRef(0);
 
@@ -69,13 +70,28 @@ function Fil() {
     e.preventDefault();
     if (!texte.trim() && !photo) return;
     setEnvoi(true); setInfo('');
-    try { await envoyerMessage({ conv: id, utilisateurId: utilisateur.id, texte: texte.trim(), photo }); setTexte(''); setPhoto(null); dernier.current = -1; await charger(); }
+    try { await envoyerMessage({ conv: id, utilisateurId: utilisateur.id, texte: texte.trim(), photo, repondA: reponse ? reponse.id : null }); setTexte(''); setPhoto(null); setReponse(null); dernier.current = -1; await charger(); }
     catch (err) { setInfo(err.message); }
     setEnvoi(false);
   }
   async function envoyerVocal(blob, duree) {
     await envoyerAudio({ conv: id, utilisateurId: utilisateur.id, blob, duree });
     dernier.current = -1; await charger();
+  }
+  function citer(m) {
+    setReponse({ id: m.id, nom: m.a_moi ? t('Vous') : m.auteur_nom, extrait: m.texte ? m.texte.slice(0, 100) : m.photo_url ? `📷 ${t('Photo')}` : `🎤 ${t('Message vocal')}` });
+    setActif(null);
+    setTimeout(() => { const el = document.getElementById('champ-message'); if (el) el.focus(); }, 50);
+  }
+  function allerAuMessage(mid) {
+    const el = document.getElementById(`msg-${mid}`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.style.transition = 'background .3s'; el.style.background = 'rgba(242,169,59,.25)';
+    setTimeout(() => { el.style.background = ''; }, 1400);
+  }
+  function appeler() {
+    window.dispatchEvent(new CustomEvent('mc-appeler', { detail: { conv: id, autreId: conv.autre, nom: conv.titre, photo: photos[conv.autre] || null } }));
   }
   async function signaler(m) {
     try { await signalerMessage(m.id, utilisateur.id); setInfo(t('Merci, le signalement a été enregistré.')); } catch (e) { setInfo(e.message); }
@@ -113,6 +129,7 @@ function Fil() {
           <span style={{ display: 'flex', flexDirection: 'column' }}><h1 style={{ fontSize: 19 }}>{conv ? conv.titre : '…'}</h1>{conv && conv.type === 'prive' && presences[conv.autre] ? <span className="discret" style={{ fontSize: 12, color: presences[conv.autre].en_ligne ? '#16A34A' : undefined }}>{libelleVu(presences[conv.autre], t, ilYa, langue)}</span> : null}</span>
         </span>
         <span className="ligne">
+          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="bouton secondaire petit" onClick={appeler} aria-label={t('Appel vocal')}>📞</button> : null}
           {conv && conv.type !== 'prive' ? <button type="button" className="bouton secondaire petit" onClick={ouvrirMembres}>{t('Membres')}</button> : null}
           <button type="button" className="bouton secondaire petit" onClick={quitter}>{t('Quitter')}</button>
         </span>
@@ -145,21 +162,29 @@ function Fil() {
             const vu = m.a_moi && dernierMien && dernierMien.id === m.id && lu && new Date(lu) >= new Date(m.cree_le);
             const Enveloppe = m.audio_etat ? 'div' : 'button';
             return (
-              <div key={m.id} style={{ display: 'flex', flexDirection: 'column', marginTop: memeAvant ? 0 : 8 }}>
+              <div key={m.id} id={`msg-${m.id}`} style={{ display: 'flex', flexDirection: 'column', marginTop: memeAvant ? 0 : 8, borderRadius: 12 }}>
                 {separe ? <span className="discret" style={{ alignSelf: 'center', fontSize: 12, margin: '8px 0' }}>{new Date(m.cree_le).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> : null}
                 {!m.a_moi && groupe && !memeAvant ? <span className="discret" style={{ fontSize: 12, marginLeft: 44, marginBottom: 2 }}>{m.auteur_nom}</span> : null}
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, justifyContent: m.a_moi ? 'flex-end' : 'flex-start' }}>
                   {!m.a_moi ? (memeApres ? <span style={{ width: 32, flex: 'none' }} /> : <Avatar nom={m.auteur_nom} photo={photos[m.auteur]} taille={32} />) : null}
+                  {m.a_moi ? <button type="button" onClick={() => citer(m)} aria-label={t('Répondre')} style={{ background: 'none', border: 0, cursor: 'pointer', opacity: 0.45, fontSize: 16, padding: 4, alignSelf: 'center' }}>↩</button> : null}
                   <Enveloppe {...(m.audio_etat ? {} : { type: 'button', onClick: () => setActif(actif === m.id ? null : m.id), 'aria-label': t('Options du message') })}
                     style={{ maxWidth: '78%', textAlign: 'left', font: 'inherit', cursor: 'pointer', background: m.a_moi ? '#16348C' : 'var(--surface)', color: m.a_moi ? '#fff' : 'inherit', border: m.a_moi ? 0 : '1px solid var(--trait)', borderRadius: rayon, padding: m.photo_url && !m.texte ? 4 : '9px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {m.repond_a ? (
+                      <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); allerAuMessage(m.repond_a); }} style={{ borderLeft: `3px solid ${m.a_moi ? '#F2A93B' : '#16348C'}`, background: m.a_moi ? 'rgba(255,255,255,.14)' : 'rgba(22,52,140,.08)', borderRadius: 8, padding: '4px 8px', fontSize: 13, display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
+                        <strong style={{ fontSize: 12 }}>{m.rep_texte ? (m.rep_a_moi ? t('Vous') : m.rep_nom) : t('Message')}</strong>
+                        <span style={{ opacity: 0.9, overflowWrap: 'anywhere' }}>{m.rep_texte || t('Message supprimé')}</span>
+                      </span>
+                    ) : null}
                     {m.photo_url ? <img src={m.photo_url} alt="" loading="lazy" decoding="async" style={{ maxWidth: '100%', borderRadius: 14 }} /> : null}
                     {m.texte ? <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.texte}</span> : null}
                     {m.audio_etat ? <MessageVocal message={m} moi={m.a_moi} onChange={charger} /> : null}
                   </Enveloppe>
+                  {!m.a_moi ? <button type="button" onClick={() => citer(m)} aria-label={t('Répondre')} style={{ background: 'none', border: 0, cursor: 'pointer', opacity: 0.45, fontSize: 16, padding: 4, alignSelf: 'center' }}>↩</button> : null}
                 </div>
                 {actif === m.id ? (
                   <span className="discret" style={{ fontSize: 12, alignSelf: m.a_moi ? 'flex-end' : 'flex-start', marginLeft: m.a_moi ? 0 : 44, marginTop: 3 }}>
-                    {new Date(m.cree_le).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} · {ilYa(m.cree_le, langue)}
+                    {new Date(m.cree_le).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} · {ilYa(m.cree_le, langue)} · <button type="button" onClick={() => citer(m)} style={LIEN}>{t('Répondre')}</button>
                     {m.a_moi ? <> · <button type="button" onClick={() => supprimer(m)} style={LIEN}>{t('Supprimer')}</button></>
                       : <> · <button type="button" onClick={() => signaler(m)} style={LIEN}>{t('Signaler')}</button>
                         {conv && conv.type === 'prive' ? <> · <button type="button" onClick={() => bloquerAutre(m)} style={LIEN}>{t('Bloquer')}</button></> : null}</>}
@@ -174,13 +199,22 @@ function Fil() {
       </div>
       {info ? <span role="status" className="discret">{info}</span> : null}
 
+      {reponse ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, borderLeft: '3px solid #16348C', background: 'var(--surface)', borderRadius: 10, padding: '6px 10px', position: 'sticky', bottom: 126 }}>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', fontSize: 13 }}>
+            <strong>{t('Réponse à')} {reponse.nom}</strong>
+            <span className="discret" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{reponse.extrait}</span>
+          </span>
+          <button type="button" onClick={() => setReponse(null)} aria-label={t('Annuler')} style={{ background: 'none', border: 0, fontSize: 22, cursor: 'pointer', color: 'inherit' }}>×</button>
+        </div>
+      ) : null}
       <form onSubmit={envoyer} className="ligne" style={{ position: 'sticky', bottom: 70, background: 'var(--fond)', padding: '8px 0', alignItems: 'flex-end' }}>
         <label className="bouton secondaire petit" style={{ cursor: 'pointer' }} aria-label={t('Photo')}>
           <Icone nom="media" taille={18} />{photo ? ' ✓' : ''}
           <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => setPhoto((e.target.files && e.target.files[0]) || null)} />
         </label>
         <EnregistreurVocal onEnvoyer={envoyerVocal} desactive={envoi} />
-        <textarea aria-label={t('Votre message')} value={texte} maxLength={2000} rows={1} placeholder={t('Votre message')} onChange={(e) => setTexte(e.target.value)} style={{ flex: 1, minWidth: 0, border: '1px solid var(--trait)', borderRadius: 22, padding: '10px 16px', fontSize: 16, background: 'var(--surface)', color: 'var(--texte)', resize: 'none' }} />
+        <textarea id="champ-message" aria-label={t('Votre message')} value={texte} maxLength={2000} rows={1} placeholder={t('Votre message')} onChange={(e) => setTexte(e.target.value)} style={{ flex: 1, minWidth: 0, border: '1px solid var(--trait)', borderRadius: 22, padding: '10px 16px', fontSize: 16, background: 'var(--surface)', color: 'var(--texte)', resize: 'none' }} />
         <button className="bouton petit" type="submit" disabled={envoi || (!texte.trim() && !photo)}>{envoi ? '…' : t('Envoyer')}</button>
       </form>
     </div>
