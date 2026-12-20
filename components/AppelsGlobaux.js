@@ -15,7 +15,8 @@ export default function AppelsGlobaux() {
   const { t } = useLangue();
   const { utilisateur } = useUtilisateur();
   const [a, setA] = useState(null);
-  const [reduit, setReduit] = useState(false); // { conv, nom, photo, sens, etat, duree, muet, message }
+  const [reduit, setReduit] = useState(false);
+  const [, setFlux] = useState(0); // { conv, nom, photo, sens, etat, duree, muet, message }
   const appel = useRef(null);
   const sonnerie = useRef(null);
   const minuteur = useRef(null);
@@ -50,31 +51,31 @@ export default function AppelsGlobaux() {
       return;
     }
     const { fin, duree } = e;
-    if (duree > 0) { tracer(`📞 ${t('Appel vocal')} · ${mmss(duree)}`); clore(`${t('Appel terminé')} · ${mmss(duree)}`); }
-    else if (fin === 'refuse') { tracer(`📞 ${t('Appel refusé')}`); clore(t('Appel refusé')); }
-    else if (fin === 'manque') { tracer(`📞 ${t('Appel manqué')}`); clore(t('Pas de réponse')); }
+    if (duree > 0) { tracer(`${infos.current.video ? '📹' : '📞'} ${t(infos.current.video ? 'Appel vidéo' : 'Appel vocal')} · ${mmss(duree)}`); clore(`${t('Appel terminé')} · ${mmss(duree)}`); }
+    else if (fin === 'refuse') { tracer(`${infos.current.video ? '📹' : '📞'} ${t('Appel refusé')}`); clore(t('Appel refusé')); }
+    else if (fin === 'manque') { tracer(`${infos.current.video ? '📹' : '📞'} ${t('Appel manqué')}`); clore(t('Pas de réponse')); }
     else if (fin === 'echec') clore(t('La connexion a échoué. Réessayez.'));
     else clore(t('Appel terminé'));
   }, [clore, t, tracer]);
 
-  const demarrer = useCallback(async (conv, role) => {
-    const x = new Appel({ conv, role, onEtat: surEtat });
+  const demarrer = useCallback(async (conv, role, video = false) => {
+    const x = new Appel({ conv, role, onEtat: surEtat, video, onFlux: () => setFlux((n) => n + 1) });
     appel.current = x;
     await x.demarrer();
     return x;
   }, [surEtat]);
 
   // --- Appel sortant ---
-  const appeler = useCallback(async ({ conv, autreId, nom, photo }) => {
+  const appeler = useCallback(async ({ conv, autreId, nom, photo, video = false }) => {
     if (occupe.current || !utilisateur) return;
-    occupe.current = true; infos.current = { conv, sens: 'sortant', autre: autreId };
+    occupe.current = true; infos.current = { conv, sens: 'sortant', autre: autreId, video };
     setReduit(false);
-    setA({ conv, nom, photo, sens: 'sortant', etat: 'connexion', duree: 0, muet: false });
+    setA({ conv, nom, photo, video, sens: 'sortant', etat: 'connexion', duree: 0, muet: false, camera: true });
     try {
-      await demarrer(conv, 'appelant');
+      await demarrer(conv, 'appelant', video);
       const { error } = await supabase.rpc('lancer_appel', { p_conv: conv });
       if (error) throw new Error(error.message);
-      envoyerSonnerie(autreId, { conv, nom: 'moi', de: utilisateur.id }).catch(() => {});
+      envoyerSonnerie(autreId, { conv, nom: 'moi', de: utilisateur.id, video }).catch(() => {});
       setA((x) => (x ? { ...x, etat: 'sonne' } : x));
       sonnerie.current = demarrerSonnerie(true);
       minuteur.current = setTimeout(() => { if (appel.current && !appel.current.debut) appel.current.terminer('manque', true); }, 45000);
@@ -90,16 +91,16 @@ export default function AppelsGlobaux() {
   }, [appeler]);
 
   // --- Appel entrant (conversation connue de la personne uniquement) ---
-  const recevoir = useCallback(async (conv) => {
+  const recevoir = useCallback(async (conv, video = false) => {
     if (occupe.current || !utilisateur || !conv) return;
     try {
       const cs = await mesConversationsV2();
       const c = cs.find((x) => x.id === conv && x.type === 'prive');
       if (!c) return;
-      occupe.current = true; infos.current = { conv, sens: 'entrant', autre: c.autre };
+      occupe.current = true; infos.current = { conv, sens: 'entrant', autre: c.autre, video };
       const ph = c.autre ? (await photosDe([c.autre]))[c.autre] : null;
       setReduit(false);
-      setA({ conv, nom: c.titre, photo: ph, sens: 'entrant', etat: 'sonne', duree: 0, muet: false });
+      setA({ conv, nom: c.titre, photo: ph, video, sens: 'entrant', etat: 'sonne', duree: 0, muet: false, camera: true });
       sonnerie.current = demarrerSonnerie(false);
       attente.current = setTimeout(() => clore(t('Appel manqué')), 45000);
     } catch { occupe.current = false; }
@@ -107,7 +108,7 @@ export default function AppelsGlobaux() {
 
   useEffect(() => {
     if (!supabase || !utilisateur) return undefined;
-    return ecouterAppels(utilisateur.id, (p) => recevoir(p && p.conv));
+    return ecouterAppels(utilisateur.id, (p) => recevoir(p && p.conv, !!(p && p.video)));
   }, [utilisateur, recevoir]);
 
   // Ouverture depuis la notification « Appel entrant » : /conversation?id=…&appel=1
@@ -126,7 +127,7 @@ export default function AppelsGlobaux() {
     clearTimeout(attente.current); arreterSonnerie();
     setA((x) => ({ ...x, etat: 'connexion' }));
     try {
-      await demarrer(a.conv, 'appele');
+      await demarrer(a.conv, 'appele', !!a.video);
       attente.current = setTimeout(() => { if (appel.current && !appel.current.debut) appel.current.terminer('echec', false); }, 20000);
     } catch (e) { if (appel.current) appel.current.terminer('echec', false); clore(e.message, 3500); }
   }
@@ -145,21 +146,35 @@ export default function AppelsGlobaux() {
     const m = !a.muet; if (appel.current) appel.current.muet(m); setA({ ...a, muet: m });
   }
 
+  function basculerCamera() {
+    const c = !a.camera; if (appel.current) appel.current.camera(c); setA({ ...a, camera: c });
+  }
+  function retourner() { if (appel.current) appel.current.retourner(); }
+
   useEffect(() => () => { tout(); }, [tout]);
   if (!a) return null;
 
+  const x = appel.current;
+  const enVideo = !!(a.video || (x && x.video));
+  const distantVideo = !!(x && x.distant && x.distant.getVideoTracks().length);
+  const videoActif = enVideo && a.etat === 'en-cours' && distantVideo;
+  const local = enVideo && x && x.micro && x.micro.getVideoTracks().length ? x.micro : null;
+  const nomAppel = enVideo ? t('Appel vidéo') : t('Appel vocal');
   const libelle = a.message
-    || (a.etat === 'sonne' ? (a.sens === 'entrant' ? t('Appel vocal entrant…') : t('Ça sonne…'))
+    || (a.etat === 'sonne' ? (a.sens === 'entrant' ? `${nomAppel} ${t('entrant…')}` : t('Ça sonne…'))
       : a.etat === 'connexion' ? t('Connexion…') : a.etat === 'en-cours' ? t('Appel en cours') : '');
   if (reduit && a.etat !== 'termine') {
-    return <button type="button" className="wa-barre-appel" onClick={() => setReduit(false)}>📞 {a.nom} · {a.etat === 'en-cours' ? mmss(a.duree || 0) : libelle} — {t('Touchez pour revenir à l’appel')}</button>;
+    return <button type="button" className="wa-barre-appel" onClick={() => setReduit(false)}>{enVideo ? '📹' : '📞'} {a.nom} · {a.etat === 'en-cours' ? mmss(a.duree || 0) : libelle} — {t('Touchez pour revenir à l’appel')}</button>;
   }
   const B = ({ classe = '', icone, label, onClick }) => (
     <button type="button" className={`wa-appel-bouton ${classe}`} onClick={onClick}><span className="b">{icone}</span>{label}</button>
   );
+  const flux = (el, f) => { if (el && f && el.srcObject !== f) { el.srcObject = f; el.play().catch(() => {}); } };
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('Appel vocal')} className="wa-appel">
-      <div className="wa-appel-tete">
+    <div role="dialog" aria-modal="true" aria-label={nomAppel} className={`wa-appel${videoActif ? ' video-actif' : ''}`}>
+      {videoActif ? <video className="distant" ref={(el) => flux(el, x.distant)} autoPlay playsInline muted /> : null}
+      {local ? <video className="local" ref={(el) => flux(el, local)} autoPlay playsInline muted /> : null}
+      <div className="wa-appel-tete" style={{ position: 'relative', zIndex: 2 }}>
         {a.etat !== 'termine' ? <button type="button" className="wa-appel-rond" onClick={() => setReduit(true)} aria-label={t('Réduire')}>↙</button> : <span style={{ width: 64 }} />}
         <div className="centre">
           <h2 style={{ fontSize: 30, margin: 0, fontWeight: 800 }}>{a.nom}</h2>
@@ -168,15 +183,17 @@ export default function AppelsGlobaux() {
         </div>
         <span style={{ width: 64 }} />
       </div>
-      <Avatar nom={a.nom} photo={a.photo} taille={Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 90 : 280)} />
+      {videoActif ? <span style={{ flex: 1 }} /> : <Avatar nom={a.nom} photo={a.photo} taille={Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 90 : 280)} />}
       <div className="wa-appel-panneau">
         {a.sens === 'entrant' && a.etat === 'sonne' ? (
           <>
             <B classe="rouge" icone="✕" label={t('Refuser')} onClick={refuser} />
-            <B classe="vert" icone="📞" label={t('Répondre')} onClick={accepter} />
+            <B classe="vert" icone={enVideo ? '📹' : '📞'} label={t('Répondre')} onClick={accepter} />
           </>
         ) : a.etat === 'termine' ? <span style={{ padding: '14px 0', fontSize: 17, opacity: 0.85 }}>{a.message}</span> : (
           <>
+            {local ? <B classe={a.camera ? '' : 'actif'} icone={a.camera ? '📹' : '🚫'} label={t('Caméra')} onClick={basculerCamera} /> : null}
+            {local ? <B icone="🔄" label={t('Retourner')} onClick={retourner} /> : null}
             <B classe={a.muet ? 'actif' : ''} icone={a.muet ? '🔇' : '🎤'} label={t('Silence')} onClick={basculerMuet} />
             <B classe="rouge" icone="📵" label={t('Terminer')} onClick={raccrocher} />
           </>

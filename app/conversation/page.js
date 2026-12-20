@@ -97,8 +97,8 @@ function Fil() {
     el.style.transition = 'background .3s'; el.style.background = 'rgba(242,169,59,.25)';
     setTimeout(() => { el.style.background = ''; }, 1400);
   }
-  function appeler() {
-    window.dispatchEvent(new CustomEvent('mc-appeler', { detail: { conv: id, autreId: conv.autre, nom: conv.titre, photo: photos[conv.autre] || null } }));
+  function appeler(video = false) {
+    window.dispatchEvent(new CustomEvent('mc-appeler', { detail: { video, conv: id, autreId: conv.autre, nom: conv.titre, photo: photos[conv.autre] || null } }));
   }
   async function signaler(m) {
     try { await signalerMessage(m.id, utilisateur.id); setInfo(t('Merci, le signalement a été enregistré.')); } catch (e) { setInfo(e.message); }
@@ -150,7 +150,8 @@ function Fil() {
             <h1 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{conv ? conv.titre : '…'}</h1>
             {present ? <span style={{ fontSize: 12.5, color: present.en_ligne ? '#25D366' : 'var(--wa-meta)' }}>{libelleVu(present, t, ilYa, langue)}</span> : null}
           </span>
-          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="wa-icone" onClick={appeler} aria-label={t('Appel vocal')}>📞</button> : null}
+          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="wa-icone" onClick={() => appeler(true)} aria-label={t('Appel vidéo')}>📹</button> : null}
+          {conv && conv.type === 'prive' && conv.autre ? <button type="button" className="wa-icone" onClick={() => appeler(false)} aria-label={t('Appel vocal')}>📞</button> : null}
           {conv && conv.type !== 'prive' ? <button type="button" className="bouton secondaire petit" onClick={ouvrirMembres}>{t('Membres')}</button> : null}
           <span style={{ position: 'relative' }}>
             <button type="button" className="wa-icone" onClick={() => setMenuTete(!menuTete)} aria-label={t('Options')}>⋮</button>
