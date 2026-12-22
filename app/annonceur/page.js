@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { payer, usePrix, libellePrix } from '@/lib/paiement';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -21,6 +23,7 @@ export default function Annonceur() {
   const [msg, setMsg] = useState('');
   const [occupe, setOccupe] = useState(false);
   const [jours, setJours] = useState({});
+  const { prix, recharger } = usePrix(utilisateur);
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/annonceur'); }, [charge, utilisateur, router]);
   const charger = useCallback(async () => {
@@ -45,13 +48,12 @@ export default function Annonceur() {
         if (eu) throw new Error(eu.message);
         image_url = supabase.storage.from('publicites').getPublicUrl(chemin).data.publicUrl;
       }
-      const { error } = await supabase.from('pubs').insert({
-        annonceur: utilisateur.id, entreprise: f.entreprise.trim(), titre: f.titre.trim(), texte: f.texte.trim() || null, image_url,
-        lien: f.lien.trim(), categorie: f.categorie, ville: f.ville.trim() || null, debut: f.debut, fin: f.fin,
-      });
-      if (error) throw new Error(error.message);
-      setF(VIDE()); setPhoto(null); charger();
-      setMsg('Campagne envoyée : elle sera vérifiée avant diffusion.');
+      const r = await payer('pub', {
+        entreprise: f.entreprise.trim(), titre: f.titre.trim(), texte: f.texte.trim(), image_url,
+        lien: f.lien.trim(), categorie: f.categorie, ville: f.ville.trim(), debut: f.debut, fin: f.fin,
+      }, setMsg);
+      setF(VIDE()); setPhoto(null); charger(); recharger();
+      setMsg(r.gratuit ? 'Campagne envoyée (gratuite grâce à votre abonnement) : elle sera vérifiée avant diffusion.' : 'Paiement confirmé. Campagne envoyée : elle sera vérifiée avant diffusion.');
     } catch (err) { setMsg(err.message); }
     setOccupe(false);
   }
@@ -102,7 +104,8 @@ export default function Annonceur() {
         <div className="champ"><label htmlFor="pd">Début</label><input id="pd" type="date" required value={f.debut} onChange={(e) => setF({ ...f, debut: e.target.value })} /></div>
         <div className="champ"><label htmlFor="pf">Fin</label><input id="pf" type="date" required value={f.fin} onChange={(e) => setF({ ...f, fin: e.target.value })} /></div>
         <div className="champ plein"><label htmlFor="pi">Image (facultatif)</label><input id="pi" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0] || null)} /></div>
-        <div className="ligne plein"><button className="bouton" type="submit" disabled={occupe}>{occupe ? 'Envoi…' : 'Envoyer pour validation'}</button></div>
+        <p className="discret plein" style={{ margin: 0, fontSize: 13 }}>Le paiement se fait à l’envoi (Mobile Money). {prix && prix.pub && prix.pub.montant > 0 ? <Link href="/abonnement">Gratuit pour les responsables abonnés.</Link> : null} En cas de refus de la campagne, contactez-nous.</p>
+        <div className="ligne plein"><button className="bouton" type="submit" disabled={occupe}>{occupe ? 'Envoi…' : `Envoyer pour validation${libellePrix(prix, 'pub') ? ` — ${libellePrix(prix, 'pub')}` : ''}`}</button></div>
       </form>
       {msg ? <span role="alert" className="discret">{msg}</span> : null}
     </div>

@@ -26,6 +26,7 @@ export default function Communaute() {
   const [eglises, setEglises] = useState([]);
   const [demandesAmis, setDemandesAmis] = useState(0);
   const [editeur, setEditeur] = useState(false);
+  const [sponsorises, setSponsorises] = useState([]);
   useEffect(() => { if (supabase && utilisateur) nbDemandesAmis().then(setDemandesAmis).catch(() => {}); }, [utilisateur]);
 
 
@@ -36,6 +37,8 @@ export default function Communaute() {
       const d = await chargerFil({ suivis: onglet === 'suivis' });
       setListe(d); setEncore(d.length === PAR_PAGE);
     } catch (e) { setErreur(e.message); setListe([]); }
+    // Publications sponsorisées : visibles par tous les comptes, en tête, quel que soit l'onglet
+    supabase.rpc('publications_sponsorisees', { p_limite: 3 }).then((r) => setSponsorises(r.error ? [] : (r.data || [])), () => {});
   }, [onglet]);
   useEffect(() => { if (charge) { setListe(null); recharger(); } }, [charge, recharger, utilisateur]);
 
@@ -84,7 +87,15 @@ export default function Communaute() {
       {erreur ? <div className="encadre">{t('Impossible de charger le fil')} : {erreur}</div> : null}
       {liste === null ? <p className="discret">{t('Chargement…')}</p> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {liste.map((p, i) => (
+          {sponsorises.map((p) => (
+            <div key={`sp${p.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ alignSelf: 'flex-start', background: '#F2A93B', color: '#1B1000', borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 800 }}>{t('Sponsorisé')}</span>
+              <Publication pub={p} utilisateur={utilisateur}
+                onChange={(n) => setSponsorises((l) => l.map((x) => (x.id === n.id ? n : x)))}
+                onRetire={(id) => setSponsorises((l) => l.filter((x) => x.id !== id))} />
+            </div>
+          ))}
+          {liste.filter((p) => !sponsorises.some((s) => s.id === p.id)).map((p, i) => (
             <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <Publication pub={p} utilisateur={utilisateur}
                 onChange={(n) => setListe((l) => l.map((x) => (x.id === n.id ? n : x)))}

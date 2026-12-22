@@ -1,5 +1,6 @@
 'use client';
 
+import { payer, usePrix, libellePrix } from '@/lib/paiement';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -37,6 +38,10 @@ function Lieu({ lieu }) {
   const [etatPhoto, setEtatPhoto] = useState('');
   const [an, setAn] = useState({ titre: '', texte: '' });
   const [etatAn, setEtatAn] = useState('');
+  const [occupeAn, setOccupeAn] = useState(false);
+  const [, setGratuitAn] = useState(false);
+  const { utilisateur: moi } = useUtilisateur();
+  const { prix, recharger } = usePrix(moi);
   const maj = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const completude = Math.round((CHAMPS.filter((c) => f[c].trim()).length / CHAMPS.length) * 100);
@@ -127,9 +132,12 @@ function Lieu({ lieu }) {
   async function publierAnnonce(e) {
     e.preventDefault();
     if (!an.titre.trim()) { setEtatAn('Indiquez un titre.'); return; }
-    const { error } = await supabase.from('annonces').insert({ lieu_id: lieu.id, titre: an.titre.trim(), texte: an.texte.trim() || null });
-    if (error) { setEtatAn(`Échec : ${error.message}`); return; }
-    setAn({ titre: '', texte: '' }); setEtatAn('ok');
+    setEtatAn('Veuillez patienter…'); setOccupeAn(true);
+    try {
+      const r = await payer('annonce', { lieu: lieu.id, titre: an.titre.trim(), texte: an.texte.trim() }, setEtatAn);
+      setAn({ titre: '', texte: '' }); setEtatAn('ok'); setGratuitAn(!!r.gratuit); recharger();
+    } catch (err) { setEtatAn(err.message); }
+    setOccupeAn(false);
   }
 
   return (
@@ -233,7 +241,7 @@ function Lieu({ lieu }) {
         <form onSubmit={publierAnnonce} className="grille-form">
           <div className="champ plein"><label htmlFor={`at-${lieu.id}`}>Titre</label><input id={`at-${lieu.id}`} value={an.titre} onChange={(e) => setAn({ ...an, titre: e.target.value })} placeholder="Ex. Changement d’horaire dimanche" /></div>
           <div className="champ plein"><label htmlFor={`ax-${lieu.id}`}>Message (facultatif)</label><textarea id={`ax-${lieu.id}`} value={an.texte} onChange={(e) => setAn({ ...an, texte: e.target.value })} /></div>
-          <div className="ligne plein"><button className="bouton petit" type="submit">Publier l’annonce</button>{etatAn === 'ok' ? <span className="tag tag-ok">Publiée</span> : etatAn ? <span className="erreur">{etatAn}</span> : null}</div>
+          <div className="ligne plein"><button className="bouton petit" type="submit" disabled={occupeAn}>{`Publier l’annonce${libellePrix(prix, 'annonce') ? ` — ${libellePrix(prix, 'annonce')}` : ''}`}</button>{prix && prix.annonce && prix.annonce.montant > 0 ? <Link className="discret" style={{ fontSize: 13 }} href="/abonnement">Gratuit avec l’abonnement</Link> : null}{etatAn === 'ok' ? <span className="tag tag-ok">Publiée</span> : etatAn ? <span className="erreur">{etatAn}</span> : null}</div>
         </form>
       </details>
     </div>

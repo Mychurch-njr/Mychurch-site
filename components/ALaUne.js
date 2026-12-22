@@ -8,18 +8,23 @@ import { lireCache, ecrireCache } from '@/lib/cache';
 import { ilYa } from '@/lib/social';
 import EncartPub from '@/components/EncartPub';
 
-const ETIQ = { annonce: 'Annonce', publication: 'Église', musique: 'Musique', clip: 'Clip', opportunite: 'Opportunité' };
-const COULEUR = { annonce: '#F2A93B', publication: '#2F5BD6', musique: '#16348C', clip: '#C2410C', opportunite: '#0E7C66' };
+const ETIQ = { sponsorise: 'Sponsorisé', annonce: 'Annonce', publication: 'Église', musique: 'Musique', clip: 'Clip', opportunite: 'Opportunité' };
+const COULEUR = { sponsorise: '#C2410C', annonce: '#F2A93B', publication: '#2F5BD6', musique: '#16348C', clip: '#C2410C', opportunite: '#0E7C66' };
 
 async function recuperer() {
-  const [fil, ann, med, opp] = await Promise.all([
+  const [spo, fil, ann, med, opp] = await Promise.all([
+    supabase.rpc('publications_sponsorisees', { p_limite: 3 }).then((r) => (r.error ? [] : r.data || []), () => []),
     supabase.rpc('fil_publications', { p_limite: 15 }).then((r) => r.data || [], () => []),
     supabase.from('annonces').select('id, titre, texte, cree_le, lieu_id, lieux(nom)').order('cree_le', { ascending: false }).limit(6).then((r) => r.data || [], () => []),
     supabase.from('medias').select('id, type, titre, artiste, pochette, cree_le').order('cree_le', { ascending: false }).limit(4).then((r) => r.data || [], () => []),
     supabase.rpc('fil_opportunites', { p_type: null, p_pour_moi: false, p_limite: 4, p_avant: null }).then((r) => r.data || [], () => []),
   ]);
   const el = [];
-  fil.filter((p) => p.lieu_id).slice(0, 6).forEach((p) => el.push({
+  const sponsorises = spo.map((p) => ({
+    k: `s${p.id}`, genre: 'sponsorise', date: p.cree_le, href: `/publication?id=${p.id}`, titre: p.lieu_nom || p.auteur_nom || 'MYCHURCH Kongo',
+    texte: p.texte, image: p.photo_url, pid: p.id,
+  }));
+  fil.filter((p) => p.lieu_id && !spo.some((s) => s.id === p.id)).slice(0, 6).forEach((p) => el.push({
     k: `p${p.id}`, genre: 'publication', date: p.cree_le, href: `/publication?id=${p.id}`, titre: p.lieu_nom || 'Église',
     texte: p.texte, image: p.photo_url,
   }));
@@ -35,7 +40,8 @@ async function recuperer() {
     k: `o${o.id}`, genre: 'opportunite', date: o.publie_le, href: `/opportunite?id=${o.id}`, titre: o.titre,
     texte: [o.organisation, o.endroit].filter(Boolean).join(' · '),
   }));
-  return el.filter((e) => e.date).sort((x, y) => new Date(y.date) - new Date(x.date)).slice(0, 10);
+  // Les sponsorisées passent toujours en premier, pour tous les comptes
+  return [...sponsorises, ...el.filter((e) => e.date).sort((x, y) => new Date(y.date) - new Date(x.date)).slice(0, 10 - sponsorises.length)];
 }
 
 export default function ALaUne() {

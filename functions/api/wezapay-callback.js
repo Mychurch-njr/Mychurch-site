@@ -32,7 +32,7 @@ export async function onRequestPost({ request, env }) {
   // 2. Notre référence de commande (MA-…) : on la cherche dans la charge utile
   const data = evt.data || evt;
   const candidats = [data.metadata && data.metadata.ref, data.merchant_reference, data.reference, data.session && data.session.reference, data.checkout_session && data.checkout_session.reference];
-  const ref = candidats.find((x) => typeof x === 'string' && /^MA-[0-9a-f]{16}$/.test(x));
+  const ref = candidats.find((x) => typeof x === 'string' && /^(MA|PY)-[0-9a-f]{16}$/.test(x));
   if (!ref) return ok({ ignore: 'référence inconnue' });
 
   // 3. Re-contrôle auprès de WezaPay (on ne se fie jamais au seul callback)
@@ -50,7 +50,8 @@ export async function onRequestPost({ request, env }) {
   // 4. Activation en base (le montant et la devise sont comparés à la commande)
   let base = ''; try { base = new URL((env.NEXT_PUBLIC_SUPABASE_URL || '').trim()).origin; } catch { return ok({ erreur: 'configuration' }, 503); }
   const anon = (env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-  const rc = await fetch(`${base}/rest/v1/rpc/confirmer_mise_en_avant`, {
+  const generique = ref.startsWith('PY-');
+  const rc = await fetch(`${base}/rest/v1/rpc/${generique ? 'confirmer_paiement' : 'confirmer_mise_en_avant'}`, {
     method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_reference: ref, p_secret: env.PAIEMENT_SECRET.trim(), p_montant: Number(s.amount), p_devise: String(s.currency), p_paiement: (s.payment && s.payment.reference) || s.id || null }),
   });

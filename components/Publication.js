@@ -1,5 +1,6 @@
 'use client';
 
+import SponsoriserPublication from '@/components/SponsoriserPublication';
 import { IcWA } from '@/components/Icones';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ export function Avatar({ nom, photo, taille = 42, enLigne = false }) {
 export default function Publication({ pub, utilisateur, onChange, onRetire, detail = false }) {
   const { t, langue } = useLangue();
   const [menu, setMenu] = useState(false);
+  const [sponsor, setSponsor] = useState(false);
   const [info, setInfo] = useState('');
   const connecte = !!utilisateur;
   const retour = encodeURIComponent(`/publication?id=${pub.id}`);
@@ -78,6 +80,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
 
   return (
     <article className="publication">
+      {sponsor ? <SponsoriserPublication publicationId={pub.id} utilisateur={utilisateur} onFerme={() => setSponsor(false)} /> : null}
       <header className="publication-tete">
         <Avatar nom={pub.auteur_nom} photo={pub.auteur_photo} />
         <span className="element-info" style={{ flex: 1, minWidth: 0 }}>
@@ -88,7 +91,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
           <button type="button" className="rond" aria-label={t('Plus d’options')} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
           {menu ? (
             <ul className="langue-liste" style={{ minWidth: 200 }}>
-              {pub.a_moi ? <li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li> : (
+              {pub.a_moi ? <><li><button type="button" onClick={() => { setMenu(false); setSponsor(true); }}>{t('Sponsoriser')}</button></li><li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li></> : (
                 <>
                   <li><button type="button" onClick={actionSignaler}>{t('Signaler')}</button></li>
                   {connecte && !pub.lieu_id ? <li><button type="button" onClick={actionEcrire}>{t('Écrire un message')}</button></li> : null}
