@@ -45,7 +45,7 @@ export default function Abonnement() {
           {occupe === 'abo_annuel' ? 'Veuillez patienter…' : `Annuel — ${libellePrix(prix, 'abo_annuel') || '…'} pour 365 jours`}
         </button>
         {msg ? <p role="status" style={{ margin: 0 }}>{msg}</p> : null}
-        <p className="discret" style={{ margin: 0, fontSize: 12.5 }}>Paiement par Mobile Money (Orange Money, M-Pesa, Airtel Money) via WezaPay. L’abonnement ne se renouvelle pas tout seul : il faut payer à nouveau à l’échéance.</p>
+        <p className="discret" style={{ margin: 0, fontSize: 12.5 }}>Paiement par Mobile Money (Orange Money, M-Pesa, Airtel Money) via WezaPay. L’abonnement ne se renouvelle pas tout seul : il faut payer à nouveau à l’échéance. <Link href="/conditions#remboursement">Règle de remboursement</Link>.</p>
       </section>
     </div>
   );

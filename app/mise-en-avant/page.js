@@ -116,7 +116,7 @@ export default function MiseEnAvant() {
           {etat === 'prepare' ? 'Préparation…' : etat === 'paiement' ? 'Paiement en cours…' : etat === 'verification' ? 'Vérification…' : o ? `Payer ${prix(o.montant, o.devise)} par Mobile Money` : 'Choisissez une durée'}
         </button>
         {msg ? <p role="status" style={{ margin: 0 }}>{msg}</p> : null}
-        <p className="discret" style={{ margin: 0, fontSize: 12.5 }}>Le paiement est traité par WezaPay. MYCHURCH Kongo ne voit ni ne conserve votre numéro ni votre code secret. La mise en avant est une promotion de visibilité : elle ne remplace pas la vérification de l’église.</p>
+        <p className="discret" style={{ margin: 0, fontSize: 12.5 }}>Le paiement est traité par WezaPay. MYCHURCH Kongo ne voit ni ne conserve votre numéro ni votre code secret. La mise en avant est une promotion de visibilité : elle ne remplace pas la vérification de l’église. <Link href="/conditions#remboursement">Règle de remboursement</Link>.</p>
       </section>
 
       {commandes.length > 0 ? (

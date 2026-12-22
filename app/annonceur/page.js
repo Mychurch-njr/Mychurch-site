@@ -104,7 +104,7 @@ export default function Annonceur() {
         <div className="champ"><label htmlFor="pd">Début</label><input id="pd" type="date" required value={f.debut} onChange={(e) => setF({ ...f, debut: e.target.value })} /></div>
         <div className="champ"><label htmlFor="pf">Fin</label><input id="pf" type="date" required value={f.fin} onChange={(e) => setF({ ...f, fin: e.target.value })} /></div>
         <div className="champ plein"><label htmlFor="pi">Image (facultatif)</label><input id="pi" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0] || null)} /></div>
-        <p className="discret plein" style={{ margin: 0, fontSize: 13 }}>Le paiement se fait à l’envoi (Mobile Money). {prix && prix.pub && prix.pub.montant > 0 ? <Link href="/abonnement">Gratuit pour les responsables abonnés.</Link> : null} En cas de refus de la campagne, contactez-nous.</p>
+        <p className="discret plein" style={{ margin: 0, fontSize: 13 }}>Le paiement se fait à l’envoi (Mobile Money). {prix && prix.pub && prix.pub.montant > 0 ? <Link href="/abonnement">Gratuit pour les responsables abonnés.</Link> : null} Remboursement si la campagne est refusée avant diffusion : <Link href="/conditions#remboursement">voir la règle</Link>.</p>
         <div className="ligne plein"><button className="bouton" type="submit" disabled={occupe}>{occupe ? 'Envoi…' : `Envoyer pour validation${libellePrix(prix, 'pub') ? ` — ${libellePrix(prix, 'pub')}` : ''}`}</button></div>
       </form>
       {msg ? <span role="alert" className="discret">{msg}</span> : null}

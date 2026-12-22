@@ -26,7 +26,7 @@ export default function SponsoriserPublication({ publicationId, utilisateur, onF
         <h2>{t('Sponsoriser cette publication')}</h2>
         <p style={{ margin: 0 }}>{t('Elle sera affichée en tête de Communauté et dans À la une pour tous les comptes pendant')} <strong>{jours} {t('jours')}</strong>.</p>
         <p style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{p || '…'}</p>
-        <p className="discret" style={{ margin: 0, fontSize: 13 }}>{t('Paiement par Mobile Money (Orange Money, M-Pesa, Airtel Money). Les contenus qui enfreignent les règles de MYCHURCH Kongo peuvent être retirés par la modération.')}</p>
+        <p className="discret" style={{ margin: 0, fontSize: 13 }}>{t('Paiement par Mobile Money (Orange Money, M-Pesa, Airtel Money). Les contenus qui enfreignent les règles de MYCHURCH Kongo peuvent être retirés par la modération.')} <a href="/conditions#remboursement">{t('Règle de remboursement')}</a></p>
         {etat ? <p role="status" style={{ margin: 0 }}>{etat}</p> : null}
         <div className="ligne">
           {!fait ? <button type="button" className="bouton" disabled={occupe || !prix} onClick={lancer}>{occupe ? t('Veuillez patienter…') : prix && prix.sponsor && prix.sponsor.montant === 0 ? t('Sponsoriser gratuitement') : `${t('Payer')} ${p}`}</button> : null}
