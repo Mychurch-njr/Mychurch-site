@@ -42,6 +42,8 @@ function FicheLieu() {
   const [etatAvis, setEtatAvis] = useState('');
   const [copie, setCopie] = useState(false);
   const [feuille, setFeuille] = useState(false);
+  const [enAvant, setEnAvant] = useState(null);
+  useEffect(() => { if (supabase && id) supabase.rpc('lieu_en_avant', { p_lieu: id }).then((r) => setEnAvant(r.data || null), () => {}); }, [id]);
   const [photos, setPhotos] = useState([]);
   const [pubs, setPubs] = useState(null);
 
@@ -143,6 +145,7 @@ function FicheLieu() {
       <div className="conteneur">
         <div className="fiche-tete">
           <h1>{lieu.nom}{lieu.statut === 'verifie' ? <span className="verifie-icone" title={t('Profil vérifié')}><Icone nom="verifie" taille={26} /></span> : null}</h1>
+          {enAvant ? <span className="tag" style={{ alignSelf: 'flex-start', background: '#F2A93B', color: '#1B1000' }}>{t('En avant')}</span> : null}
           <span className="discret"><PointReligion religion={lieu.religion_id} /> {[lieu.confession || r.nom, lieu.denomination, lieu.organisation].filter(Boolean).join(' · ')}</span>
           <span className="ligne">
             {moyenne != null ? <span><span className="etoile">★ {note1(moyenne)}</span> <span className="discret">({avis.length} {t('avis')})</span></span> : <span className="discret">{t('Pas encore d’avis')}</span>}

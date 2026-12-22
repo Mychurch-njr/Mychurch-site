@@ -11,6 +11,7 @@ import { useLangue } from '@/lib/i18n';
 import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/lib/bible';
 import { lireCache, ecrireCache } from '@/lib/cache';
 import ALaUne from '@/components/ALaUne';
+import EglisesEnAvant from '@/components/EglisesEnAvant';
 import StoriesBarre from '@/components/StoriesBarre';
 
 const TUILES = [
@@ -99,6 +100,7 @@ export default function Accueil() {
 
       <section className="section" style={{ paddingBottom: 0 }}><div className="conteneur"><StoriesBarre /></div></section>
 
+      <EglisesEnAvant />
       <ALaUne />
 
       <section className="section">

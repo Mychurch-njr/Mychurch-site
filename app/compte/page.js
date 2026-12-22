@@ -83,7 +83,7 @@ export default function Compte() {
       </div>
 
       {estResponsable ? (
-        <div className="menu-liste"><Ligne href="/espace-responsable" icone="stats" texte={t('Espace responsable d’église')} couleur="#16348C" /></div>
+        <div className="menu-liste"><Ligne href="/espace-responsable" icone="stats" texte={t('Espace responsable d’église')} couleur="#16348C" /><Ligne href="/mise-en-avant" icone="etoile" texte={t('Mettre mon église en avant')} couleur="#F2A93B" /></div>
       ) : null}
       {!estResponsable && typeCompte === 'responsable' ? <DemandeResponsable utilisateur={utilisateur} /> : null}
       {!estResponsable && typeCompte !== 'responsable' ? (
