@@ -20,9 +20,9 @@ drop policy if exists "offres admin" on offres_mise_en_avant;
 create policy "offres visibles" on offres_mise_en_avant for select using (actif or est_admin());
 create policy "offres admin" on offres_mise_en_avant for all to authenticated using (est_admin()) with check (est_admin());
 insert into offres_mise_en_avant (id, nom, jours, montant, devise, ordre) values
-  ('semaine', '1 semaine', 7, 3, 'USD', 1),
-  ('mois', '1 mois', 30, 10, 'USD', 2),
-  ('trimestre', '3 mois', 90, 25, 'USD', 3)
+  ('semaine', '1 semaine', 7, 1.5, 'USD', 1),
+  ('mois', '1 mois', 30, 5, 'USD', 2),
+  ('trimestre', '3 mois', 90, 10, 'USD', 3)
 on conflict (id) do nothing;
 
 create table if not exists commandes_mise_en_avant (

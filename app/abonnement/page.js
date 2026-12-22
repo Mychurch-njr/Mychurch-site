@@ -28,7 +28,7 @@ export default function Abonnement() {
       <h1 style={{ fontSize: 26 }}>Abonnement responsable</h1>
       <p className="discret" style={{ margin: 0 }}>Pour les comptes responsables d’église.</p>
       <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <li><strong>Annonces d’église gratuites</strong> (au lieu de 700 FC chacune)</li>
+        <li><strong>Annonces d’église gratuites</strong> (au lieu de 1 500 FC chacune)</li>
         <li><strong>Publicités gratuites</strong> (au lieu de 1,5 USD chacune)</li>
         <li>Publication sponsorisée à <strong>1,5 USD</strong> au lieu de 2,5 USD</li>
         <li>Votre église est présentée dans « Églises à la une » sur l’accueil pendant l’abonnement</li>

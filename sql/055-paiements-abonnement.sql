@@ -15,7 +15,7 @@ drop policy if exists "tarifs admin" on tarifs_paiement;
 create policy "tarifs visibles" on tarifs_paiement for select using (true);
 create policy "tarifs admin" on tarifs_paiement for all to authenticated using (est_admin()) with check (est_admin());
 insert into tarifs_paiement (id, libelle, montant, devise) values
-  ('annonce', 'Annonce d’église', 700, 'CDF'),
+  ('annonce', 'Annonce d’église', 1500, 'CDF'),
   ('pub', 'Publicité (campagne)', 1.5, 'USD'),
   ('abo_mensuel', 'Abonnement responsable – mensuel', 5, 'USD'),
   ('abo_annuel', 'Abonnement responsable – annuel', 25, 'USD'),
