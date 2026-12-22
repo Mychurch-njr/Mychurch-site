@@ -1,6 +1,7 @@
 // Reçoit l'avis de paiement de WezaPay (callback signé), le vérifie, le re-contrôle auprès de l'API WezaPay,
 // puis active la mise en avant via la fonction SQL confirmer_mise_en_avant.
 // Variables Cloudflare : WEZAPAY_MERCHANT, WEZAPAY_CLE, PAIEMENT_SECRET (même valeur que config_paiement.secret), NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY.
+import { verifierEtConfirmer } from '../_lib/wezapay.js';
 const ok = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
 
 async function hmacHex(texte, cle) {
@@ -35,27 +36,10 @@ export async function onRequestPost({ request, env }) {
   const ref = candidats.find((x) => typeof x === 'string' && /^(MA|PY)-[0-9a-f]{16}$/.test(x));
   if (!ref) return ok({ ignore: 'référence inconnue' });
 
-  // 3. Re-contrôle auprès de WezaPay (on ne se fie jamais au seul callback)
-  const auth = `Basic ${btoa(`${env.WEZAPAY_MERCHANT.trim()}:${cle}`)}`;
-  const rv = await fetch(`https://appwezapay.wezafiles.com/api/widget/v1/checkout-sessions?reference=${encodeURIComponent(ref)}`, { headers: { Authorization: auth, Accept: 'application/json' } });
-  if (!rv.ok) return ok({ erreur: 'vérification impossible' }, 502); // WezaPay réessaiera
-  const jv = await rv.json().catch(() => null);
-  let s = jv && jv.data !== undefined ? jv.data : jv;
-  if (Array.isArray(s)) s = s.find((x) => x && x.reference === ref);
-  if (!s || s.reference !== ref) return ok({ erreur: 'session introuvable' }, 502);
-  if (s.status !== 'paid') return ok({ ignore: `statut ${s.status}` });
-  const pay = s.payment && s.payment.status && s.payment.status !== 'succeeded' ? s.payment.status : null;
-  if (pay) return ok({ ignore: `paiement ${pay}` });
-
-  // 4. Activation en base (le montant et la devise sont comparés à la commande)
-  let base = ''; try { base = new URL((env.NEXT_PUBLIC_SUPABASE_URL || '').trim()).origin; } catch { return ok({ erreur: 'configuration' }, 503); }
-  const anon = (env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-  const generique = ref.startsWith('PY-');
-  const rc = await fetch(`${base}/rest/v1/rpc/${generique ? 'confirmer_paiement' : 'confirmer_mise_en_avant'}`, {
-    method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_reference: ref, p_secret: env.PAIEMENT_SECRET.trim(), p_montant: Number(s.amount), p_devise: String(s.currency), p_paiement: (s.payment && s.payment.reference) || s.id || null }),
-  });
-  if (!rc.ok) { const e = await rc.json().catch(() => ({})); return ok({ erreur: e.message || 'activation impossible' }, 500); }
-  return ok({ ok: true });
+  // 3. Re-contrôle auprès de WezaPay puis activation en base (le montant et la devise sont comparés à la commande)
+  const r = await verifierEtConfirmer(ref, env);
+  if (r.code === 'ok') return ok({ ok: true });
+  if (r.code === 'ignore') return ok({ ignore: r.detail });
+  return ok({ erreur: r.detail }, r.http); // WezaPay réessaiera
 }
 export const onRequest = () => new Response('méthode non autorisée', { status: 405 });
