@@ -13,6 +13,7 @@ import { usePresences, libelleVu } from '@/lib/presence';
 import { ilYa } from '@/lib/social';
 import { bloquer, chargerFil, signaler } from '@/lib/social';
 import { ouvrirConversation } from '@/lib/messagerie';
+import { Avatar } from '@/components/Publication';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
 
 function Fiche() {
@@ -25,6 +26,9 @@ function Fiche() {
   const [info, setInfo] = useState('');
   const [occupe, setOccupe] = useState(false);
   const [posts, setPosts] = useState(null);
+  const [epingles, setEpingles] = useState([]);
+  const [onglet, setOnglet] = useState('publications');
+  const [amisListe, setAmisListe] = useState(null);
   const presences = usePresences(p && p.relation === 'amis' ? [id] : []);
 
   useEffect(() => { if (charge && !utilisateur) router.replace(`/connexion?retour=${encodeURIComponent(`/personne?id=${id}`)}`); }, [charge, utilisateur, router, id]);
@@ -38,6 +42,22 @@ function Fiche() {
     if (!p || p.nom === 'Un fidèle') { setPosts([]); return; }
     chargerFil({ auteur: id, limite: 20 }).then((d) => setPosts(d.filter((x) => !x.lieu_id))).catch(() => setPosts([]));
   }, [p, id]);
+
+  useEffect(() => {
+    const ids = (p && p.details && p.details.epingles) || [];
+    if (!ids.length) { setEpingles([]); return; }
+    Promise.all(ids.map((x) => chargerFil({ id: x, limite: 1 }).then((d) => d[0]).catch(() => null))).then((l) => setEpingles(l.filter(Boolean)));
+  }, [p]);
+  useEffect(() => {
+    if (onglet !== 'amis' || amisListe !== null) return;
+    supabase.rpc('amis_de', { p_id: id }).then(({ data }) => setAmisListe(data || []), () => setAmisListe([]));
+  }, [onglet, amisListe, id]);
+  async function suivre() {
+    try { const { data, error } = await supabase.rpc('basculer_suivi_profil', { p_id: id }); if (error) throw error; setP((x) => ({ ...x, details: { ...x.details, suis: data, nb_abonnes: x.details.nb_abonnes + (data ? 1 : -1) } })); } catch (e) { setInfo(e.message); }
+  }
+  async function desepingler(pid) {
+    try { const { error } = await supabase.rpc('epingler_publication', { p_pub: pid, p_on: false }); if (error) throw error; setEpingles((l) => l.filter((y) => y.id !== pid)); } catch (e) { setInfo(e.message); }
+  }
 
   async function agir(fn) {
     setOccupe(true); setInfo('');
@@ -63,54 +83,95 @@ function Fiche() {
   if (p === false) return <div className="conteneur section"><div className="vide">{t('Profil introuvable ou non disponible.')} <Link href="/communaute">{t('Retour à la Communauté')}</Link></div></div>;
 
   const soi = p.relation === 'soi';
+  const d = p.details || {};
+  const SITUATIONS = { celibataire: 'Célibataire', fiance: 'Fiancé(e)', marie: 'Marié(e)', veuf: 'Veuf / veuve', divorce: 'Divorcé(e)' };
+  const nomAffiche = p.nom === 'Un fidèle' ? t('Un fidèle') : p.nom;
+  const idsEp = new Set(epingles.map((x) => x.id));
+  const autres = (posts || []).filter((x) => !idsEp.has(x.id));
+  const photos = (posts || []).filter((x) => x.photo_url);
+  const videos = (posts || []).filter((x) => x.video_url);
+  const rendu = (x, ep) => (
+    <div key={x.id} style={{ display: 'grid', gap: 4 }}>
+      {ep && soi ? <button type="button" className="discret" style={{ background: 'none', border: 0, justifySelf: 'end', cursor: 'pointer' }} onClick={() => desepingler(x.id)}>📌 {t('Désépingler')}</button> : ep ? <span className="discret" style={{ fontSize: 13 }}>📌 {t('Publication épinglée')}</span> : null}
+      <Publication pub={x} utilisateur={utilisateur}
+        onChange={(n) => setPosts((l) => l.map((y) => (y.id === n.id ? n : y)))}
+        onRetire={(pid) => { setPosts((l) => l.filter((y) => y.id !== pid)); setEpingles((l) => l.filter((y) => y.id !== pid)); }} />
+    </div>
+  );
+  const infos = [
+    d.metier ? ['💼', d.metier] : null, p.fonction ? ['🙏', p.fonction] : null, d.ministere ? ['✝️', d.ministere] : null,
+    p.eglise ? ['⛪', p.lieu_id ? <Link key="e" href={`/lieu?id=${p.lieu_id}`}>{p.eglise}</Link> : p.eglise] : null,
+    d.etudes ? ['🎓', d.etudes] : null, p.ville ? ['📍', `${t('Habite à')} ${p.ville}`] : null, d.ville_origine ? ['🏠', `${t('Originaire de')} ${d.ville_origine}`] : null,
+    d.situation ? ['💍', t(SITUATIONS[d.situation])] : null, d.telephone ? ['📞', d.telephone] : null, d.email ? ['✉️', d.email] : null,
+  ].filter(Boolean);
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={p.nom === 'Un fidèle' ? t('Un fidèle') : p.nom} enLigne={!!(presences[id] && presences[id].en_ligne)}>
-        <div style={{ display: 'grid', gap: 3, marginTop: 10 }}>
-          <span><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</span>
+      <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)}>
+        <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
+          {d.bio ? <span style={{ fontSize: 16 }}>{d.bio}</span> : null}
+          <span><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')} · <strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</span>
           {presences[id] && !presences[id].en_ligne ? <span className="discret" style={{ fontSize: 14 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
         </div>
-        {(p.fonction || p.eglise || p.ville) ? (
-          <div className="panneau" style={{ display: 'grid', gap: 6, marginTop: 12 }}>
-            <strong style={{ fontSize: 18 }}>{t('En un coup d’œil')}</strong>
-            {p.fonction ? <span>💼 {p.fonction}</span> : null}
-            {p.eglise ? <span>⛪ {p.lieu_id ? <Link href={`/lieu?id=${p.lieu_id}`}>{p.eglise}</Link> : p.eglise}</span> : null}
-            {p.ville ? <span>📍 {p.ville}</span> : null}
-          </div>
-        ) : null}
       </EnteteProfil>
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-
       {soi ? (
-        <div className="ligne"><Link className="bouton" href="/compte/profil">{t('Modifier mon profil')}</Link><Link className="bouton secondaire" href="/amis">{t('Mes amis')}</Link></div>
+        <div style={{ display: 'grid', gap: 8 }}><Link className="bouton" style={{ textAlign: 'center' }} href="/compte/profil">{t('Modifier mon profil')}</Link><Link className="bouton secondaire" style={{ textAlign: 'center' }} href="/amis">{t('Mes amis')}</Link></div>
       ) : (
-        <div className="ligne">
-          {p.relation === 'aucune' ? <button type="button" className="bouton" disabled={occupe} onClick={() => agir(() => demanderAmi(id))}>{t('Ajouter')}</button> : null}
-          {p.relation === 'envoyee' ? <button type="button" className="bouton secondaire" disabled={occupe} onClick={() => agir(() => retirerAmi(id))}>{t('Demande envoyée · Annuler')}</button> : null}
-          {p.relation === 'recue' ? (
-            <>
-              <button type="button" className="bouton" disabled={occupe} onClick={() => agir(() => repondreAmi(id, true))}>{t('Accepter')}</button>
-              <button type="button" className="bouton secondaire" disabled={occupe} onClick={() => agir(() => repondreAmi(id, false))}>{t('Refuser')}</button>
-            </>
-          ) : null}
-          {p.relation === 'amis' ? <button type="button" className="bouton secondaire" disabled={occupe} onClick={() => { if (window.confirm(t('Retirer cet ami ?'))) agir(() => retirerAmi(id)); }}>{t('Amis ✓ · Retirer')}</button> : null}
-          <button type="button" className="bouton secondaire" onClick={ecrire}>{t('Écrire')}</button>
-          <button type="button" className="bouton secondaire" onClick={bloquerPersonne}>{t('Bloquer')}</button>
-          <button type="button" className="bouton secondaire" onClick={signalerProfil}>{t('Signaler')}</button>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <div className="ligne" style={{ gap: 8 }}>
+            {p.relation === 'aucune' ? <button type="button" className="bouton" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => demanderAmi(id))}>{t('Ajouter')}</button> : null}
+            {p.relation === 'envoyee' ? <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => retirerAmi(id))}>{t('Demande envoyée · Annuler')}</button> : null}
+            {p.relation === 'recue' ? (<>
+              <button type="button" className="bouton" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => repondreAmi(id, true))}>{t('Accepter')}</button>
+              <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => repondreAmi(id, false))}>{t('Refuser')}</button>
+            </>) : null}
+            {p.relation === 'amis' ? <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => { if (window.confirm(t('Retirer cet ami ?'))) agir(() => retirerAmi(id)); }}>{t('Amis ✓ · Retirer')}</button> : null}
+            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={ecrire}>{t('Écrire')}</button>
+          </div>
+          <div className="ligne" style={{ gap: 8 }}>
+            <button type="button" className={`bouton ${d.suis ? 'secondaire' : ''}`} style={{ flex: 1 }} onClick={suivre}>{d.suis ? `✓ ${t('Abonné')}` : t('Suivre')}</button>
+            <button type="button" className="bouton secondaire" onClick={bloquerPersonne}>{t('Bloquer')}</button>
+            <button type="button" className="bouton secondaire" onClick={signalerProfil}>{t('Signaler')}</button>
+          </div>
         </div>
       )}
       {info ? <span role="alert" className="discret">{info}</span> : null}
 
-      {posts && posts.length ? (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h2 style={{ fontSize: 18 }}>{t('Publications')}</h2>
-          {posts.map((x) => (
-            <Publication key={x.id} pub={x} utilisateur={utilisateur}
-              onChange={(n) => setPosts((l) => l.map((y) => (y.id === n.id ? n : y)))}
-              onRetire={(pid) => setPosts((l) => l.filter((y) => y.id !== pid))} />
-          ))}
-        </section>
-      ) : null}
+      <div role="tablist" style={{ borderTop: '1px solid var(--trait, #ddd)', display: 'flex', overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0' }}>
+        {[['publications', 'Publications'], ['photos', 'Photos'], ['videos', 'Vidéos'], ['amis', 'Amis'], ['apropos', 'À propos']].map(([k, nom]) => (
+          <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
+        ))}
+      </div>
+
+      {onglet === 'apropos' ? (
+        <div className="panneau" style={{ display: 'grid', gap: 8 }}>
+          <strong style={{ fontSize: 18 }}>{t('En un coup d’œil')}</strong>
+          {infos.length ? infos.map(([ic, txt], k) => <span key={k}>{ic} {txt}</span>) : <span className="discret">{t('Aucune information à afficher.')}</span>}
+          {d.verset ? <blockquote style={{ margin: '6px 0 0', paddingLeft: 12, borderLeft: '3px solid #1877F2' }}><span className="discret">{t('Verset préféré')}</span><br />{d.verset}</blockquote> : null}
+        </div>
+      ) : onglet === 'amis' ? (
+        amisListe === null ? <div className="discret">{t('Chargement…')}</div>
+        : amisListe.length ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+            {amisListe.map((a) => (
+              <Link key={a.id} href={`/personne?id=${a.id}`} className="panneau" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'inherit', padding: 10 }}>
+                <Avatar nom={a.nom} photo={a.photo_url} taille={44} /><strong style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.nom}</strong>
+              </Link>
+            ))}
+          </div>
+        ) : <div className="vide">{soi || d.montrer_amis ? t('Aucun ami pour le moment.') : t('La liste d’amis n’est pas visible.')}</div>
+      ) : onglet === 'photos' ? (
+        photos.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>{photos.map((x) => <Link key={x.id} href={`/publication?id=${x.id}`}><img src={x.photo_url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} /></Link>)}</div> : <div className="vide">{t('Aucune photo pour le moment.')}</div>
+      ) : onglet === 'videos' ? (
+        videos.length ? <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{videos.map((x) => rendu(x, false))}</section> : <div className="vide">{t('Aucune vidéo pour le moment.')}</div>
+      ) : (
+        posts && (posts.length || epingles.length) ? (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {epingles.map((x) => rendu(x, true))}
+            {autres.map((x) => rendu(x, false))}
+          </section>
+        ) : <div className="vide">{t('Aucune publication pour le moment.')}</div>
+      )}
       </div>
     </div>
   );

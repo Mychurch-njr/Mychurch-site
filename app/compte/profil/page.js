@@ -9,7 +9,7 @@ import { NonConfigure } from '@/components/Elements';
 import { envoyerAvatar, retirerAvatar, envoyerCouverture, retirerCouverture } from '@/lib/photos';
 import { useLangue } from '@/lib/i18n';
 
-const VISIBILITE_DEFAUT = { nom: 'public', photo: 'public', ville: 'contacts', eglise: 'contacts', fonction: 'contacts', naissance: 'prive', sexe: 'prive' };
+const VISIBILITE_DEFAUT = { nom: 'public', photo: 'public', ville_origine: 'contacts', etudes: 'contacts', metier: 'contacts', situation: 'contacts', ministere: 'public', verset: 'public', ville: 'contacts', eglise: 'contacts', fonction: 'contacts', naissance: 'prive', sexe: 'prive' };
 const VIDE = { prenom: '', nom: '', naissance: '', sexe: '', ville: '', lieu_id: null, fonction: '', photo_url: '', visibilite: VISIBILITE_DEFAUT };
 
 export default function ProfilComplet() {
@@ -122,6 +122,16 @@ export default function ProfilComplet() {
       lieu_id: p.lieu_id || null,
       fonction: p.fonction.trim() || null,
       photo_url: p.photo_url || null,
+      bio: (p.bio || '').trim() || null,
+      ville_origine: (p.ville_origine || '').trim() || null,
+      etudes: (p.etudes || '').trim() || null,
+      metier: (p.metier || '').trim() || null,
+      situation: p.situation || null,
+      ministere: (p.ministere || '').trim() || null,
+      verset: (p.verset || '').trim() || null,
+      telephone_contact: (p.telephone_contact || '').trim() || null,
+      email_contact: (p.email_contact || '').trim() || null,
+      montrer_amis: !!p.montrer_amis,
       visibilite: p.visibilite,
       maj_le: new Date().toISOString(),
     });
@@ -146,7 +156,7 @@ export default function ProfilComplet() {
             <input type="file" accept="image/*" onChange={changerPhoto} disabled={occupe} style={{ display: 'none' }} />
           </label>
           {p.photo_url ? <button type="button" className="bouton secondaire petit" onClick={enleverPhoto} disabled={occupe}>{t('Retirer la photo')}</button> : null}
-          <Visibilite cle="photo" />
+          <span className="discret" style={{ fontSize: 13 }}>{t('La photo de profil est toujours publique.')}</span>
         </div>
       </section>
 
@@ -159,7 +169,7 @@ export default function ProfilComplet() {
           </label>
           {p.couverture_url ? <button type="button" className="bouton secondaire petit" onClick={enleverCouverture} disabled={occupe}>{t('Retirer')}</button> : null}
         </div>
-        <span className="discret" style={{ fontSize: 13 }}>{t('Elle suit la même visibilité que votre photo de profil.')}</span>
+        <span className="discret" style={{ fontSize: 13 }}>{t('La photo de couverture est toujours publique.')}</span>
       </section>
 
       <form onSubmit={enregistrer} className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -202,6 +212,27 @@ export default function ProfilComplet() {
             <Visibilite cle="eglise" />
           </div>
         </div>
+        <h2 style={{ fontSize: 18, margin: '8px 0 0' }}>{t('Présentation')}</h2>
+        <div className="grille-form">
+          <div className="champ plein"><label htmlFor="bio">{t('Bio (100 caractères max, toujours publique)')}</label><input id="bio" maxLength={100} value={p.bio || ''} onChange={maj('bio')} placeholder={t('Ex. : Serviteur de Dieu à Kinshasa')} /></div>
+          <div className="champ"><label htmlFor="metier">{t('Métier / profession')}</label><input id="metier" maxLength={120} value={p.metier || ''} onChange={maj('metier')} /><Visibilite cle="metier" /></div>
+          <div className="champ"><label htmlFor="etudes">{t('Études / formation')}</label><input id="etudes" maxLength={120} value={p.etudes || ''} onChange={maj('etudes')} /><Visibilite cle="etudes" /></div>
+          <div className="champ"><label htmlFor="vo">{t('Ville d’origine')}</label><input id="vo" maxLength={80} value={p.ville_origine || ''} onChange={maj('ville_origine')} /><Visibilite cle="ville_origine" /></div>
+          <div className="champ"><label htmlFor="sit">{t('Situation')}</label>
+            <select id="sit" value={p.situation || ''} onChange={maj('situation')}><option value="">{t('Non précisé')}</option><option value="celibataire">{t('Célibataire')}</option><option value="fiance">{t('Fiancé(e)')}</option><option value="marie">{t('Marié(e)')}</option><option value="veuf">{t('Veuf / veuve')}</option><option value="divorce">{t('Divorcé(e)')}</option></select>
+            <Visibilite cle="situation" /></div>
+        </div>
+        <h2 style={{ fontSize: 18, margin: '8px 0 0' }}>{t('Vie spirituelle')}</h2>
+        <div className="grille-form">
+          <div className="champ plein"><label htmlFor="min">{t('Ministère / service')}</label><input id="min" maxLength={120} value={p.ministere || ''} onChange={maj('ministere')} placeholder={t('Ex. : chorale, intercession, jeunesse')} /><Visibilite cle="ministere" /></div>
+          <div className="champ plein"><label htmlFor="ver">{t('Verset préféré')}</label><textarea id="ver" maxLength={200} value={p.verset || ''} onChange={maj('verset')} /><Visibilite cle="verset" /></div>
+        </div>
+        <h2 style={{ fontSize: 18, margin: '8px 0 0' }}>{t('Contacts (visibles seulement par vos amis)')}</h2>
+        <div className="grille-form">
+          <div className="champ"><label htmlFor="tel">{t('Téléphone')}</label><input id="tel" maxLength={40} value={p.telephone_contact || ''} onChange={maj('telephone_contact')} autoComplete="tel" /></div>
+          <div className="champ"><label htmlFor="em">{t('E-mail de contact')}</label><input id="em" type="email" maxLength={120} value={p.email_contact || ''} onChange={maj('email_contact')} /></div>
+        </div>
+        <label className="ligne" style={{ gap: 8 }}><input type="checkbox" checked={!!p.montrer_amis} onChange={(e) => setP({ ...p, montrer_amis: e.target.checked })} /><span>{t('Afficher ma liste d’amis sur mon profil')}</span></label>
         <div className="ligne">
           <button className="bouton" type="submit" disabled={occupe}>{t('Enregistrer')}</button>
           {message ? <span role="status">{message}</span> : null}

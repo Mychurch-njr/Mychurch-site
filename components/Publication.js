@@ -1,5 +1,6 @@
 'use client';
 
+import { supabase } from '@/lib/supabase';
 import PhotoAgrandie from '@/components/PhotoAgrandie';
 import SponsoriserPublication from '@/components/SponsoriserPublication';
 import { IcWA } from '@/components/Icones';
@@ -67,6 +68,11 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     await bloquer(pub.auteur, utilisateur.id);
     onRetire(pub.id);
   }
+  async function actionEpingler() {
+    setMenu(false);
+    const { error } = await supabase.rpc('epingler_publication', { p_pub: pub.id, p_on: true });
+    setInfo(error ? error.message : t('Publication épinglée sur votre profil.'));
+  }
   async function actionSupprimer() {
     setMenu(false);
     if (!window.confirm(t('Supprimer cette publication ?'))) return;
@@ -98,7 +104,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
           <button type="button" className="rond" aria-label={t('Plus d’options')} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
           {menu ? (
             <ul className="langue-liste" style={{ minWidth: 200 }}>
-              {pub.a_moi ? <><li><button type="button" onClick={() => { setMenu(false); setSponsor(true); }}>{t('Sponsoriser')}</button></li><li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li></> : (
+              {pub.a_moi ? <><li><button type="button" onClick={() => { setMenu(false); setSponsor(true); }}>{t('Sponsoriser')}</button></li>{!pub.lieu_id && !pub.lien ? <li><button type="button" onClick={actionEpingler}>{t('Épingler sur mon profil')}</button></li> : null}<li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li></> : (
                 <>
                   <li><button type="button" onClick={actionSignaler}>{t('Signaler')}</button></li>
                   {connecte && !pub.lieu_id && !miroir ? <li><button type="button" onClick={actionEcrire}>{t('Écrire un message')}</button></li> : null}
