@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoAgrandie from '@/components/PhotoAgrandie';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -47,9 +48,11 @@ export default function Compte() {
   return (
     <div className="conteneur section" style={{ maxWidth: 620, display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-        <div className="avatar" style={{ overflow: 'hidden' }}>
-          {profil && profil.photo_url ? <img src={profil.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : nom.slice(0, 2).toUpperCase()}
-        </div>
+        <PhotoAgrandie src={profil && profil.photo_url} style={{ display: 'inline-block', lineHeight: 0, borderRadius: '50%' }}>
+          <div className="avatar" style={{ overflow: 'hidden' }}>
+            {profil && profil.photo_url ? <img src={profil.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : nom.slice(0, 2).toUpperCase()}
+          </div>
+        </PhotoAgrandie>
         <h1 style={{ fontSize: 24, marginTop: 8 }}>{nomProfil || t('Mon profil')}</h1>
         <span className="discret">{utilisateur.email}</span>
       </div>

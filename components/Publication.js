@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoAgrandie from '@/components/PhotoAgrandie';
 import SponsoriserPublication from '@/components/SponsoriserPublication';
 import { IcWA } from '@/components/Icones';
 import { useState } from 'react';
@@ -10,14 +11,15 @@ import { ouvrirConversation } from '@/lib/messagerie';
 import { FONDS_PUB, tailleTexteFond } from '@/lib/fondsPublication';
 import { basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
 
-const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce' };
+const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce', article: 'Article', opportunite: 'Opportunité', produit: 'Boutique', evenement: 'Événement', pub: 'Publicité' };
 
-export function Avatar({ nom, photo, taille = 42, enLigne = false }) {
-  const rond = (
+export function Avatar({ nom, photo, taille = 42, enLigne = false, agrandir = false }) {
+  const rond0 = (
     <span className="avatar" style={{ width: taille, height: taille, fontSize: taille * 0.36, overflow: 'hidden', flex: 'none' }}>
       {photo ? <img loading="lazy" decoding="async" src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (nom || '?').slice(0, 2).toUpperCase()}
     </span>
   );
+  const rond = agrandir && photo ? <PhotoAgrandie src={photo} style={{ display: 'inline-block', lineHeight: 0, borderRadius: '50%' }}>{rond0}</PhotoAgrandie> : rond0;
   if (!enLigne) return rond;
   const d = Math.max(10, Math.round(taille * 0.26));
   return (
@@ -82,7 +84,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     <article className="publication">
       {sponsor ? <SponsoriserPublication publicationId={pub.id} utilisateur={utilisateur} onFerme={() => setSponsor(false)} /> : null}
       <header className="publication-tete">
-        <Avatar nom={pub.auteur_nom} photo={pub.auteur_photo} />
+        <Avatar nom={pub.auteur_nom} photo={pub.auteur_photo} agrandir />
         <span className="element-info" style={{ flex: 1, minWidth: 0 }}>
           <span>{nom}{pub.lieu_id && pub.lieu_verifie ? <span className="verifie-icone" title={t('Profil vérifié')} style={{ marginLeft: 4 }}><Icone nom="verifie" taille={16} /></span> : null}</span>
           <span className="discret" style={{ fontSize: 13 }}>{ilYa(pub.cree_le, langue)}{etiquette ? ` · ${t(etiquette)}` : ''}</span>
@@ -110,6 +112,9 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         </div>
       ) : pub.texte ? <p className={`publication-texte${!pub.photo_url && !pub.video_url && pub.texte.length <= 90 ? ' grand' : ''}`}>{pub.texte}</p> : null}
       {pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" decoding="async" /> : null}
+      {pub.lien ? (/^https?:\/\//i.test(pub.lien)
+        ? <a className="bouton secondaire petit" style={{ margin: '0 14px 10px', display: 'inline-block' }} href={pub.lien} target="_blank" rel="noopener noreferrer">{t('Voir')}</a>
+        : <Link className="bouton secondaire petit" style={{ margin: '0 14px 10px', display: 'inline-block' }} href={pub.lien}>{t('Voir')}</Link>) : null}
       {pub.video_url ? <video className="publication-video" src={pub.video_url} poster={pub.video_poster || undefined} controls playsInline preload="none" /> : null}
 
       {pub.nb_jaimes > 0 || pub.nb_commentaires > 0 ? (

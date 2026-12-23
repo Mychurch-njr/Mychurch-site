@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoAgrandie from '@/components/PhotoAgrandie';
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -65,7 +66,7 @@ function Fiche() {
   return (
     <div className="conteneur section" style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="panneau" style={{ alignItems: 'center', textAlign: 'center', gap: 8 }}>
-        <Avatar nom={p.nom} photo={p.photo_url} taille={112} enLigne={!!(presences[id] && presences[id].en_ligne)} />
+        <Avatar nom={p.nom} photo={p.photo_url} agrandir taille={112} enLigne={!!(presences[id] && presences[id].en_ligne)} />
         <h1 style={{ fontSize: 24, margin: '6px 0 0' }}>{p.nom === 'Un fidèle' ? t('Un fidèle') : p.nom}</h1>
         {presences[id] ? <span style={{ fontSize: 14, color: presences[id].en_ligne ? '#16A34A' : undefined, fontWeight: 600 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
         {p.fonction ? <span>{p.fonction}</span> : null}

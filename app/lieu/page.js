@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoAgrandie from '@/components/PhotoAgrandie';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -134,7 +135,7 @@ function FicheLieu() {
   return (
     <>
       <div className="fiche-bandeau" style={{ background: lieu.photo_url ? `linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 40%), center / cover no-repeat url("${lieu.photo_url}"), ${r.couleur}` : `linear-gradient(135deg, ${r.couleur}, ${r.couleur}99)` }}>
-        {lieu.photo_url ? null : initiales(lieu.nom)}
+        {lieu.photo_url ? <PhotoAgrandie src={lieu.photo_url} style={{ position: 'absolute', inset: 0 }}><span style={{ display: 'block', width: '100%', height: 210 }} /></PhotoAgrandie> : initiales(lieu.nom)}
         <div className="fiche-actions-haut">
           <Link href="/recherche" className="rond" aria-label={t('Retour')}><Icone nom="retour" /></Link>
           <span className="ligne" style={{ flexWrap: 'nowrap' }}>

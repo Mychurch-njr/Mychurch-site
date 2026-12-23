@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoAgrandie from '@/components/PhotoAgrandie';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -69,12 +70,13 @@ function PageMedia() {
 
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40 }}>
-      <div style={{ position: 'relative', aspectRatio: '16 / 6', background: m.couverture_url ? `center / cover no-repeat url(${m.couverture_url})` : 'linear-gradient(135deg, #16348C, #2A4BC0)' }}>
-        <Link href="/actualites" aria-label={t('Retour aux actualités')} style={{ position: 'absolute', top: 10, left: 10, background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 999, padding: '4px 12px', textDecoration: 'none' }}>←</Link>
+      <div style={{ position: 'relative', zIndex: 0, aspectRatio: '16 / 6', background: m.couverture_url ? `center / cover no-repeat url(${m.couverture_url})` : 'linear-gradient(135deg, #16348C, #2A4BC0)' }}>
+        {m.couverture_url ? <PhotoAgrandie src={m.couverture_url} style={{ position: 'absolute', inset: 0 }}><span style={{ display: 'block', width: '100%', height: '100%', minHeight: 100 }} /></PhotoAgrandie> : null}
+        <Link href="/actualites" aria-label={t('Retour aux actualités')} style={{ position: 'absolute', zIndex: 2, top: 10, left: 10, background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 999, padding: '4px 12px', textDecoration: 'none' }}>←</Link>
       </div>
-      <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', marginTop: -44 }}>
-          <div style={{ border: '4px solid var(--fond, #fff)', borderRadius: '50%', lineHeight: 0 }}><Logo m={m} taille={96} /></div>
+      <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12, position: 'relative', zIndex: 1 }}>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', marginTop: -48 }}>
+          <PhotoAgrandie src={m.logo_url} style={{ display: 'inline-block', border: '4px solid var(--fond, #0b1020)', borderRadius: '50%', lineHeight: 0, background: 'var(--fond, #0b1020)' }}><Logo m={m} taille={96} /></PhotoAgrandie>
         </div>
         <div>
           <h1 style={{ fontSize: 24, margin: 0 }}>{m.nom}{m.de_confiance ? <span title={t('Média de confiance')} style={{ color: '#1877F2' }}> ✓</span> : null}</h1>
