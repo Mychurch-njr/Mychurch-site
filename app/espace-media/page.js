@@ -25,6 +25,10 @@ export default function EspaceMedia() {
   const [a, setA] = useState(VIDE);
   const [photo, setPhoto] = useState(null);
   const [msg, setMsg] = useState('');
+  const [edit, setEdit] = useState(null);
+  const [pf, setPf] = useState({});
+  const [logoF, setLogoF] = useState(null);
+  const [couvF, setCouvF] = useState(null);
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/espace-media'); }, [charge, utilisateur, router]);
 
@@ -43,7 +47,7 @@ export default function EspaceMedia() {
     if (!regles) { setMsg('Cochez d’abord l’acceptation des règles de publication.'); return; }
     const { error } = await supabase.from('organes_media').insert({ proprietaire: utilisateur.id, nom: m.nom.trim(), type: m.type, description: m.description.trim() || null, site_url: m.site_url.trim() || null });
     if (error) { setMsg(error.message); return; }
-    setM({ nom: '', type: 'journal', description: '', site_url: '' }); charger();
+    setM({ nom: '', type: 'journal', description: '', site_url: '' }); setMsg('Page créée. Ajoutez maintenant votre logo et votre couverture avec « Modifier ma page ».'); charger();
   }
   async function publier(e) {
     e.preventDefault(); setMsg('');
@@ -64,7 +68,27 @@ export default function EspaceMedia() {
       media_url: a.media_url.trim() || null, source_url: a.source_url.trim() || null, photo_url,
     });
     if (error) { if (chemin) await supabase.storage.from('photos-publications').remove([chemin]); setMsg(error.message); return; }
-    setA(VIDE); setPhoto(null); setMsg('Article envoyé. Il sera visible après modération (ou tout de suite si votre média est de confiance).'); charger();
+    setA(VIDE); setPhoto(null); setMsg('Article publié : vos abonnés sont prévenus.'); charger();
+  }
+  function ouvrirEdition(x) { setEdit(x.id); setPf({ description: x.description || '', site_url: x.site_url || '', ville: x.ville || '', langues: x.langues || '', telephone: x.telephone || '' }); setLogoF(null); setCouvF(null); }
+  async function envoyerImage(fichier, nom, largeur) {
+    const blob = await compresser(fichier, largeur, 0.8);
+    const chemin = `${utilisateur.id}/media-${nom}-${Date.now()}.jpg`;
+    const up = await supabase.storage.from('photos-publications').upload(chemin, blob, { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    return supabase.storage.from('photos-publications').getPublicUrl(chemin).data.publicUrl;
+  }
+  async function enregistrerPage(e, x) {
+    e.preventDefault(); setMsg('');
+    if (pf.site_url && !/^https?:\/\//i.test(pf.site_url.trim())) { setMsg('Le site doit commencer par http ou https.'); return; }
+    try {
+      const champs = { description: pf.description.trim() || null, site_url: pf.site_url.trim() || null, ville: pf.ville.trim() || null, langues: pf.langues.trim() || null, telephone: pf.telephone.trim() || null };
+      if (logoF) champs.logo_url = await envoyerImage(logoF, 'logo', 512);
+      if (couvF) champs.couverture_url = await envoyerImage(couvF, 'couv', 1600);
+      const { error } = await supabase.from('organes_media').update(champs).eq('id', x.id);
+      if (error) throw error;
+      setEdit(null); setMsg('Page enregistrée.'); charger();
+    } catch (err) { setMsg(err.message); }
   }
   async function retirer(x) { if (window.confirm('Supprimer cet article ?')) { await supabase.from('articles').delete().eq('id', x.id); charger(); } }
 
@@ -74,11 +98,27 @@ export default function EspaceMedia() {
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <Link href="/actualites" className="discret">← Actualités</Link>
       <h1 style={{ fontSize: 26 }}>Espace média</h1>
-      <p className="discret" style={{ margin: 0 }}>Journaux, magazines, web TV, web radios et producteurs : créez votre espace. L’administration le vérifie avant que vous puissiez publier, et vos articles sont modérés. Toute information doit être exacte et sourcée.</p>
+      <p className="discret" style={{ margin: 0 }}>Journaux, magazines, web TV, web radios et producteurs : créez votre page, comme sur Facebook (logo, couverture, abonnés). Elle est publiée tout de suite, vos abonnés sont prévenus à chaque article. Toute information doit être exacte et sourcée.</p>
       {msg ? <div className="encadre" role="status">{msg}</div> : null}
       {(medias || []).map((x) => (
         <section key={x.id} className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h2 style={{ fontSize: 18 }}>{x.nom} <span className="discret">· {TYPES_MEDIA[x.type]} · {ETAT[x.statut]}{x.de_confiance ? ' · de confiance ✓' : ''}</span></h2>
+          <div className="ligne" style={{ flexWrap: 'wrap' }}>
+            <Link className="bouton secondaire petit" href={`/media?id=${x.id}`}>Voir ma page</Link>
+            <button type="button" className="bouton secondaire petit" onClick={() => (edit === x.id ? setEdit(null) : ouvrirEdition(x))}>{edit === x.id ? 'Fermer' : 'Modifier ma page'}</button>
+          </div>
+          {edit === x.id ? (
+            <form onSubmit={(e) => enregistrerPage(e, x)} className="grille-form">
+              <div className="champ"><label htmlFor="pl">Logo (photo de profil)</label><input id="pl" type="file" accept="image/*" onChange={(e) => setLogoF((e.target.files && e.target.files[0]) || null)} /></div>
+              <div className="champ"><label htmlFor="pc">Photo de couverture</label><input id="pc" type="file" accept="image/*" onChange={(e) => setCouvF((e.target.files && e.target.files[0]) || null)} /></div>
+              <div className="champ plein"><label htmlFor="pd">Présentation</label><textarea id="pd" maxLength={800} value={pf.description} onChange={(e) => setPf({ ...pf, description: e.target.value })} /></div>
+              <div className="champ"><label htmlFor="pv">Ville</label><input id="pv" maxLength={80} value={pf.ville} onChange={(e) => setPf({ ...pf, ville: e.target.value })} /></div>
+              <div className="champ"><label htmlFor="pg">Langues parlées</label><input id="pg" maxLength={80} placeholder="Lingala, Français" value={pf.langues} onChange={(e) => setPf({ ...pf, langues: e.target.value })} /></div>
+              <div className="champ"><label htmlFor="pt">Téléphone</label><input id="pt" maxLength={40} value={pf.telephone} onChange={(e) => setPf({ ...pf, telephone: e.target.value })} /></div>
+              <div className="champ"><label htmlFor="pw">Site web</label><input id="pw" value={pf.site_url} onChange={(e) => setPf({ ...pf, site_url: e.target.value })} /></div>
+              <div className="ligne plein"><button className="bouton petit" type="submit">Enregistrer la page</button></div>
+            </form>
+          ) : null}
           {x.note_admin ? <span className="discret">Message de l’administration : {x.note_admin}</span> : null}
           {articles.filter((y) => y.media_id === x.id).map((y) => (
             <div key={y.id} className="ligne entre"><span>{y.titre}<br /><span className="discret">{ETAT[y.statut]}{y.note_admin ? ` — ${y.note_admin}` : ''}</span></span><span className="ligne" style={{ gap: 6 }}>{y.statut === 'publie' ? <Link className="bouton secondaire petit" href={`/article?id=${y.id}`}>Voir</Link> : null}<button type="button" className="bouton secondaire petit" onClick={() => retirer(y)}>Supprimer</button></span></div>

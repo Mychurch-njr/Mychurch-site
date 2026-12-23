@@ -33,6 +33,7 @@ export default function Notifications() {
       case 'commentaire_aussi': return <>{nom} {tr('a aussi commenté une publication que vous avez commentée')}</>;
       case 'jaime': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes ont aimé votre publication')}</> : <>{nom} {tr('a aimé votre publication')}</>;
       case 'abonne_eglise': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes suivent maintenant')} {det}</> : <>{nom} {tr('suit maintenant')} {det}</>;
+      case 'media_article': return <>{det} {tr('a publié un nouvel article')}</>;
       case 'eglise_publie': return <>{det} {tr('a publié une nouvelle publication')}</>;
       case 'eglise_evenement': return <>{tr('Nouvel événement')} : {det}</>;
       case 'priere_soutien': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes prient pour votre sujet de prière')}</> : <>{nom} {tr('prie pour votre sujet de prière')}</>;

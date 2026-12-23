@@ -17,6 +17,8 @@ export default function Actualites() {
   const [liste, setListe] = useState(null);
   const [encore, setEncore] = useState(false);
   const [erreur, setErreur] = useState('');
+  const [pages, setPages] = useState([]);
+  useEffect(() => { if (supabase) supabase.rpc('medias_a_decouvrir', { p_limite: 12 }).then(({ data }) => setPages(data || []), () => {}); }, []);
 
   const charger = useCallback(async (avant) => {
     const { data, error } = await supabase.rpc('fil_actualites', { p_categorie: cat || null, p_limite: PAR_PAGE, p_avant: avant || null });
@@ -34,6 +36,16 @@ export default function Actualites() {
         <button type="button" className={`bouton petit ${cat === '' ? '' : 'secondaire'}`} onClick={() => setCat('')}>{t('Tout')}</button>
         {Object.entries(CATEGORIES_ARTICLE).map(([k, nom]) => <button key={k} type="button" className={`bouton petit ${cat === k ? '' : 'secondaire'}`} onClick={() => setCat(k)}>{t(nom)}</button>)}
       </div>
+      {pages.length ? (
+        <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
+          {pages.map((p) => (
+            <Link key={p.id} href={`/media?id=${p.id}`} style={{ textDecoration: 'none', color: 'inherit', textAlign: 'center', width: 76, flex: 'none', fontSize: 12 }}>
+              {p.logo_url ? <img src={p.logo_url} alt="" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover' }} /> : <span style={{ width: 56, height: 56, borderRadius: '50%', display: 'grid', placeItems: 'center', margin: '0 auto', background: '#16348C', color: '#fff', fontWeight: 800 }}>{p.nom.slice(0, 2).toUpperCase()}</span>}
+              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nom}</div>
+            </Link>
+          ))}
+        </div>
+      ) : null}
       {erreur ? <div className="encadre">{t('Impossible de charger')} : {erreur}</div> : null}
       <EncartPub />
       {liste === null ? <p className="discret">{t('Chargement…')}</p> : liste.length ? (

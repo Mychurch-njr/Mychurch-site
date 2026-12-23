@@ -40,7 +40,7 @@ function Article() {
   return (
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <Link href="/actualites" className="discret">← {t('Retour aux actualités')}</Link>
-      <span className="discret">{t(CATEGORIES_ARTICLE[a.categorie])} · {a.organes_media.nom}{a.organes_media.de_confiance ? ' ✓' : ''} · {new Date(a.publie_le).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+      <span className="discret">{t(CATEGORIES_ARTICLE[a.categorie])} · <Link href={`/media?id=${a.media_id}`}>{a.organes_media.nom}{a.organes_media.de_confiance ? ' ✓' : ''}</Link> · {new Date(a.publie_le).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
       <h1 style={{ fontSize: 26 }}>{a.titre}</h1>
       {a.photo_url ? <img src={a.photo_url} alt="" style={{ width: '100%', borderRadius: 14 }} /> : null}
       {a.media_url ? <LecteurMedia url={a.media_url} titre={a.titre} /> : null}
