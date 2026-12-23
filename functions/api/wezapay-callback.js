@@ -1,7 +1,7 @@
 // Reçoit l'avis de paiement de WezaPay (callback signé), le vérifie, le re-contrôle auprès de l'API WezaPay,
 // puis active la mise en avant via la fonction SQL confirmer_mise_en_avant.
 // Variables Cloudflare : WEZAPAY_MERCHANT, WEZAPAY_CLE, PAIEMENT_SECRET (même valeur que config_paiement.secret), NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY.
-import { verifierEtConfirmer } from '../_lib/wezapay.js';
+import { verifierEtConfirmer, confirmerDepuisCallback } from '../_lib/wezapay.js';
 const ok = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
 
 async function hmacHex(texte, cle) {
@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env }) {
   if (!ref) return ok({ ignore: 'référence inconnue' });
 
   // 3. Re-contrôle auprès de WezaPay puis activation en base (le montant et la devise sont comparés à la commande)
-  const r = await verifierEtConfirmer(ref, env);
+  const r = (await confirmerDepuisCallback(ref, data, env)) || (await verifierEtConfirmer(ref, env));
   if (r.code === 'ok') return ok({ ok: true });
   if (r.code === 'ignore') return ok({ ignore: r.detail });
   return ok({ erreur: r.detail }, r.http); // WezaPay réessaiera
