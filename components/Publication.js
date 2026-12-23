@@ -10,7 +10,7 @@ import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { FONDS_PUB, tailleTexteFond } from '@/lib/fondsPublication';
-import { basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
+import { basculerEnregistrement, modifierPublication, basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
 
 const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce', article: 'Article', opportunite: 'Opportunité', produit: 'Boutique', evenement: 'Événement', pub: 'Publicité' };
 
@@ -37,6 +37,8 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
   const [menu, setMenu] = useState(false);
   const [sponsor, setSponsor] = useState(false);
   const [info, setInfo] = useState('');
+  const [edition, setEdition] = useState(false);
+  const [ed, setEd] = useState({ texte: '', audience: 'public', commentaires: 'tous' });
   const connecte = !!utilisateur;
   const retour = encodeURIComponent(`/publication?id=${pub.id}`);
 
@@ -73,6 +75,19 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     const { error } = await supabase.rpc('epingler_publication', { p_pub: pub.id, p_on: true });
     setInfo(error ? error.message : t('Publication épinglée sur votre profil.'));
   }
+  async function actionEnregistrer() {
+    setMenu(false);
+    if (!connecte) { window.location.href = `/connexion?retour=${retour}`; return; }
+    try { const on = await basculerEnregistrement(pub.id); onChange({ ...pub, enregistre: on }); setInfo(on ? t('Publication enregistrée.') : t('Retirée de vos enregistrés.')); } catch (e) { setInfo(e.message); }
+  }
+  function actionModifier() { setMenu(false); setEd({ texte: pub.texte || '', audience: pub.audience || 'public', commentaires: pub.commentaires_mode || 'tous' }); setEdition(true); }
+  async function sauverEdition() {
+    try {
+      await modifierPublication(pub.id, ed.texte, ed.audience, ed.commentaires);
+      onChange({ ...pub, texte: ed.texte.trim(), audience: ed.audience, commentaires_mode: ed.commentaires, modifie_le: ed.texte.trim() !== (pub.texte || '') ? new Date().toISOString() : pub.modifie_le });
+      setEdition(false);
+    } catch (e) { setInfo(e.message); }
+  }
   async function actionSupprimer() {
     setMenu(false);
     if (!window.confirm(t('Supprimer cette publication ?'))) return;
@@ -98,13 +113,14 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         <Avatar nom={pub.source === 'pub' ? '📢' : pub.auteur_nom} photo={pub.auteur_photo} agrandir />
         <span className="element-info" style={{ flex: 1, minWidth: 0 }}>
           <span>{nom}{pub.lieu_id && pub.lieu_verifie ? <span className="verifie-icone" title={t('Profil vérifié')} style={{ marginLeft: 4 }}><Icone nom="verifie" taille={16} /></span> : null}</span>
-          <span className="discret" style={{ fontSize: 13 }}>{ilYa(pub.cree_le, langue)}{etiquette ? ` · ${t(etiquette)}` : ''}</span>
+          <span className="discret" style={{ fontSize: 13 }}>{ilYa(pub.cree_le, langue)}{pub.modifie_le ? ` · ${t('modifié')}` : ''}{etiquette ? ` · ${t(etiquette)}` : ''}{pub.audience === 'amis' ? ` · 👥 ${t('Amis')}` : pub.audience === 'moi' ? ` · 🔒 ${t('Moi seul')}` : ''}</span>
         </span>
         <span style={{ position: 'relative' }}>
           <button type="button" className="rond" aria-label={t('Plus d’options')} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
           {menu ? (
             <ul className="langue-liste" style={{ minWidth: 200 }}>
-              {pub.a_moi ? <><li><button type="button" onClick={() => { setMenu(false); setSponsor(true); }}>{t('Sponsoriser')}</button></li>{!pub.lieu_id && !pub.lien ? <li><button type="button" onClick={actionEpingler}>{t('Épingler sur mon profil')}</button></li> : null}<li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li></> : (
+              {connecte ? <li><button type="button" onClick={actionEnregistrer}>{pub.enregistre ? t('Retirer des enregistrés') : t('Enregistrer')}</button></li> : null}
+              {pub.a_moi ? <><li><button type="button" onClick={() => { setMenu(false); setSponsor(true); }}>{t('Sponsoriser')}</button></li>{!pub.lieu_id && !pub.lien ? <li><button type="button" onClick={actionModifier}>{t('Modifier')}</button></li> : null}{!pub.lieu_id && !pub.lien ? <li><button type="button" onClick={actionEpingler}>{t('Épingler sur mon profil')}</button></li> : null}<li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li></> : (
                 <>
                   <li><button type="button" onClick={actionSignaler}>{t('Signaler')}</button></li>
                   {connecte && !pub.lieu_id && !miroir ? <li><button type="button" onClick={actionEcrire}>{t('Écrire un message')}</button></li> : null}
@@ -117,7 +133,17 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         </span>
       </header>
 
-      {pub.texte && pub.fond > 0 && !pub.photo_url && !pub.video_url && FONDS_PUB[pub.fond] ? (
+      {edition ? (
+        <div style={{ padding: '0 14px 12px', display: 'grid', gap: 8 }}>
+          <textarea value={ed.texte} maxLength={pub.fond > 0 ? 250 : 2000} onChange={(e) => setEd({ ...ed, texte: e.target.value })} style={{ width: '100%', minHeight: 100, borderRadius: 12, border: '1px solid var(--trait)', padding: 10, font: 'inherit', background: 'var(--surface)', color: 'inherit' }} />
+          <div className="ligne" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <select value={ed.audience} onChange={(e) => setEd({ ...ed, audience: e.target.value })} aria-label={t('Qui peut voir ?')}><option value="public">🌍 {t('Public')}</option><option value="amis">👥 {t('Amis')}</option><option value="moi">🔒 {t('Moi seul')}</option></select>
+            <select value={ed.commentaires} onChange={(e) => setEd({ ...ed, commentaires: e.target.value })} aria-label={t('Qui peut commenter ?')}><option value="tous">💬 {t('Tous peuvent commenter')}</option><option value="amis">💬 {t('Amis seulement')}</option><option value="personne">🚫 {t('Commentaires désactivés')}</option></select>
+          </div>
+          <div className="ligne"><button type="button" className="bouton petit" onClick={sauverEdition} disabled={!ed.texte.trim()}>{t('Enregistrer les modifications')}</button><button type="button" className="bouton secondaire petit" onClick={() => setEdition(false)}>{t('Annuler')}</button></div>
+        </div>
+      ) : null}
+      {edition ? null : pub.texte && pub.fond > 0 && !pub.photo_url && !pub.video_url && FONDS_PUB[pub.fond] ? (
         <div style={{ background: FONDS_PUB[pub.fond].c, minHeight: 260, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
           <p style={{ margin: 0, color: '#fff', fontWeight: 800, fontSize: tailleTexteFond(pub.texte.length), lineHeight: 1.3, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', textShadow: '0 2px 6px rgba(0,0,0,.25)' }}>{pub.texte}</p>
         </div>

@@ -15,10 +15,12 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
   const [texte, setTexte] = useState('');
   const [fond, setFond] = useState(1);
   const [tous, setTous] = useState(false);
-  const [plus, setPlus] = useState(false);
+  const [plus, setPlus] = useState(true);
   const [emojis, setEmojis] = useState(false);
   const [type, setType] = useState('publication');
   const [auNomDe, setAuNomDe] = useState('');
+  const [audience, setAudience] = useState('public');
+  const [coms, setComs] = useState('tous');
   const [photo, setPhoto] = useState(null);
   const [video, setVideo] = useState(null);
   const [pct, setPct] = useState(null);
@@ -38,7 +40,7 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
     try {
       let vid = null;
       if (video) { setPct(0); vid = await compresserVideo(video, (x) => setPct(Math.round(x * 100))); setPct(100); }
-      await publier({ utilisateurId, texte: texte.trim(), type, lieuId: auNomDe || null, photo, video: vid, fond: fondActif ? fond : null });
+      await publier({ utilisateurId, texte: texte.trim(), type, lieuId: auNomDe || null, photo, video: vid, fond: fondActif ? fond : null, audience: auNomDe ? 'public' : audience, commentaires: auNomDe ? 'tous' : coms });
       libererVideo(video);
       onFini();
     } catch (e) { setMsg(e.message); setPct(null); setEnvoi(false); }
@@ -103,6 +105,20 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
             <option value="temoignage">{t('Témoignage')}</option>
             <option value="annonce">{t('Annonce')}</option>
           </select>
+          {!auNomDe ? (
+            <>
+              <select aria-label={t('Qui peut voir ?')} value={audience} onChange={(e) => setAudience(e.target.value)} style={{ minHeight: 40 }}>
+                <option value="public">🌍 {t('Public')}</option>
+                <option value="amis">👥 {t('Amis')}</option>
+                <option value="moi">🔒 {t('Moi seul')}</option>
+              </select>
+              <select aria-label={t('Qui peut commenter ?')} value={coms} onChange={(e) => setComs(e.target.value)} style={{ minHeight: 40 }}>
+                <option value="tous">💬 {t('Tous peuvent commenter')}</option>
+                <option value="amis">💬 {t('Amis seulement')}</option>
+                <option value="personne">🚫 {t('Commentaires désactivés')}</option>
+              </select>
+            </>
+          ) : null}
           {eglises.length > 0 ? (
             <select aria-label={t('Publier au nom de')} value={auNomDe} onChange={(e) => setAuNomDe(e.target.value)} style={{ minHeight: 40, maxWidth: 240 }}>
               <option value="">{t('En mon nom')}</option>
