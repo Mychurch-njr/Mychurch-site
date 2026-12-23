@@ -9,12 +9,14 @@ import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import { compresser } from '@/lib/photos';
 import { CATEGORIES_PUB, REGLES_PUB } from '@/lib/pubs';
+import ReglesPublication from '@/components/ReglesPublication';
 
-const ETAT = { en_attente: 'en attente de validation', active: 'active', refusee: 'refusée', suspendue: 'suspendue', terminee: 'terminée' };
+const ETAT = { en_attente: 'en vérification', active: 'active', refusee: 'refusée', suspendue: 'suspendue', terminee: 'terminée' };
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const VIDE = () => ({ entreprise: '', titre: '', texte: '', lien: 'https://', categorie: 'produit', ville: '', debut: aujourdhui(), fin: '' });
 
 export default function Annonceur() {
+  const [regles, setRegles] = useState(false);
   const router = useRouter();
   const { utilisateur, charge } = useUtilisateur();
   const [liste, setListe] = useState(null);
@@ -36,6 +38,7 @@ export default function Annonceur() {
 
   async function creer(e) {
     e.preventDefault(); setMsg('');
+    if (!regles) { setMsg('Cochez d’abord l’acceptation des règles de publication.'); return; }
     if (!/^https:\/\//i.test(f.lien.trim()) || f.lien.trim().length < 12) { setMsg('Le lien doit commencer par https://'); return; }
     if (!f.fin || f.fin < f.debut) { setMsg('La date de fin doit être après le début.'); return; }
     setOccupe(true);
@@ -53,7 +56,7 @@ export default function Annonceur() {
         lien: f.lien.trim(), categorie: f.categorie, ville: f.ville.trim(), debut: f.debut, fin: f.fin,
       }, setMsg);
       setF(VIDE()); setPhoto(null); charger(); recharger();
-      setMsg(r.gratuit ? 'Campagne envoyée (gratuite grâce à votre abonnement) : elle sera vérifiée avant diffusion.' : 'Paiement confirmé. Campagne envoyée : elle sera vérifiée avant diffusion.');
+      setMsg(r.gratuit ? 'Campagne publiée (gratuite grâce à votre abonnement) : elle est diffusée dès sa date de début.' : 'Paiement confirmé. Campagne publiée : elle est diffusée dès sa date de début.');
     } catch (err) { setMsg(err.message); }
     setOccupe(false);
   }
@@ -105,7 +108,8 @@ export default function Annonceur() {
         <div className="champ"><label htmlFor="pf">Fin</label><input id="pf" type="date" required value={f.fin} onChange={(e) => setF({ ...f, fin: e.target.value })} /></div>
         <div className="champ plein"><label htmlFor="pi">Image (facultatif)</label><input id="pi" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files[0] || null)} /></div>
         <p className="discret plein" style={{ margin: 0, fontSize: 13 }}>Le paiement se fait à l’envoi (Mobile Money). {prix && prix.pub && prix.pub.montant > 0 ? <Link href="/abonnement">Gratuit pour les responsables abonnés.</Link> : null} Remboursement si la campagne est refusée avant diffusion : <Link href="/conditions#remboursement">voir la règle</Link>.</p>
-        <div className="ligne plein"><button className="bouton" type="submit" disabled={occupe}>{occupe ? 'Envoi…' : `Envoyer pour validation${libellePrix(prix, 'pub') ? ` — ${libellePrix(prix, 'pub')}` : ''}`}</button></div>
+        <ReglesPublication accepte={regles} onChange={setRegles} />
+        <div className="ligne plein"><button className="bouton" type="submit" disabled={occupe}>{occupe ? 'Envoi…' : `Publier la campagne${libellePrix(prix, 'pub') ? ` — ${libellePrix(prix, 'pub')}` : ''}`}</button></div>
       </form>
       {msg ? <span role="alert" className="discret">{msg}</span> : null}
     </div>

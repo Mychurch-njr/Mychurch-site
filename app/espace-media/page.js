@@ -9,11 +9,13 @@ import { NonConfigure } from '@/components/Elements';
 import { compresser } from '@/lib/photos';
 import { lienValide } from '@/lib/media';
 import { CATEGORIES_ARTICLE, TYPES_MEDIA } from '@/lib/actualites';
+import ReglesPublication from '@/components/ReglesPublication';
 
-const ETAT = { en_attente: 'en attente de validation', approuve: 'approuvé', suspendu: 'suspendu', publie: 'publié', refuse: 'refusé', retire: 'retiré' };
+const ETAT = { en_attente: 'retiré, en vérification', approuve: 'approuvé', suspendu: 'suspendu', publie: 'publié', refuse: 'refusé', retire: 'retiré' };
 const VIDE = { titre: '', resume: '', contenu: '', categorie: 'national', media_url: '', source_url: '' };
 
 export default function EspaceMedia() {
+  const [regles, setRegles] = useState(false);
   const router = useRouter();
   const { utilisateur, charge } = useUtilisateur();
   const [medias, setMedias] = useState(null);
@@ -38,12 +40,14 @@ export default function EspaceMedia() {
   async function creerMedia(e) {
     e.preventDefault(); setMsg('');
     if (m.nom.trim().length < 2) { setMsg('Indiquez le nom du média.'); return; }
+    if (!regles) { setMsg('Cochez d’abord l’acceptation des règles de publication.'); return; }
     const { error } = await supabase.from('organes_media').insert({ proprietaire: utilisateur.id, nom: m.nom.trim(), type: m.type, description: m.description.trim() || null, site_url: m.site_url.trim() || null });
     if (error) { setMsg(error.message); return; }
     setM({ nom: '', type: 'journal', description: '', site_url: '' }); charger();
   }
   async function publier(e) {
     e.preventDefault(); setMsg('');
+    if (!regles) { setMsg('Cochez d’abord l’acceptation des règles de publication.'); return; }
     if (a.titre.trim().length < 5) { setMsg('Le titre doit faire au moins 5 caractères.'); return; }
     if (a.media_url && !lienValide(a.media_url)) { setMsg('Le lien vidéo ou audio n’est pas valide (http ou https).'); return; }
     if (a.source_url && !/^https?:\/\//i.test(a.source_url)) { setMsg('La source doit commencer par http ou https.'); return; }
@@ -89,7 +93,8 @@ export default function EspaceMedia() {
                 <div className="champ plein"><label htmlFor="ax">Texte de l’article</label><textarea id="ax" maxLength={20000} style={{ minHeight: 160 }} value={a.contenu} onChange={(e) => setA({ ...a, contenu: e.target.value })} /></div>
                 <div className="champ plein"><label htmlFor="av">Lien vidéo ou audio (facultatif)</label><input id="av" value={a.media_url} onChange={(e) => setA({ ...a, media_url: e.target.value })} /></div>
                 <div className="champ plein"><label htmlFor="as">Source de l’information (facultatif)</label><input id="as" value={a.source_url} onChange={(e) => setA({ ...a, source_url: e.target.value })} /></div>
-                <div className="ligne plein"><button className="bouton petit" type="submit">Envoyer pour publication</button><button type="button" className="bouton secondaire petit" onClick={() => setChoisi(null)}>Annuler</button></div>
+                <ReglesPublication accepte={regles} onChange={setRegles} />
+        <div className="ligne plein"><button className="bouton petit" type="submit">Publier</button><button type="button" className="bouton secondaire petit" onClick={() => setChoisi(null)}>Annuler</button></div>
               </form>
             ) : <button type="button" className="bouton petit" style={{ alignSelf: 'flex-start' }} onClick={() => setChoisi(x.id)}>Nouvel article</button>
           ) : null}
@@ -101,7 +106,8 @@ export default function EspaceMedia() {
         <div className="champ"><label htmlFor="mt">Type</label><select id="mt" value={m.type} onChange={(e) => setM({ ...m, type: e.target.value })}>{Object.entries(TYPES_MEDIA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         <div className="champ plein"><label htmlFor="md">Présentation</label><textarea id="md" maxLength={800} value={m.description} onChange={(e) => setM({ ...m, description: e.target.value })} /></div>
         <div className="champ plein"><label htmlFor="ms">Site ou page officielle (facultatif)</label><input id="ms" value={m.site_url} onChange={(e) => setM({ ...m, site_url: e.target.value })} /></div>
-        <div className="ligne plein"><button className="bouton petit" type="submit">Demander la validation</button></div>
+        <ReglesPublication accepte={regles} onChange={setRegles} />
+        <div className="ligne plein"><button className="bouton petit" type="submit">Créer mon espace média</button></div>
       </form>
     </div>
   );

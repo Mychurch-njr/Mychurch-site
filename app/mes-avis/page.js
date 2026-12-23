@@ -35,7 +35,7 @@ export default function MesAvis() {
                 <strong>{a.lieux?.nom || t('Lieu')}</strong>
                 <span><span className="etoile">{'★'.repeat(a.note)}</span> <span className="discret">{new Date(a.cree_le).toLocaleDateString(locale)}</span></span>
                 {a.texte ? <span>{a.texte}</span> : null}
-                {a.modere ? <span className="tag tag-ok" style={{ alignSelf: 'flex-start' }}>{t('Publié')}</span> : <span className="tag tag-attente" style={{ alignSelf: 'flex-start' }}>{t('En attente de modération')}</span>}
+                {a.modere ? <span className="tag tag-ok" style={{ alignSelf: 'flex-start' }}>{t('Publié')}</span> : <span className="tag tag-attente" style={{ alignSelf: 'flex-start' }}>{t('Retiré par la modération')}</span>}
               </span>
             </Link>
           ))}

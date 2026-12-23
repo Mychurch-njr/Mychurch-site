@@ -27,6 +27,7 @@ const Carte = dynamic(() => import('@/components/Carte'), {
 const ONGLETS = [['infos', 'Infos'], ['publications', 'Publications'], ['avis', 'Avis'], ['evenements', 'Événements'], ['medias', 'Médias']];
 
 function FicheLieu() {
+  const [regles, setRegles] = useState(false);
   const id = useSearchParams().get('id');
   const { t, langue } = useLangue();
   const { utilisateur } = useUtilisateur();
@@ -103,6 +104,7 @@ function FicheLieu() {
 
   async function envoyerAvis(e) {
     e.preventDefault();
+    if (!regles) { setEtatAvis('Cochez d’abord l’acceptation des règles de publication.'); return; }
     if (!note) { setEtatAvis(t('Choisissez une note de 1 à 5.')); return; }
     setEtatAvis('envoi');
     const { error } = await supabase.from('avis').insert({ lieu_id: id, auteur: utilisateur.id, note, texte: texteAvis.trim() || null });
@@ -232,7 +234,8 @@ function FicheLieu() {
                     <div className="champ"><label htmlFor="avis-texte">{t('Commentaire (facultatif, respectueux)')}</label>
                       <textarea id="avis-texte" value={texteAvis} onChange={(e) => setTexteAvis(e.target.value)} maxLength={600} />
                     </div>
-                    <div className="ligne">
+                    <ReglesPublication accepte={regles} onChange={setRegles} />
+        <div className="ligne">
                       <button className="bouton petit" type="submit" disabled={etatAvis === 'envoi'}>{t('Publier mon avis')}</button>
                       {etatAvis && etatAvis !== 'envoi' ? <span className="erreur">{etatAvis}</span> : null}
                     </div>

@@ -8,12 +8,14 @@ import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { CATEGORIES_MARCHE, ETATS, AVERT_MARCHE, prixTexte, envoyerPhotoMarche } from '@/lib/marche';
+import ReglesPublication from '@/components/ReglesPublication';
 
-const ETAT_BOUTIQUE = { en_attente: 'en attente de validation', active: 'active', suspendue: 'suspendue', refusee: 'refusée' };
+const ETAT_BOUTIQUE = { en_attente: 'en vérification', active: 'active', suspendue: 'suspendue', refusee: 'refusée' };
 const ETAT_DEMANDE = { envoyee: 'nouvelle', acceptee: 'acceptée', refusee: 'refusée', conclue: 'conclue', annulee: 'annulée par l’acheteur' };
 const VIDE = { titre: '', description: '', categorie: 'livres', etat: 'neuf', prix: '', devise: 'USD' };
 
 export default function MaBoutique() {
+  const [regles, setRegles] = useState(false);
   const router = useRouter();
   const { utilisateur, charge } = useUtilisateur();
   const [b, setB] = useState(undefined);
@@ -44,12 +46,13 @@ export default function MaBoutique() {
 
   async function enregistrerBoutique(e) {
     e.preventDefault(); setMsg(''); setOccupe(true);
+    if (!b && !regles) { setMsg('Cochez d’abord l’acceptation des règles de publication.'); return; }
     try {
       const logo_url = logo ? await envoyerPhotoMarche(logo, utilisateur.id) : (b ? b.logo_url : null);
       const champs = { nom: fb.nom.trim(), description: fb.description.trim() || null, ville: fb.ville.trim() || null, logo_url };
       const { error } = b ? await supabase.from('boutiques').update(champs).eq('id', b.id) : await supabase.from('boutiques').insert({ ...champs, proprietaire: utilisateur.id });
       if (error) throw new Error(error.message);
-      setLogo(null); setMsg(b ? 'Boutique enregistrée.' + (b.statut === 'active' ? ' Elle sera revérifiée.' : '') : 'Boutique envoyée : elle sera vérifiée avant publication.'); charger();
+      setLogo(null); setMsg(b ? 'Boutique enregistrée.' : 'Votre boutique est ouverte et visible immédiatement.'); charger();
     } catch (err) { setMsg(err.message); }
     setOccupe(false);
   }
@@ -90,7 +93,8 @@ export default function MaBoutique() {
         <div className="champ"><label htmlFor="bv">Ville</label><input id="bv" maxLength={80} value={fb.ville} onChange={(e) => setFb({ ...fb, ville: e.target.value })} /></div>
         <div className="champ"><label htmlFor="bl">Logo (facultatif)</label><input id="bl" type="file" accept="image/*" onChange={(e) => setLogo(e.target.files[0] || null)} /></div>
         <div className="champ plein"><label htmlFor="bd">Présentation</label><textarea id="bd" maxLength={600} value={fb.description} onChange={(e) => setFb({ ...fb, description: e.target.value })} /></div>
-        <div className="ligne plein"><button className="bouton petit" type="submit" disabled={occupe}>{b ? 'Enregistrer' : 'Envoyer pour validation'}</button></div>
+        {!b ? <ReglesPublication accepte={regles} onChange={setRegles} /> : null}
+        <div className="ligne plein"><button className="bouton petit" type="submit" disabled={occupe}>{b ? 'Enregistrer' : 'Ouvrir ma boutique'}</button></div>
       </form>
 
       {b ? (

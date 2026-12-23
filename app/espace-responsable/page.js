@@ -27,6 +27,7 @@ const CHAMPS = ['horaires', 'telephone', 'email', 'langues', 'presentation'];
 const CHAMPS_ADRESSE = ['denomination', 'commune', 'quartier', 'avenue'];
 
 function Lieu({ lieu }) {
+  const [regles, setRegles] = useState(false);
   const [f, setF] = useState(Object.fromEntries([...CHAMPS, ...CHAMPS_ADRESSE].map((c) => [c, lieu[c] || ''])));
   const [etat, setEtat] = useState('');
   const [stats, setStats] = useState(null);
@@ -131,6 +132,7 @@ function Lieu({ lieu }) {
 
   async function publierAnnonce(e) {
     e.preventDefault();
+    if (!regles) { setEtatAn('Cochez d’abord l’acceptation des règles de publication.'); return; }
     if (!an.titre.trim()) { setEtatAn('Indiquez un titre.'); return; }
     setEtatAn('Veuillez patienter…'); setOccupeAn(true);
     try {
@@ -241,7 +243,8 @@ function Lieu({ lieu }) {
         <form onSubmit={publierAnnonce} className="grille-form">
           <div className="champ plein"><label htmlFor={`at-${lieu.id}`}>Titre</label><input id={`at-${lieu.id}`} value={an.titre} onChange={(e) => setAn({ ...an, titre: e.target.value })} placeholder="Ex. Changement d’horaire dimanche" /></div>
           <div className="champ plein"><label htmlFor={`ax-${lieu.id}`}>Message (facultatif)</label><textarea id={`ax-${lieu.id}`} value={an.texte} onChange={(e) => setAn({ ...an, texte: e.target.value })} /></div>
-          <div className="ligne plein"><button className="bouton petit" type="submit" disabled={occupeAn}>{`Publier l’annonce${libellePrix(prix, 'annonce') ? ` — ${libellePrix(prix, 'annonce')}` : ''}`}</button>{prix && prix.annonce && prix.annonce.montant > 0 ? <Link className="discret" style={{ fontSize: 13 }} href="/abonnement">Gratuit avec l’abonnement</Link> : null}{etatAn === 'ok' ? <span className="tag tag-ok">Publiée</span> : etatAn ? <span className="erreur">{etatAn}</span> : null}</div>
+          <ReglesPublication accepte={regles} onChange={setRegles} />
+        <div className="ligne plein"><button className="bouton petit" type="submit" disabled={occupeAn}>{`Publier l’annonce${libellePrix(prix, 'annonce') ? ` — ${libellePrix(prix, 'annonce')}` : ''}`}</button>{prix && prix.annonce && prix.annonce.montant > 0 ? <Link className="discret" style={{ fontSize: 13 }} href="/abonnement">Gratuit avec l’abonnement</Link> : null}{etatAn === 'ok' ? <span className="tag tag-ok">Publiée</span> : etatAn ? <span className="erreur">{etatAn}</span> : null}</div>
         </form>
       </details>
     </div>

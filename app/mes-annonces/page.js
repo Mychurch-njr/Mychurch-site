@@ -8,11 +8,13 @@ import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { TYPES_OPP, AVERTISSEMENT } from '@/lib/opportunites';
+import ReglesPublication from '@/components/ReglesPublication';
 
-const ETAT = { en_attente: 'en attente de vérification', publiee: 'publiée', refusee: 'refusée', fermee: 'clôturée' };
+const ETAT = { en_attente: 'en vérification', publiee: 'publiée', refusee: 'refusée', fermee: 'clôturée' };
 const VIDE = { organisation: '', type: 'emploi', titre: '', description: '', endroit: '', remuneration: '', lien_externe: '', date_limite: '' };
 
 export default function MesAnnonces() {
+  const [regles, setRegles] = useState(false);
   const router = useRouter();
   const { utilisateur, charge } = useUtilisateur();
   const [liste, setListe] = useState(null);
@@ -31,13 +33,14 @@ export default function MesAnnonces() {
 
   async function publier(e) {
     e.preventDefault(); setMsg('');
+    if (!regles) { setMsg('Cochez d’abord l’acceptation des règles de publication.'); return; }
     if (f.lien_externe && !/^https?:\/\//i.test(f.lien_externe)) { setMsg('Le lien doit commencer par http ou https.'); return; }
     const { error } = await supabase.from('opportunites').insert({
       auteur: utilisateur.id, organisation: f.organisation.trim(), type: f.type, titre: f.titre.trim(), description: f.description.trim(),
       endroit: f.endroit.trim() || null, remuneration: f.remuneration.trim() || null, lien_externe: f.lien_externe.trim() || null, date_limite: f.date_limite || null,
     });
     if (error) { setMsg(error.message); return; }
-    setF(VIDE); setMsg('Annonce envoyée. Elle sera visible après vérification par l’administration.'); charger();
+    setF(VIDE); setMsg('Annonce publiée : elle est visible immédiatement.'); charger();
   }
   async function cloturer(o) { await supabase.from('opportunites').update({ statut: 'fermee' }).eq('id', o.id); charger(); }
   async function supprimer(o) { if (window.confirm('Supprimer cette annonce et ses candidatures ?')) { await supabase.from('opportunites').delete().eq('id', o.id); charger(); } }
@@ -105,7 +108,8 @@ export default function MesAnnonces() {
         <div className="champ"><label htmlFor="are">Rémunération (facultatif)</label><input id="are" maxLength={120} value={f.remuneration} onChange={(e) => setF({ ...f, remuneration: e.target.value })} /></div>
         <div className="champ"><label htmlFor="adl">Date limite</label><input id="adl" type="date" value={f.date_limite} onChange={(e) => setF({ ...f, date_limite: e.target.value })} /></div>
         <div className="champ"><label htmlFor="ali">Lien officiel (facultatif)</label><input id="ali" value={f.lien_externe} onChange={(e) => setF({ ...f, lien_externe: e.target.value })} /></div>
-        <div className="ligne plein"><button className="bouton petit" type="submit">Envoyer pour vérification</button></div>
+        <ReglesPublication accepte={regles} onChange={setRegles} />
+        <div className="ligne plein"><button className="bouton petit" type="submit">Publier l’annonce</button></div>
       </form>
       <p className="discret" style={{ margin: 0 }}>{AVERTISSEMENT}</p>
     </div>
