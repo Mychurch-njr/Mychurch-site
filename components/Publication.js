@@ -73,8 +73,13 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     try { await supprimerPublication(pub); onRetire(pub.id); } catch (e) { window.alert(e.message); }
   }
 
-  const etiquette = TYPES[pub.type];
-  const nom = pub.lieu_id
+  const etiquette = pub.source === 'pub' ? null : TYPES[pub.type];
+  const miroir = pub.source === 'pub' || pub.source === 'article';
+  const nom = pub.source === 'pub'
+    ? <strong>{t('Publicité')}</strong>
+    : pub.lien_auteur
+    ? <Link href={pub.lien_auteur} style={{ color: 'inherit', textDecoration: 'none' }}><strong>{pub.auteur_nom}</strong></Link>
+    : pub.lieu_id
     ? <Link href={`/lieu?id=${pub.lieu_id}`}><strong>{pub.auteur_nom}</strong></Link>
     : pub.auteur && pub.auteur_nom !== 'Un fidèle'
       ? <Link href={`/personne?id=${pub.auteur}`} style={{ color: 'inherit', textDecoration: 'none' }}><strong>{pub.auteur_nom}</strong></Link>
@@ -84,7 +89,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     <article className="publication">
       {sponsor ? <SponsoriserPublication publicationId={pub.id} utilisateur={utilisateur} onFerme={() => setSponsor(false)} /> : null}
       <header className="publication-tete">
-        <Avatar nom={pub.auteur_nom} photo={pub.auteur_photo} agrandir />
+        <Avatar nom={pub.source === 'pub' ? '📢' : pub.auteur_nom} photo={pub.auteur_photo} agrandir />
         <span className="element-info" style={{ flex: 1, minWidth: 0 }}>
           <span>{nom}{pub.lieu_id && pub.lieu_verifie ? <span className="verifie-icone" title={t('Profil vérifié')} style={{ marginLeft: 4 }}><Icone nom="verifie" taille={16} /></span> : null}</span>
           <span className="discret" style={{ fontSize: 13 }}>{ilYa(pub.cree_le, langue)}{etiquette ? ` · ${t(etiquette)}` : ''}</span>
@@ -96,9 +101,9 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
               {pub.a_moi ? <><li><button type="button" onClick={() => { setMenu(false); setSponsor(true); }}>{t('Sponsoriser')}</button></li><li><button type="button" onClick={actionSupprimer}>{t('Supprimer')}</button></li></> : (
                 <>
                   <li><button type="button" onClick={actionSignaler}>{t('Signaler')}</button></li>
-                  {connecte && !pub.lieu_id ? <li><button type="button" onClick={actionEcrire}>{t('Écrire un message')}</button></li> : null}
+                  {connecte && !pub.lieu_id && !miroir ? <li><button type="button" onClick={actionEcrire}>{t('Écrire un message')}</button></li> : null}
                   {connecte ? <li><button type="button" onClick={actionMasquer}>{t('Masquer cette publication')}</button></li> : null}
-                  {connecte ? <li><button type="button" onClick={actionBloquer}>{t('Bloquer cette personne')}</button></li> : null}
+                  {connecte && !miroir ? <li><button type="button" onClick={actionBloquer}>{t('Bloquer cette personne')}</button></li> : null}
                 </>
               )}
             </ul>
