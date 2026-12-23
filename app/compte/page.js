@@ -1,6 +1,6 @@
 'use client';
 
-import PhotoAgrandie from '@/components/PhotoAgrandie';
+import EnteteProfil from '@/components/EnteteProfil';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -27,7 +27,7 @@ export default function Compte() {
     if (!supabase || !utilisateur) return;
     supabase.rpc('purger_comptes_echus').then(() => {}, () => {});
     supabase.from('roles').select('niveau').eq('utilisateur', utilisateur.id).then(({ data }) => setRoles(data || []));
-    supabase.from('profils').select('prenom, nom, photo_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setProfil(data || null));
+    supabase.from('profils').select('prenom, nom, photo_url, couverture_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setProfil(data || null));
   }, [utilisateur]);
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
@@ -47,14 +47,14 @@ export default function Compte() {
 
   return (
     <div className="conteneur section" style={{ maxWidth: 620, display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-        <PhotoAgrandie src={profil && profil.photo_url} style={{ display: 'inline-block', lineHeight: 0, borderRadius: '50%' }}>
-          <div className="avatar" style={{ overflow: 'hidden' }}>
-            {profil && profil.photo_url ? <img src={profil.photo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : nom.slice(0, 2).toUpperCase()}
+      <div style={{ margin: '-24px -16px 0' }}>
+        <EnteteProfil couverture={profil && profil.couverture_url} photo={profil && profil.photo_url} nom={nomProfil || t('Mon profil')}>
+          <span className="discret" style={{ display: 'block', marginTop: 8 }}>{utilisateur.email}</span>
+          <div className="ligne" style={{ marginTop: 10 }}>
+            <Link className="bouton" href={`/personne?id=${utilisateur.id}`}>{t('Voir mon profil')}</Link>
+            <Link className="bouton secondaire" href="/compte/profil">{t('Modifier mon profil')}</Link>
           </div>
-        </PhotoAgrandie>
-        <h1 style={{ fontSize: 24, marginTop: 8 }}>{nomProfil || t('Mon profil')}</h1>
-        <span className="discret">{utilisateur.email}</span>
+        </EnteteProfil>
       </div>
 
       <label className="panneau" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer' }}>

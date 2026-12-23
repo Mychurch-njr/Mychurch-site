@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
-import { envoyerAvatar, retirerAvatar } from '@/lib/photos';
+import { envoyerAvatar, retirerAvatar, envoyerCouverture, retirerCouverture } from '@/lib/photos';
 import { useLangue } from '@/lib/i18n';
 
 const VISIBILITE_DEFAUT = { nom: 'public', photo: 'public', ville: 'contacts', eglise: 'contacts', fonction: 'contacts', naissance: 'prive', sexe: 'prive' };
@@ -79,6 +79,26 @@ export default function ProfilComplet() {
     } catch (err) { setMessage(`${t('Échec')} : ${err.message}`); }
     setOccupe(false);
   }
+  async function changerCouverture(e) {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    setOccupe(true); setMessage('');
+    try {
+      const url = await envoyerCouverture(utilisateur.id, f);
+      setP((x) => ({ ...x, couverture_url: url }));
+      await supabase.from('profils').upsert({ id: utilisateur.id, couverture_url: url, maj_le: new Date().toISOString() });
+      setMessage(t('Photo de couverture enregistrée ✔'));
+    } catch (err) { setMessage(`${t('Échec')} : ${err.message}`); }
+    setOccupe(false);
+  }
+  async function enleverCouverture() {
+    setOccupe(true);
+    await retirerCouverture(utilisateur.id);
+    await supabase.from('profils').upsert({ id: utilisateur.id, couverture_url: null, maj_le: new Date().toISOString() });
+    setP((x) => ({ ...x, couverture_url: '' }));
+    setOccupe(false);
+  }
   async function enleverPhoto() {
     setOccupe(true);
     await retirerAvatar(utilisateur.id);
@@ -128,6 +148,18 @@ export default function ProfilComplet() {
           {p.photo_url ? <button type="button" className="bouton secondaire petit" onClick={enleverPhoto} disabled={occupe}>{t('Retirer la photo')}</button> : null}
           <Visibilite cle="photo" />
         </div>
+      </section>
+
+      <section className="panneau" style={{ display: 'grid', gap: 10 }}>
+        <div style={{ aspectRatio: '16 / 6', borderRadius: 12, background: p.couverture_url ? `center / cover no-repeat url(${p.couverture_url})` : 'linear-gradient(135deg, #16348C, #2A4BC0)' }} />
+        <div className="ligne" style={{ flexWrap: 'wrap' }}>
+          <label className="bouton secondaire petit" style={{ cursor: 'pointer' }}>
+            {t('Changer la photo de couverture')}
+            <input type="file" accept="image/*" onChange={changerCouverture} disabled={occupe} style={{ display: 'none' }} />
+          </label>
+          {p.couverture_url ? <button type="button" className="bouton secondaire petit" onClick={enleverCouverture} disabled={occupe}>{t('Retirer')}</button> : null}
+        </div>
+        <span className="discret" style={{ fontSize: 13 }}>{t('Elle suit la même visibilité que votre photo de profil.')}</span>
       </section>
 
       <form onSubmit={enregistrer} className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

@@ -1,13 +1,13 @@
 'use client';
 
-import PhotoAgrandie from '@/components/PhotoAgrandie';
+import EnteteProfil from '@/components/EnteteProfil';
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
-import Publication, { Avatar } from '@/components/Publication';
+import Publication from '@/components/Publication';
 import { useLangue } from '@/lib/i18n';
 import { usePresences, libelleVu } from '@/lib/presence';
 import { ilYa } from '@/lib/social';
@@ -64,18 +64,22 @@ function Fiche() {
 
   const soi = p.relation === 'soi';
   return (
-    <div className="conteneur section" style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="panneau" style={{ alignItems: 'center', textAlign: 'center', gap: 8 }}>
-        <Avatar nom={p.nom} photo={p.photo_url} agrandir taille={112} enLigne={!!(presences[id] && presences[id].en_ligne)} />
-        <h1 style={{ fontSize: 24, margin: '6px 0 0' }}>{p.nom === 'Un fidèle' ? t('Un fidèle') : p.nom}</h1>
-        {presences[id] ? <span style={{ fontSize: 14, color: presences[id].en_ligne ? '#16A34A' : undefined, fontWeight: 600 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
-        {p.fonction ? <span>{p.fonction}</span> : null}
-        <span className="discret">
-          {[p.eglise, p.ville].filter(Boolean).join(' · ')}
-        </span>
-        <span className="discret">{p.nb_amis} {p.nb_amis > 1 ? t('amis') : t('ami')}</span>
-        {p.lieu_id && p.eglise ? <Link className="bouton secondaire petit" href={`/lieu?id=${p.lieu_id}`}>{t('Voir son église')}</Link> : null}
-      </div>
+    <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={p.nom === 'Un fidèle' ? t('Un fidèle') : p.nom} enLigne={!!(presences[id] && presences[id].en_ligne)}>
+        <div style={{ display: 'grid', gap: 3, marginTop: 10 }}>
+          <span><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</span>
+          {presences[id] && !presences[id].en_ligne ? <span className="discret" style={{ fontSize: 14 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
+        </div>
+        {(p.fonction || p.eglise || p.ville) ? (
+          <div className="panneau" style={{ display: 'grid', gap: 6, marginTop: 12 }}>
+            <strong style={{ fontSize: 18 }}>{t('En un coup d’œil')}</strong>
+            {p.fonction ? <span>💼 {p.fonction}</span> : null}
+            {p.eglise ? <span>⛪ {p.lieu_id ? <Link href={`/lieu?id=${p.lieu_id}`}>{p.eglise}</Link> : p.eglise}</span> : null}
+            {p.ville ? <span>📍 {p.ville}</span> : null}
+          </div>
+        ) : null}
+      </EnteteProfil>
+      <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
       {soi ? (
         <div className="ligne"><Link className="bouton" href="/compte/profil">{t('Modifier mon profil')}</Link><Link className="bouton secondaire" href="/amis">{t('Mes amis')}</Link></div>
@@ -107,6 +111,7 @@ function Fiche() {
           ))}
         </section>
       ) : null}
+      </div>
     </div>
   );
 }
