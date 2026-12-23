@@ -76,12 +76,14 @@ function PageMedia() {
       </div>
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12, position: 'relative', zIndex: 1 }}>
         <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', marginTop: -48 }}>
-          <PhotoAgrandie src={m.logo_url} style={{ display: 'inline-block', border: '4px solid var(--fond, #0b1020)', borderRadius: '50%', lineHeight: 0, background: 'var(--fond, #0b1020)' }}><Logo m={m} taille={96} /></PhotoAgrandie>
+          <PhotoAgrandie src={m.logo_url} style={{ display: 'inline-block', border: '4px solid var(--fond, #0b1020)', borderRadius: '50%', lineHeight: 0, background: 'var(--fond, #0b1020)', flex: 'none' }}><Logo m={m} taille={92} /></PhotoAgrandie>
+          <div style={{ minWidth: 0, paddingBottom: 6 }}>
+            <h1 style={{ fontSize: 22, margin: 0, lineHeight: 1.2 }}>{m.nom}{m.de_confiance ? <span title={t('Média de confiance')} style={{ color: '#1877F2' }}> ✓</span> : null}</h1>
+          </div>
         </div>
         <div>
-          <h1 style={{ fontSize: 24, margin: 0 }}>{m.nom}{m.de_confiance ? <span title={t('Média de confiance')} style={{ color: '#1877F2' }}> ✓</span> : null}</h1>
           <div className="discret">{t(TYPES_MEDIA[m.type])}</div>
-          <div style={{ marginTop: 4 }}><strong>{m.nb_abonnes}</strong> {t('abonnés')} · <strong>{m.nb_articles}</strong> {t('articles')}</div>
+          <div style={{ marginTop: 2 }}><strong>{m.nb_abonnes}</strong> {t('abonnés')} · <strong>{m.nb_articles}</strong> {t('articles')}</div>
         </div>
         {desc ? <p style={{ margin: 0 }}>{plus || desc.length <= 140 ? desc : `${desc.slice(0, 140)}… `}{desc.length > 140 ? <button type="button" className="discret" style={{ background: 'none', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => setPlus(!plus)}>{plus ? t('Voir moins') : t('Voir plus')}</button> : null}</p> : null}
         <div style={{ display: 'grid', gap: 8 }}>
@@ -95,9 +97,9 @@ function PageMedia() {
           {info ? <span role="status" className="discret">{info}</span> : null}
         </div>
 
-        <div className="puces" role="tablist" style={{ borderTop: '1px solid var(--bordure, #ddd)', paddingTop: 10 }}>
+        <div role="tablist" style={{ borderTop: '1px solid var(--trait, #ddd)', display: 'flex', gap: 4, overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0' }}>
           {[['tous', 'Tous'], ['photos', 'Photos'], ['videos', 'Vidéos et audio'], ['apropos', 'À propos']].map(([k, nom]) => (
-            <button key={k} type="button" role="tab" className="puce" aria-pressed={onglet === k} aria-selected={onglet === k} onClick={() => setOnglet(k)}>{t(nom)}</button>
+            <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
           ))}
         </div>
 
@@ -115,6 +117,15 @@ function PageMedia() {
           photos.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>{photos.map((a) => <Link key={a.id} href={`/article?id=${a.id}`}><img src={a.photo_url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} /></Link>)}</div> : <div className="vide">{t('Aucune photo pour le moment.')}</div>
         ) : liste.length ? (
           <div style={{ display: 'grid', gap: 12 }}>
+            {onglet === 'tous' && (m.ville || m.langues || m.site_url) ? (
+              <div className="panneau" style={{ display: 'grid', gap: 6 }}>
+                <strong style={{ fontSize: 18 }}>{t('En un coup d’œil')}</strong>
+                {m.ville ? <span>📍 {m.ville}</span> : null}
+                {m.langues ? <span>🗣 {t('Parle')} {m.langues}</span> : null}
+                {m.site_url ? <span>🔗 <a href={m.site_url} target="_blank" rel="noopener noreferrer">{m.site_url.replace(/^https?:\/\//, '')}</a></span> : null}
+                <button type="button" className="bouton secondaire petit" style={{ justifySelf: 'start' }} onClick={() => setOnglet('apropos')}>{t('Voir tout')}</button>
+              </div>
+            ) : null}
             {liste.map((a) => (
               <article key={a.id} className="panneau" style={{ display: 'grid', gap: 8, padding: 12 }}>
                 <div className="ligne" style={{ gap: 10 }}>
