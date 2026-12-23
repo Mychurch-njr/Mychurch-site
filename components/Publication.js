@@ -10,7 +10,7 @@ import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { FONDS_PUB, tailleTexteFond } from '@/lib/fondsPublication';
-import { basculerEnregistrement, modifierPublication, basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
+import { voterSondage, basculerEnregistrement, modifierPublication, basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
 
 const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce', article: 'Article', opportunite: 'Opportunité', produit: 'Boutique', evenement: 'Événement', pub: 'Publicité' };
 
@@ -33,7 +33,7 @@ export function Avatar({ nom, photo, taille = 42, enLigne = false, agrandir = fa
 
 // Carte d'une publication. `onChange(pub)` met à jour la ligne, `onRetire(id)` la retire de la liste.
 export default function Publication({ pub, utilisateur, onChange, onRetire, detail = false }) {
-  const { t, langue } = useLangue();
+  const { t, langue, locale } = useLangue();
   const [menu, setMenu] = useState(false);
   const [sponsor, setSponsor] = useState(false);
   const [info, setInfo] = useState('');
@@ -113,6 +113,14 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         <Avatar nom={pub.source === 'pub' ? '📢' : pub.auteur_nom} photo={pub.auteur_photo} agrandir />
         <span className="element-info" style={{ flex: 1, minWidth: 0 }}>
           <span>{nom}{pub.lieu_id && pub.lieu_verifie ? <span className="verifie-icone" title={t('Profil vérifié')} style={{ marginLeft: 4 }}><Icone nom="verifie" taille={16} /></span> : null}</span>
+          {pub.humeur || (pub.identifies && pub.identifies.length) || pub.lieu_etiquette ? (
+            <span style={{ fontSize: 14 }}>
+              {pub.humeur ? <span>{pub.humeur}</span> : null}
+              {pub.identifies && pub.identifies.length ? <span> {t('avec')} {pub.identifies.map((x, k) => <span key={x.id}>{k ? ', ' : ''}<Link href={`/personne?id=${x.id}`} style={{ fontWeight: 700 }}>{x.nom}</Link></span>)}</span> : null}
+              {pub.lieu_etiquette ? <span> · 📍 {pub.lieu_tag ? <Link href={`/lieu?id=${pub.lieu_tag}`} style={{ fontWeight: 700 }}>{pub.lieu_etiquette}</Link> : pub.lieu_etiquette}</span> : null}
+            </span>
+          ) : null}
+          {pub.programme_le && new Date(pub.programme_le) > new Date() ? <span className="tag" style={{ justifySelf: 'start' }}>🕒 {t('Programmée pour')} {new Date(pub.programme_le).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}</span> : null}
           <span className="discret" style={{ fontSize: 13 }}>{ilYa(pub.cree_le, langue)}{pub.modifie_le ? ` · ${t('modifié')}` : ''}{etiquette ? ` · ${t(etiquette)}` : ''}{pub.audience === 'amis' ? ` · 👥 ${t('Amis')}` : pub.audience === 'moi' ? ` · 🔒 ${t('Moi seul')}` : ''}</span>
         </span>
         <span style={{ position: 'relative' }}>
@@ -148,7 +156,35 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
           <p style={{ margin: 0, color: '#fff', fontWeight: 800, fontSize: tailleTexteFond(pub.texte.length), lineHeight: 1.3, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', textShadow: '0 2px 6px rgba(0,0,0,.25)' }}>{pub.texte}</p>
         </div>
       ) : pub.texte ? <p className={`publication-texte${!pub.photo_url && !pub.video_url && pub.texte.length <= 90 ? ' grand' : ''}`}>{pub.texte}</p> : null}
-      {pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" decoding="async" /> : null}
+      {pub.photos && pub.photos.length > 1 ? (
+        <div style={{ display: 'grid', gap: 3, gridTemplateColumns: pub.photos.length === 2 ? '1fr 1fr' : pub.photos.length === 3 ? '2fr 1fr' : '1fr 1fr', gridAutoRows: pub.photos.length === 3 ? '120px' : '160px' }}>
+          {pub.photos.slice(0, 4).map((u, k) => (
+            <PhotoAgrandie key={u} src={u} style={{ position: 'relative', display: 'block', overflow: 'hidden', gridRow: pub.photos.length === 3 && k === 0 ? 'span 2' : undefined }}>
+              <img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              {k === 3 && pub.photos.length > 4 ? <span style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.5)', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 800 }}>+{pub.photos.length - 4}</span> : null}
+            </PhotoAgrandie>
+          ))}
+        </div>
+      ) : pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" decoding="async" /> : null}
+      {pub.sondage && pub.sondage.options ? (
+        <div style={{ padding: '0 14px 12px', display: 'grid', gap: 6 }}>
+          {pub.sondage.options.map((o, k) => {
+            const pct = pub.sondage.total ? Math.round((o.nb * 100) / pub.sondage.total) : 0;
+            const mien = pub.sondage.mon_vote === k;
+            const voter = async () => {
+              if (!connecte) { window.location.href = `/connexion?retour=${retour}`; return; }
+              try { onChange({ ...pub, sondage: await voterSondage(pub.id, k) }); } catch (e) { setInfo(e.message); }
+            };
+            return (
+              <button key={k} type="button" onClick={voter} style={{ position: 'relative', textAlign: 'left', border: mien ? '2px solid #1877F2' : '1px solid var(--trait)', borderRadius: 12, padding: '10px 12px', background: 'var(--surface)', color: 'inherit', cursor: 'pointer', overflow: 'hidden' }}>
+                {pub.sondage.mon_vote !== null && pub.sondage.mon_vote !== undefined ? <span style={{ position: 'absolute', inset: 0, width: `${pct}%`, background: 'rgba(24,119,242,.18)' }} /> : null}
+                <span style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 8 }}><span>{mien ? '✓ ' : ''}{o.texte}</span>{pub.sondage.mon_vote !== null && pub.sondage.mon_vote !== undefined ? <strong>{pct} %</strong> : null}</span>
+              </button>
+            );
+          })}
+          <span className="discret" style={{ fontSize: 13 }}>{pub.sondage.total} {t('votes')}</span>
+        </div>
+      ) : null}
       {pub.lien ? (/^https?:\/\//i.test(pub.lien)
         ? <a className="bouton secondaire petit" style={{ margin: '0 14px 10px', display: 'inline-block' }} href={pub.lien} target="_blank" rel="noopener noreferrer">{t('Voir')}</a>
         : <Link className="bouton secondaire petit" style={{ margin: '0 14px 10px', display: 'inline-block' }} href={pub.lien}>{t('Voir')}</Link>) : null}
