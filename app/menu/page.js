@@ -30,6 +30,7 @@ const RUBRIQUES = [
   { href: '/mes-paiements', icone: 'verifie', texte: 'Paiements', connecte: true },
   { href: '/abonnement', icone: 'etoile', texte: 'Abonnement', connecte: true },
   { href: '/proposer', icone: 'pin', texte: 'Proposer un lieu' },
+  { href: '/reglages', icone: 'menu', texte: 'Réglages' },
   { href: '/langue', icone: 'globe', texte: 'Langue' },
   { href: '/a-propos', icone: 'verifie', texte: 'À propos' },
   { href: '/contact', icone: 'message', texte: 'Contact' },

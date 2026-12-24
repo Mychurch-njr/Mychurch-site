@@ -23,7 +23,10 @@ export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="fr" className={`${inter.variable} ${manrope.variable}`}>
+    <html lang="fr" className={`${inter.variable} ${manrope.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{var d=document.documentElement,l=localStorage,t=l.getItem('mc-theme'),x=l.getItem('mc-texte');if(t==='clair')d.dataset.theme='light';if(t==='sombre')d.dataset.theme='dark';if(x==='petit'||x==='grand')d.dataset.texte=x;if(l.getItem('mc-eco')==='1')d.dataset.eco='1'}catch(e){}" }} />
+      </head>
       <body>
         <EnTete />
         <main>{children}</main>

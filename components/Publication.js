@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import PhotoAgrandie from '@/components/PhotoAgrandie';
 import { createPortal } from 'react-dom';
 import VideoAuto from '@/components/VideoAuto';
+import { useEco } from '@/lib/reglages';
 import SponsoriserPublication from '@/components/SponsoriserPublication';
 import { IcWA } from '@/components/Icones';
 import { useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { FONDS_PUB, tailleTexteFond } from '@/lib/fondsPublication';
-import { REACTIONS, reagir, reactionsPublication, partagerSurProfil, voterSondage, basculerEnregistrement, modifierPublication, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
+import { REACTIONS, reagir, reactionsPublication, partagerSurProfil, voterSondage, basculerEnregistrement, modifierPublication, bloquer, masquer, silencer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
 
 const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce', article: 'Article', opportunite: 'Opportunité', produit: 'Boutique', evenement: 'Événement', pub: 'Publicité' };
 
@@ -102,7 +103,15 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     setMenu(false);
     try { window.location.href = `/conversation?id=${await ouvrirConversation(pub.auteur)}`; } catch (e) { setInfo(e.message); }
   }
-  async function actionMasquer() { setMenu(false); await masquer(pub.id, utilisateur.id); onRetire(pub.id); }
+  const [moinsDeCa, setMoinsDeCa] = useState(false);
+  const eco = useEco();
+  const [voirPhoto, setVoirPhoto] = useState(false);
+  function actionMasquer() { setMenu(false); setMoinsDeCa(true); }
+  async function masquerAvec(raison) { setMoinsDeCa(false); await masquer(pub.id, utilisateur.id, raison); onRetire(pub.id); }
+  async function ne_plus_voir() {
+    setMoinsDeCa(false);
+    try { await silencer(pub.lieu_id ? 'lieu' : 'personne', pub.lieu_id || pub.auteur); onRetire(pub.id); } catch (e) { setInfo(e.message); }
+  }
   async function actionBloquer() {
     setMenu(false);
     if (!window.confirm(t('Bloquer cette personne ? Vous ne verrez plus ses publications ni ses commentaires.'))) return;
@@ -147,6 +156,20 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
 
   return (
     <article className="publication">
+      {moinsDeCa ? (
+        <div role="dialog" aria-modal="true" aria-label={t('Je ne veux pas voir ça')} onClick={() => setMoinsDeCa(false)} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div className="feuille" onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontSize: 18 }}>{t('Je ne veux pas voir ça')}</h2>
+            <p className="discret" style={{ margin: 0, fontSize: 13 }}>{t('Pourquoi ? Cela nous aide à améliorer votre fil.')}</p>
+            {[['Pas intéressé(e)'], ['Je vois trop de publications comme celle-ci'], ['Contenu qui me dérange'], ['Spam ou publicité']].map(([r]) => (
+              <button key={r} type="button" className="bouton secondaire plein" onClick={() => masquerAvec(r)}>{t(r)}</button>
+            ))}
+            {!miroir || pub.lieu_id ? <button type="button" className="bouton secondaire plein" onClick={ne_plus_voir}>{pub.lieu_id ? `${t('Ne plus voir')} ${pub.lieu_nom || t('cette église')}` : `${t('Ne plus voir')} ${pub.auteur_nom || t('cette personne')}`}</button> : null}
+            <button type="button" className="bouton secondaire plein" onClick={() => { setMoinsDeCa(false); actionSignaler(); }}>{t('Signaler')}</button>
+            <button type="button" className="bouton plein" onClick={() => setMoinsDeCa(false)}>{t('Annuler')}</button>
+          </div>
+        </div>
+      ) : null}
       {sponsor ? <SponsoriserPublication publicationId={pub.id} utilisateur={utilisateur} onFerme={() => setSponsor(false)} /> : null}
       <header className="publication-tete">
         <Avatar nom={pub.source === 'pub' ? '📢' : pub.auteur_nom} photo={pub.auteur_photo} agrandir />
@@ -171,7 +194,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
                 <>
                   <li><button type="button" onClick={actionSignaler}>{t('Signaler')}</button></li>
                   {connecte && !pub.lieu_id && !miroir ? <li><button type="button" onClick={actionEcrire}>{t('Écrire un message')}</button></li> : null}
-                  {connecte ? <li><button type="button" onClick={actionMasquer}>{t('Masquer cette publication')}</button></li> : null}
+                  {connecte ? <li><button type="button" onClick={actionMasquer}>{t('Je ne veux pas voir ça')}</button></li> : null}
                   {connecte && !miroir ? <li><button type="button" onClick={actionBloquer}>{t('Bloquer cette personne')}</button></li> : null}
                 </>
               )}
@@ -206,7 +229,9 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
           )}
         </div>
       ) : null}
-      {(pub.photos && pub.photos.length > 1) || pub.photo_url ? (
+      {eco && !voirPhoto && ((pub.photos && pub.photos.length > 1) || pub.photo_url) ? (
+        <button type="button" className="bouton secondaire" style={{ margin: '4px 14px' }} onClick={() => setVoirPhoto(true)}>{t('Afficher la photo (économie de données)')}</button>
+      ) : (pub.photos && pub.photos.length > 1) || pub.photo_url ? (
         <div style={{ position: 'relative' }}>
       {pub.photos && pub.photos.length > 1 ? (
         <div style={{ display: 'grid', gap: 3, gridTemplateColumns: pub.photos.length === 2 ? '1fr 1fr' : pub.photos.length === 3 ? '2fr 1fr' : '1fr 1fr', gridAutoRows: pub.photos.length === 3 ? '120px' : '160px' }}>
