@@ -2,15 +2,16 @@
 
 import { supabase } from '@/lib/supabase';
 import PhotoAgrandie from '@/components/PhotoAgrandie';
+import { createPortal } from 'react-dom';
 import SponsoriserPublication from '@/components/SponsoriserPublication';
 import { IcWA } from '@/components/Icones';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { FONDS_PUB, tailleTexteFond } from '@/lib/fondsPublication';
-import { voterSondage, basculerEnregistrement, modifierPublication, basculerJaime, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
+import { REACTIONS, reagir, reactionsPublication, partagerSurProfil, voterSondage, basculerEnregistrement, modifierPublication, bloquer, masquer, partagerPublication, signaler, supprimerPublication, ilYa } from '@/lib/social';
 
 const TYPES = { publication: null, temoignage: 'Témoignage', annonce: 'Annonce', article: 'Article', opportunite: 'Opportunité', produit: 'Boutique', evenement: 'Événement', pub: 'Publicité' };
 
@@ -37,18 +38,50 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
   const [menu, setMenu] = useState(false);
   const [sponsor, setSponsor] = useState(false);
   const [info, setInfo] = useState('');
+  const [picker, setPicker] = useState(false);
+  const [listeReac, setListeReac] = useState(null);
+  const [filtreReac, setFiltreReac] = useState('tous');
+  const [partageOuvert, setPartageOuvert] = useState(false);
+  const [pt, setPt] = useState({ texte: '', audience: 'public' });
+  const minuteur = useRef(null);
+  const long = useRef(false);
   const [edition, setEdition] = useState(false);
   const [ed, setEd] = useState({ texte: '', audience: 'public', commentaires: 'tous' });
   const connecte = !!utilisateur;
   const retour = encodeURIComponent(`/publication?id=${pub.id}`);
 
-  async function aimer() {
+  function appliquer(base, nouveau) {
+    const r = { ...(base.reactions || {}) };
+    const prev = base.ma_reaction;
+    if (prev) { r[prev] = (r[prev] || 1) - 1; if (r[prev] <= 0) delete r[prev]; }
+    if (nouveau) r[nouveau] = (r[nouveau] || 0) + 1;
+    return { ...base, ma_reaction: nouveau, jaime: !!nouveau, reactions: r, nb_jaimes: Object.values(r).reduce((x, y) => x + y, 0) };
+  }
+  async function choisir(type) {
+    setPicker(false);
     if (!connecte) { window.location.href = `/connexion?retour=${retour}`; return; }
-    const actuel = pub.jaime;
-    onChange({ ...pub, jaime: !actuel, nb_jaimes: pub.nb_jaimes + (actuel ? -1 : 1) });
-    await basculerJaime(pub.id, utilisateur.id, actuel);
+    const original = pub;
+    const nouveau = type === pub.ma_reaction ? null : type;
+    onChange(appliquer(pub, nouveau));
+    try { await reagir(pub.id, nouveau); } catch (e) { onChange(original); setInfo(e.message); }
+  }
+  function debutAppui() { long.current = false; clearTimeout(minuteur.current); minuteur.current = setTimeout(() => { long.current = true; setPicker(true); }, 420); }
+  function finAppui() { clearTimeout(minuteur.current); }
+  function toucherReaction() { if (long.current) { long.current = false; return; } choisir(pub.ma_reaction ? pub.ma_reaction : 'jaime'); }
+  async function ouvrirListe() {
+    setFiltreReac('tous'); setListeReac([]);
+    try { setListeReac(await reactionsPublication(pub.id)); } catch (e) { setListeReac(null); setInfo(e.message); }
+  }
+  async function publierPartage() {
+    try { await partagerSurProfil(pub.id, pt.texte, pt.audience); setPartageOuvert(false); setPt({ texte: '', audience: 'public' }); onChange({ ...pub, nb_partages: (pub.nb_partages || 0) + 1 }); setInfo(t('Publication partagée sur votre profil.')); } catch (e) { setInfo(e.message); }
   }
   async function partager() {
+    if (connecte && pub.audience === 'public' && !(pub.programme_le && new Date(pub.programme_le) > new Date())) { setPartageOuvert(true); return; }
+    const r = await partagerPublication(pub.id, pub.texte);
+    if (r === 'copie') { setInfo(t('Lien copié')); setTimeout(() => setInfo(''), 2000); }
+  }
+  async function envoyerLien() {
+    setPartageOuvert(false);
     const r = await partagerPublication(pub.id, pub.texte);
     if (r === 'copie') { setInfo(t('Lien copié')); setTimeout(() => setInfo(''), 2000); }
   }
@@ -155,7 +188,18 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         <div style={{ background: FONDS_PUB[pub.fond].c, minHeight: 260, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
           <p style={{ margin: 0, color: '#fff', fontWeight: 800, fontSize: tailleTexteFond(pub.texte.length), lineHeight: 1.3, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', textShadow: '0 2px 6px rgba(0,0,0,.25)' }}>{pub.texte}</p>
         </div>
-      ) : pub.texte ? <p className={`publication-texte${!pub.photo_url && !pub.video_url && pub.texte.length <= 90 ? ' grand' : ''}`}>{pub.texte}</p> : null}
+        ) : pub.texte && pub.texte !== '↻' ? <p className={`publication-texte${!pub.photo_url && !pub.video_url && pub.texte.length <= 90 ? ' grand' : ''}`}>{pub.texte}</p> : null}
+      {pub.partage ? (
+        <div style={{ margin: '0 14px 12px', border: '1px solid var(--trait)', borderRadius: 14, overflow: 'hidden' }}>
+          {pub.partage.indisponible ? <p className="discret" style={{ margin: 0, padding: 12 }}>{t('Ce contenu n’est plus disponible.')}</p> : (
+            <Link href={`/publication?id=${pub.partage.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'grid' }}>
+              <span className="ligne" style={{ gap: 8, padding: '10px 12px' }}><Avatar nom={pub.partage.auteur_nom} photo={pub.partage.auteur_photo} taille={32} /><span><strong>{pub.partage.auteur_nom === 'Un fidèle' ? t('Un fidèle') : pub.partage.auteur_nom}</strong><br /><span className="discret" style={{ fontSize: 12 }}>{ilYa(pub.partage.cree_le, langue)}</span></span></span>
+              {pub.partage.texte ? <span style={{ padding: '0 12px 10px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{pub.partage.texte}</span> : null}
+              {pub.partage.photo_url ? <img src={pub.partage.photo_url} alt="" loading="lazy" style={{ width: '100%', maxHeight: 320, objectFit: 'cover' }} /> : null}
+            </Link>
+          )}
+        </div>
+      ) : null}
       {pub.photos && pub.photos.length > 1 ? (
         <div style={{ display: 'grid', gap: 3, gridTemplateColumns: pub.photos.length === 2 ? '1fr 1fr' : pub.photos.length === 3 ? '2fr 1fr' : '1fr 1fr', gridAutoRows: pub.photos.length === 3 ? '120px' : '160px' }}>
           {pub.photos.slice(0, 4).map((u, k) => (
@@ -190,16 +234,28 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         : <Link className="bouton secondaire petit" style={{ margin: '0 14px 10px', display: 'inline-block' }} href={pub.lien}>{t('Voir')}</Link>) : null}
       {pub.video_url ? <video className="publication-video" src={pub.video_url} poster={pub.video_poster || undefined} controls playsInline preload="none" /> : null}
 
-      {pub.nb_jaimes > 0 || pub.nb_commentaires > 0 ? (
+      {pub.nb_jaimes > 0 || pub.nb_commentaires > 0 || pub.nb_partages > 0 ? (
         <div className="publication-compteurs">
-          <span>{pub.nb_jaimes > 0 ? <><span className="publication-coeur" aria-hidden="true"><IcWA n="coeurPlein" t={12} /></span> {pub.nb_jaimes}</> : null}</span>
-          <span>{pub.nb_commentaires > 0 ? `${pub.nb_commentaires} ${t('commentaires')}` : null}</span>
+          <button type="button" onClick={ouvrirListe} style={{ background: 'none', border: 0, padding: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            {pub.nb_jaimes > 0 ? <>
+              <span aria-hidden="true" style={{ display: 'inline-flex' }}>{Object.entries(pub.reactions || {}).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => <span key={k} style={{ fontSize: 15, marginRight: -3 }}>{REACTIONS[k] ? REACTIONS[k].e : '👍'}</span>)}</span>
+              <span style={{ marginLeft: 6 }}>{pub.nb_jaimes}</span></> : null}
+          </button>
+          <span>{pub.nb_commentaires > 0 ? `${pub.nb_commentaires} ${t('commentaires')}` : null}{pub.nb_partages > 0 ? ` · ${pub.nb_partages} ${t('partages')}` : ''}</span>
         </div>
       ) : null}
       <footer className="publication-actions">
-        <button type="button" aria-pressed={pub.jaime} onClick={aimer} className={pub.jaime ? 'actif' : undefined}>
-          <Icone nom="coeur" rempli={pub.jaime} taille={20} /> <span>{t('J’aime')}</span>
-        </button>
+        <span style={{ position: 'relative', flex: 1, display: 'flex' }}>
+          {picker ? (
+            <span role="menu" style={{ position: 'absolute', bottom: 52, left: 0, zIndex: 20, display: 'flex', gap: 4, background: 'var(--surface)', border: '1px solid var(--trait)', borderRadius: 999, padding: '6px 10px', boxShadow: '0 4px 18px rgba(0,0,0,.25)' }}>
+              {Object.entries(REACTIONS).map(([k, r]) => <button key={k} type="button" aria-label={t(r.l)} title={t(r.l)} onClick={() => choisir(k)} style={{ background: 'none', border: 0, fontSize: 30, cursor: 'pointer', padding: '0 3px', transition: 'transform .12s' }}>{r.e}</button>)}
+            </span>
+          ) : null}
+          <button type="button" aria-pressed={!!pub.ma_reaction} onPointerDown={debutAppui} onPointerUp={finAppui} onPointerLeave={finAppui} onPointerCancel={finAppui} onContextMenu={(e) => e.preventDefault()} onClick={toucherReaction}
+            style={{ flex: 1, color: pub.ma_reaction && REACTIONS[pub.ma_reaction] ? REACTIONS[pub.ma_reaction].c : undefined, fontWeight: pub.ma_reaction ? 800 : undefined, userSelect: 'none', WebkitUserSelect: 'none' }}>
+            {pub.ma_reaction && REACTIONS[pub.ma_reaction] ? <span style={{ fontSize: 20 }}>{REACTIONS[pub.ma_reaction].e}</span> : <Icone nom="coeur" taille={20} />} <span>{pub.ma_reaction && REACTIONS[pub.ma_reaction] ? t(REACTIONS[pub.ma_reaction].l) : t('J’aime')}</span>
+          </button>
+        </span>
         {detail ? (
           <span className="discret" style={{ flex: 1, textAlign: 'center', alignSelf: 'center' }}>{t('Commenter')} ↓</span>
         ) : (
@@ -207,6 +263,38 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
         )}
         <button type="button" onClick={partager}><Icone nom="partage" taille={20} /> <span>{t('Partager')}</span></button>
       </footer>
+      {picker ? <button type="button" aria-label={t('Fermer')} onClick={() => setPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 10, background: 'transparent', border: 0 }} /> : null}
+      {listeReac && typeof document !== 'undefined' ? createPortal(
+        <div role="dialog" aria-modal="true" onClick={() => setListeReac(null)} style={{ position: 'fixed', inset: 0, zIndex: 120, background: 'rgba(0,0,0,.6)', display: 'grid', alignItems: 'end' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface, #fff)', color: 'var(--texte, #111)', borderRadius: '18px 18px 0 0', maxHeight: '75vh', overflowY: 'auto', padding: 14, display: 'grid', gap: 10, maxWidth: 680, width: '100%', margin: '0 auto' }}>
+            <div className="ligne entre"><strong>{t('Réactions')}</strong><button type="button" aria-label={t('Fermer')} onClick={() => setListeReac(null)} style={{ background: 'none', border: 0, fontSize: 26, cursor: 'pointer', color: 'inherit' }}>×</button></div>
+            <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
+              {['tous', ...Object.keys(REACTIONS).filter((k) => listeReac.some((x) => x.reaction === k))].map((k) => (
+                <button key={k} type="button" onClick={() => setFiltreReac(k)} style={{ flex: 'none', border: 0, borderBottom: filtreReac === k ? '3px solid #1877F2' : '3px solid transparent', background: 'none', color: 'inherit', fontWeight: 700, padding: '8px 10px', cursor: 'pointer' }}>
+                  {k === 'tous' ? `${t('Tous')} ${listeReac.length}` : `${REACTIONS[k].e} ${listeReac.filter((x) => x.reaction === k).length}`}
+                </button>
+              ))}
+            </div>
+            {listeReac.length === 0 ? <span className="discret">{t('Chargement…')}</span> : listeReac.filter((x) => filtreReac === 'tous' || x.reaction === filtreReac).map((x) => (
+              <Link key={x.utilisateur} href={`/personne?id=${x.utilisateur}`} className="ligne" style={{ gap: 10, textDecoration: 'none', color: 'inherit' }}>
+                <span style={{ position: 'relative' }}><Avatar nom={x.nom} photo={x.photo_url} taille={40} /><span style={{ position: 'absolute', right: -4, bottom: -4, fontSize: 16 }}>{REACTIONS[x.reaction] ? REACTIONS[x.reaction].e : '👍'}</span></span>
+                <strong>{x.nom === 'Un fidèle' ? t('Un fidèle') : x.nom}</strong>
+              </Link>
+            ))}
+          </div>
+        </div>, document.body) : null}
+      {partageOuvert && typeof document !== 'undefined' ? createPortal(
+        <div role="dialog" aria-modal="true" onClick={() => setPartageOuvert(false)} style={{ position: 'fixed', inset: 0, zIndex: 120, background: 'rgba(0,0,0,.6)', display: 'grid', alignItems: 'end' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface, #fff)', color: 'var(--texte, #111)', borderRadius: '18px 18px 0 0', padding: 14, display: 'grid', gap: 10, maxWidth: 680, width: '100%', margin: '0 auto' }}>
+            <div className="ligne entre"><strong>{t('Partager cette publication')}</strong><button type="button" aria-label={t('Fermer')} onClick={() => setPartageOuvert(false)} style={{ background: 'none', border: 0, fontSize: 26, cursor: 'pointer', color: 'inherit' }}>×</button></div>
+            <textarea value={pt.texte} maxLength={2000} placeholder={t('Dites quelque chose à ce sujet…')} onChange={(e) => setPt({ ...pt, texte: e.target.value })} style={{ minHeight: 80, borderRadius: 12, border: '1px solid var(--trait)', padding: 10, font: 'inherit', background: 'var(--fond)', color: 'inherit' }} />
+            <div className="ligne" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <select value={pt.audience} onChange={(e) => setPt({ ...pt, audience: e.target.value })} aria-label={t('Qui peut voir ?')}><option value="public">🌍 {t('Public')}</option><option value="amis">👥 {t('Amis')}</option><option value="moi">🔒 {t('Moi seul')}</option></select>
+              <button type="button" className="bouton" onClick={publierPartage}>{t('Partager sur mon profil')}</button>
+            </div>
+            <button type="button" className="bouton secondaire" onClick={envoyerLien}>{t('Envoyer le lien')}</button>
+          </div>
+        </div>, document.body) : null}
       {info ? <span role="status" className="discret" style={{ padding: '0 14px 10px', fontSize: 13 }}>{info}</span> : null}
     </article>
   );

@@ -19,7 +19,7 @@ import EditeurPublication from '@/components/EditeurPublication';
 export default function Communaute() {
   const { t } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
-  const [onglet, setOnglet] = useState('tous');
+  const [onglet, setOnglet] = useState('vous');
   const [liste, setListe] = useState(null);
   const [encore, setEncore] = useState(false);
   const [erreur, setErreur] = useState('');
@@ -34,7 +34,7 @@ export default function Communaute() {
     if (!supabase) return;
     setErreur('');
     try {
-      const d = await chargerFil({ suivis: onglet === 'suivis' });
+      const d = await chargerFil({ suivis: onglet === 'suivis', tri: onglet === 'vous' ? 'pour_vous' : 'recent' });
       setListe(d); setEncore(d.length === PAR_PAGE);
     } catch (e) { setErreur(e.message); setListe([]); }
     // Publications sponsorisées : visibles par tous les comptes, en tête, quel que soit l'onglet
@@ -50,7 +50,9 @@ export default function Communaute() {
 
   async function plus() {
     const dernier = liste[liste.length - 1];
-    const d = await chargerFil({ avant: dernier.cree_le, suivis: onglet === 'suivis' });
+    const d = onglet === 'vous'
+      ? await chargerFil({ tri: 'pour_vous', decalage: liste.length })
+      : await chargerFil({ avant: dernier.cree_le, suivis: onglet === 'suivis' });
     setListe([...liste, ...d]); setEncore(d.length === PAR_PAGE);
   }
 
@@ -80,7 +82,8 @@ export default function Communaute() {
       ) : null}
 
       <div className="ligne" role="tablist">
-        <button type="button" role="tab" aria-selected={onglet === 'tous'} className={`bouton petit ${onglet === 'tous' ? '' : 'secondaire'}`} onClick={() => setOnglet('tous')}>{t('Pour vous')}</button>
+        <button type="button" role="tab" aria-selected={onglet === 'vous'} className={`bouton petit ${onglet === 'vous' ? '' : 'secondaire'}`} onClick={() => setOnglet('vous')}>{t('Pour vous')}</button>
+        <button type="button" role="tab" aria-selected={onglet === 'tous'} className={`bouton petit ${onglet === 'tous' ? '' : 'secondaire'}`} onClick={() => setOnglet('tous')}>{t('Récentes')}</button>
         <button type="button" role="tab" aria-selected={onglet === 'suivis'} className={`bouton petit ${onglet === 'suivis' ? '' : 'secondaire'}`} onClick={() => setOnglet('suivis')}>{t('Mes églises')}</button>
       </div>
 
