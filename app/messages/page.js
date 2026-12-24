@@ -9,7 +9,8 @@ import { NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
 import { useLangue } from '@/lib/i18n';
 import { ilYa } from '@/lib/social';
-import { mesConversationsV2, creerGroupe, rejoindreGroupe, photosDe } from '@/lib/messagerie';
+import { mesConversationsV2, creerGroupe, rejoindreGroupe, photosDe, ouvrirConversation } from '@/lib/messagerie';
+import { mesAmis } from '@/lib/amis';
 import { Avatar } from '@/components/Publication';
 import { usePresences } from '@/lib/presence';
 
@@ -24,6 +25,11 @@ export default function Messages() {
   const [msg, setMsg] = useState('');
   const [photos, setPhotos] = useState({});
   const [filtre, setFiltre] = useState('');
+  const [amis, setAmis] = useState([]);
+  const presAmis = usePresences(amis.map((a) => a.id));
+  useEffect(() => { if (supabase && utilisateur) mesAmis().then(setAmis).catch(() => {}); }, [utilisateur]);
+  const enLigne = amis.filter((a) => presAmis[a.id] && presAmis[a.id].en_ligne);
+  async function ecrireA(id) { try { router.push(`/conversation?id=${await ouvrirConversation(id)}`); } catch (e) { setMsg(e.message); } }
   const presences = usePresences((liste || []).filter((c) => c.type === 'prive').map((c) => c.autre));
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/messages'); }, [charge, utilisateur, router]);
@@ -60,6 +66,16 @@ export default function Messages() {
   return (
     <div className="conteneur section" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <h1 style={{ fontSize: 26 }}>{t('Messages')}</h1>
+      {enLigne.length ? (
+        <div style={{ display: 'flex', gap: 14, overflowX: 'auto', padding: '2px 2px 6px', scrollbarWidth: 'none' }} aria-label={t('Amis en ligne')}>
+          {enLigne.map((a) => (
+            <button key={a.id} type="button" onClick={() => ecrireA(a.id)} style={{ flex: 'none', width: 64, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+              <Avatar nom={a.nom} photo={a.photo_url} taille={56} enLigne />
+              <span style={{ fontSize: 12, maxWidth: 64, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(a.nom || '').split(' ')[0]}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {erreur ? <div className="encadre">{t('Impossible de charger')} : {erreur}</div> : null}
       {liste && liste.length ? (
         <input type="search" aria-label={t('Rechercher une conversation')} placeholder={t('Rechercher une conversation')} value={filtre} onChange={(e) => setFiltre(e.target.value)}

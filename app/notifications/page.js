@@ -13,7 +13,7 @@ import { ilYa } from '@/lib/social';
 import { Avatar } from '@/components/Publication';
 import ActiverNotifications from '@/components/ActiverNotifications';
 
-const FILTRES = [['tout', 'Toutes'], ['perso', 'Pour moi'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
+const FILTRES = [['tout', 'Toutes'], ['nonlues', 'Non lues'], ['perso', 'Pour moi'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
 
 export default function Notifications() {
   const { t: tr, locale, langue } = useLangue();
@@ -121,7 +121,14 @@ export default function Notifications() {
   }, [utilisateur, charge, locale]);
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
-  const visibles = filtre === 'perso' ? [] : (items || []).filter((i) => filtre === 'tout' || i.genre === filtre);
+  const persoSeul = filtre === 'perso' || filtre === 'nonlues';
+  const nonlue = (n) => nouvelles.includes(n.id) || !n.lue;
+  const source = filtre === 'nonlues' ? perso.filter(nonlue) : perso;
+  const debutJour = new Date(); debutJour.setHours(0, 0, 0, 0);
+  const debutSemaine = new Date(debutJour.getTime() - 6 * 86400000);
+  const groupes = [[tr('Aujourd’hui'), source.filter((n) => new Date(n.cree_le) >= debutJour)], [tr('Cette semaine'), source.filter((n) => new Date(n.cree_le) < debutJour && new Date(n.cree_le) >= debutSemaine)], [tr('Avant'), source.filter((n) => new Date(n.cree_le) < debutSemaine)]];
+  const premier = groupes.findIndex(([, l]) => l.length);
+  const visibles = persoSeul ? [] : (items || []).filter((i) => filtre === 'tout' || i.genre === filtre);
 
   return (
     <div className="conteneur section" style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -133,13 +140,13 @@ export default function Notifications() {
       {charge && !utilisateur ? (
         <div className="encadre ligne entre"><span>{tr('Connectez-vous et suivez des lieux pour recevoir leurs nouveautés. Voici les dernières actualités publiques.')}</span><Link className="bouton petit" href="/connexion?retour=/notifications">{tr('Se connecter')}</Link></div>
       ) : null}
-      {utilisateur && perso.length > 0 && (filtre === 'tout' || filtre === 'perso') ? (
+      {utilisateur && perso.length > 0 && (filtre === 'tout' || persoSeul) ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {[[tr('Nouvelles'), perso.filter((n) => nouvelles.includes(n.id) || !n.lue)], [tr('Plus tôt'), perso.filter((n) => n.lue && !nouvelles.includes(n.id))]].map(([titre, liste], g) => (liste.length ? (
+          {groupes.map(([titre, liste], g) => (liste.length ? (
             <section key={g} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="ligne entre" style={{ padding: '6px 2px' }}>
                 <strong style={{ fontSize: 17 }}>{titre}</strong>
-                {g === 0 && nouvelles.length > 0 ? <button type="button" onClick={toutLu} style={{ background: 'none', border: 0, color: 'var(--marque-2)', fontWeight: 600, cursor: 'pointer', font: 'inherit' }}>{tr('Tout marquer comme lu')}</button> : null}
+                {g === premier && nouvelles.length > 0 ? <button type="button" onClick={toutLu} style={{ background: 'none', border: 0, color: 'var(--marque-2)', fontWeight: 600, cursor: 'pointer', font: 'inherit' }}>{tr('Tout marquer comme lu')}</button> : null}
               </div>
               {liste.map((n) => {
                 const nouv = nouvelles.includes(n.id) || !n.lue; const bd = BADGE(n.type);
@@ -163,9 +170,9 @@ export default function Notifications() {
           ) : null))}
         </div>
       ) : null}
-      {filtre === 'perso' && utilisateur && !perso.length ? <div className="vide">{tr('Rien de nouveau pour le moment.')}</div> : null}
-      {filtre === 'perso' && !utilisateur ? <div className="vide">{tr('Connectez-vous pour voir vos notifications personnelles.')}</div> : null}
-      {filtre === 'perso' ? null : items === null ? <p className="discret">{tr('Chargement…')}</p> : visibles.length ? (
+      {persoSeul && utilisateur && !source.length ? <div className="vide">{tr('Rien de nouveau pour le moment.')}</div> : null}
+      {persoSeul && !utilisateur ? <div className="vide">{tr('Connectez-vous pour voir vos notifications personnelles.')}</div> : null}
+      {persoSeul ? null : items === null ? <p className="discret">{tr('Chargement…')}</p> : visibles.length ? (
         <div className="liste">
           {visibles.map((i) => (
             <Link key={i.cle} href={i.lien || `/lieu?id=${i.lieu}`} className="element" style={{ textDecoration: 'none' }}>

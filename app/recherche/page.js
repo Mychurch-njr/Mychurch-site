@@ -9,12 +9,15 @@ import { useLangue } from '@/lib/i18n';
 import { KINSHASA, RAYONS, formatKm } from '@/lib/outils';
 import { ElementLieu, NonConfigure } from '@/components/Elements';
 import Icone from '@/components/Icones';
+import RechercheTout from '@/components/RechercheTout';
 import { lireCache, ecrireCache } from '@/lib/cache';
 
 const Carte = dynamic(() => import('@/components/Carte'), {
   ssr: false,
   loading: () => <div className="carte" style={{ height: 300 }} />,
 });
+
+const ONGLETS = [['tout', 'Tout'], ['personnes', 'Personnes'], ['eglises', 'Églises'], ['publications', 'Publications'], ['photos', 'Photos'], ['medias', 'Médias']];
 
 export default function PageRecherche() {
   return (
@@ -35,6 +38,7 @@ function Recherche() {
   const [lieux, setLieux] = useState(null);
   const [plusProche, setPlusProche] = useState(null);
   const [erreur, setErreur] = useState('');
+  const [onglet, setOnglet] = useState('tout');
 
   useEffect(() => {
     if (!supabase) return;
@@ -86,6 +90,14 @@ function Recherche() {
         <input id="texte" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t('Nom, communauté, ville…')} />
       </form>
 
+      <div className="puces" role="tablist" aria-label="Type de résultat" style={{ overflowX: 'auto', flexWrap: 'nowrap' }}>
+        {ONGLETS.map(([k, nom]) => <button key={k} type="button" role="tab" className="puce" aria-selected={onglet === k} aria-pressed={onglet === k} onClick={() => setOnglet(k)} style={{ flex: 'none' }}>{t(nom)}</button>)}
+      </div>
+      {onglet !== 'tout' && onglet !== 'eglises' ? <RechercheTout texte={texte} onglet={onglet} onVoirPlus={setOnglet} /> : null}
+
+      {onglet === 'tout' || onglet === 'eglises' ? <>
+      {onglet === 'eglises' ? (
+      <>
       <div className="filtres">
         <strong style={{ marginRight: 4 }}>{t('Filtres')}</strong>
         <select aria-label="Confession" value={confession} onChange={(e) => setConfession(e.target.value)}>
@@ -99,8 +111,20 @@ function Recherche() {
         <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer', marginLeft: 'auto' }} onClick={reinitialiser}>{t('Réinitialiser')}</button>
       </div>
       {geo ? <p className="discret" style={{ margin: 0 }}>{geo}</p> : null}
+      </>
+      ) : null}
 
-      {!supabase ? <NonConfigure /> : (
+      {onglet === 'tout' && supabase ? (
+        <>
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div className="ligne entre"><strong>{t('Églises')}</strong>{affiches.length > 5 ? <button type="button" className="voir-tout" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => setOnglet('eglises')}>{t('Voir tout ›')}</button> : null}</div>
+            <div className="liste">{affiches.slice(0, 5).map((l) => <ElementLieu key={l.id} lieu={l} />)}</div>
+            {lieux && !affiches.length ? <p className="discret">{t('Aucun résultat.')}</p> : null}
+          </section>
+          {texte.trim().length >= 2 ? <RechercheTout texte={texte} onglet="tout" onVoirPlus={setOnglet} /> : null}
+        </>
+      ) : null}
+      {onglet === 'eglises' ? (!supabase ? <NonConfigure /> : (
         <div className="recherche-grille" aria-live="polite">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, order: 2 }} id="resultats">
             <div className="ligne entre">
@@ -126,7 +150,8 @@ function Recherche() {
             <a className="bouton plein" href="#resultats" style={{ display: 'inline-flex' }}>{t('Voir les résultats')} ({affiches.length})</a>
           </div>
         </div>
-      )}
+      )) : null}
+      </> : null}
     </div>
   );
 }
