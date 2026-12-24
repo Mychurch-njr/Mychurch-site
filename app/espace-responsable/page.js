@@ -1,5 +1,6 @@
 'use client';
 
+import DirectEglise from '@/components/DirectEglise';
 import { payer, usePrix, libellePrix } from '@/lib/paiement';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -148,6 +149,7 @@ function Lieu({ lieu }) {
         <h2 style={{ fontSize: 22 }}>{lieu.nom}</h2>
         <span className="ligne"><Statut statut={lieu.statut} /><Link className="bouton secondaire petit" href={`/lieu?id=${lieu.id}`}>Voir la fiche</Link></span>
       </div>
+      <DirectEglise lieu={lieu} />
 
       <div className="stat-completude discret">Profil complété à {completude} %</div>
       <GestionEglise lieu={lieu} />

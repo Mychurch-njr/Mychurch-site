@@ -157,6 +157,8 @@ export default function StoriesBarre() {
   const [eglises, setEglises] = useState([]);
   const [info, setInfo] = useState('');
   const [moiPhoto, setMoiPhoto] = useState(null);
+  const [directs, setDirects] = useState([]);
+  useEffect(() => { if (supabase) supabase.rpc('directs_actifs').then((r) => setDirects(r.error ? [] : r.data || []), () => {}); }, []);
   useEffect(() => { if (utilisateur && new URLSearchParams(window.location.search).get('story')) setChoix(true); }, [utilisateur]);
 
   const charger = useCallback(() => { if (supabase) storiesActives().then(setGroupes).catch(() => setGroupes([])); }, []);
@@ -170,7 +172,7 @@ export default function StoriesBarre() {
 
   if (!supabase) return null;
   const liste = groupes || [];
-  if (!utilisateur && !liste.length) return null;
+  if (!utilisateur && !liste.length && !directs.length) return null;
   const moi = utilisateur ? `u:${utilisateur.id}` : null;
   const W = 112; const Ht = 190;
   const carte = { position: 'relative', flex: 'none', width: W, height: Ht, borderRadius: 14, overflow: 'hidden', border: 0, padding: 0, cursor: 'pointer', color: '#fff', background: '#1B2647', boxShadow: '0 2px 8px rgba(0,0,0,.18)', textAlign: 'left' };
@@ -187,6 +189,14 @@ export default function StoriesBarre() {
             <span style={{ height: Ht * 0.38, display: 'grid', placeItems: 'end center', paddingBottom: 8, fontSize: 12, fontWeight: 700 }}>{t('Créer une story')}</span>
           </button>
         ) : null}
+        {directs.map((d) => (
+          <a key={`d${d.id}`} href={`/direct?id=${d.id}`} style={{ ...carte, textDecoration: 'none', display: 'block', outline: '3px solid #D92D20', outlineOffset: -3 }} aria-label={`${t('En direct')} : ${d.lieu_nom}`}>
+            {d.lieu_photo ? <img src={d.lieu_photo} alt="" loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+            <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 35%, transparent 55%, rgba(0,0,0,.7) 100%)' }} />
+            <span style={{ position: 'absolute', left: 8, top: 8, background: '#D92D20', color: '#fff', borderRadius: 6, padding: '1px 7px', fontSize: 11, fontWeight: 800 }}>● {t('DIRECT')}</span>
+            <span style={{ position: 'absolute', left: 8, right: 8, bottom: 8, fontSize: 12, fontWeight: 700, lineHeight: 1.2 }}>{d.lieu_nom}</span>
+          </a>
+        ))}
         {liste.map((gr, k) => (
           <button key={gr.cle} type="button" onClick={() => setOuvert(k)} style={carte} aria-label={gr.nom}>
             {gr.miniature ? <img src={gr.miniature} alt="" loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}

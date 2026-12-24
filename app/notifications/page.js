@@ -36,6 +36,7 @@ export default function Notifications() {
       case 'partage': return <>{nom} {tr('a partagé votre publication')} : « {n.detail} »</>;
       case 'identifie': return <>{nom} {tr('vous a identifié(e) dans une publication')} : « {n.detail} »</>;
       case 'abo_rappel': return <>{tr('Votre abonnement responsable arrive à échéance')} : {det}. <a href="/abonnement">{tr('Renouveler')}</a></>;
+      case 'eglise_direct': return <>{det} {tr('est en direct maintenant')}</>;
       case 'media_article': return <>{det} {tr('a publié un nouvel article')}</>;
       case 'eglise_publie': return <>{det} {tr('a publié une nouvelle publication')}</>;
       case 'eglise_evenement': return <>{tr('Nouvel événement')} : {det}</>;

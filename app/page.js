@@ -14,6 +14,7 @@ import ALaUne from '@/components/ALaUne';
 import PubsDefilantes from '@/components/PubsDefilantes';
 import EglisesEnAvant from '@/components/EglisesEnAvant';
 import StoriesBarre from '@/components/StoriesBarre';
+import BandeauDirect from '@/components/BandeauDirect';
 
 const TUILES = [
   { href: '/carte', texte: 'Carte', icone: 'pin', fond: '#16348C' },
@@ -99,7 +100,7 @@ export default function Accueil() {
         </div>
       </section>
 
-      <section className="section" style={{ paddingBottom: 0 }}><div className="conteneur"><StoriesBarre /></div></section>
+      <section className="section" style={{ paddingBottom: 0 }}><div className="conteneur" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}><BandeauDirect /><StoriesBarre /></div></section>
 
       <PubsDefilantes />
       <EglisesEnAvant />
