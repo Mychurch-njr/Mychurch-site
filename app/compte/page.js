@@ -19,12 +19,14 @@ export default function Compte() {
   const [roles, setRoles] = useState([]);
   const [profil, setProfil] = useState(null);
   const [visible, setVisible] = useState(true);
+  const [rappel, setRappel] = useState(null);
   useEffect(() => { if (supabase && utilisateur) presenceVisible().then(setVisible).catch(() => {}); }, [utilisateur]);
   async function basculerPresence() { const v = !visible; setVisible(v); try { await reglerPresence(v); } catch { setVisible(!v); } }
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/compte'); }, [charge, utilisateur, router]);
   useEffect(() => {
     if (!supabase || !utilisateur) return;
+    supabase.rpc('rappel_abonnement').then(({ data }) => setRappel(typeof data === 'number' ? data : null), () => {});
     supabase.rpc('purger_comptes_echus').then(() => {}, () => {});
     supabase.from('roles').select('niveau').eq('utilisateur', utilisateur.id).then(({ data }) => setRoles(data || []));
     supabase.from('profils').select('prenom, nom, photo_url, couverture_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setProfil(data || null));
@@ -57,6 +59,13 @@ export default function Compte() {
         </EnteteProfil>
       </div>
 
+      {rappel !== null && rappel <= 7 ? (
+        <div className="encadre" role="status">
+          {rappel > 0 ? `${t('Votre abonnement responsable se termine dans')} ${rappel} ${t('jour(s)')}.` : t('Votre abonnement responsable est terminé.')}{' '}
+          <Link href="/abonnement"><strong>{t('Renouveler')}</strong></Link>
+        </div>
+      ) : null}
+
       <label className="panneau" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer' }}>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
           <strong>{t('Afficher mon statut en ligne')}</strong>
@@ -69,6 +78,7 @@ export default function Compte() {
         <Ligne href="/compte/profil" icone="etoile" texte={t('Modifier mon profil')} couleur="#F2A93B" />
         <Ligne href="/compte/donnees" icone="verifie" texte={t('Mes données et mon compte')} couleur="#6B7280" />
         <Ligne href="/amis" icone="groupe" texte={t('Mes amis')} couleur="#2F5BD6" />
+        <Ligne href="/mes-paiements" icone="verifie" texte={t('Mes paiements et promotions')} couleur="#C2410C" />
         <Ligne href="/enregistres" icone="coeur" texte={t('Mes enregistrés')} couleur="#2F5BD6" />
         <Ligne href="/favoris" icone="coeur" texte={t('Mes favoris')} couleur="#16348C" />
         <Ligne href="/favoris?onglet=evenements" icone="calendrier" texte={t('Mes événements')} couleur="#2F5BD6" />

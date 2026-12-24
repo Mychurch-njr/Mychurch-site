@@ -30,7 +30,7 @@ export default function Abonnement() {
       <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <li><strong>Annonces d’église gratuites</strong> (au lieu de 3 000 FC chacune)</li>
         <li><strong>Publicités gratuites</strong> (au lieu de 1,5 USD chacune)</li>
-        <li>Publication sponsorisée à <strong>1,5 USD</strong> au lieu de 2,5 USD</li>
+        <li><strong>40 % de réduction</strong> sur la promotion de vos publications</li>
         <li>Votre église est présentée dans « Églises à la une » sur l’accueil pendant l’abonnement</li>
       </ul>
 

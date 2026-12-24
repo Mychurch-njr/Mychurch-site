@@ -1,7 +1,7 @@
 'use client';
 
 import { IcWA } from '@/components/Icones';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
@@ -27,6 +27,9 @@ export default function Communaute() {
   const [demandesAmis, setDemandesAmis] = useState(0);
   const [editeur, setEditeur] = useState(false);
   const [sponsorises, setSponsorises] = useState([]);
+  const compte = useRef({});
+  const compterSponsor = (id, evt) => { const k = `${evt}${id}`; if (compte.current[k]) return; compte.current[k] = 1; supabase.rpc('compter_sponsor', { p_publication: id, p_evenement: evt }).then(() => {}, () => {}); };
+  useEffect(() => { sponsorises.forEach((p) => compterSponsor(p.id, 'vue')); }, [sponsorises]);
   useEffect(() => { if (supabase && utilisateur) nbDemandesAmis().then(setDemandesAmis).catch(() => {}); }, [utilisateur]);
 
 
@@ -91,7 +94,7 @@ export default function Communaute() {
       {liste === null ? <p className="discret">{t('Chargement…')}</p> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {sponsorises.map((p) => (
-            <div key={`sp${p.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div key={`sp${p.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 4 }} onClickCapture={(e) => { if (e.target.closest && e.target.closest('a, button')) compterSponsor(p.id, 'clic'); }}>
               <span style={{ alignSelf: 'flex-start', background: '#F2A93B', color: '#1B1000', borderRadius: 999, padding: '2px 10px', fontSize: 12, fontWeight: 800 }}>{t('Sponsorisé')}</span>
               <Publication pub={p} utilisateur={utilisateur}
                 onChange={(n) => setSponsorises((l) => l.map((x) => (x.id === n.id ? n : x)))}

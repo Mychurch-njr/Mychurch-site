@@ -19,6 +19,7 @@ async function recuperer() {
     supabase.from('medias').select('id, type, titre, artiste, pochette, cree_le').order('cree_le', { ascending: false }).limit(4).then((r) => r.data || [], () => []),
     supabase.rpc('fil_opportunites', { p_type: null, p_pour_moi: false, p_limite: 4, p_avant: null }).then((r) => r.data || [], () => []),
   ]);
+  spo.forEach((p) => supabase.rpc('compter_sponsor', { p_publication: p.id, p_evenement: 'vue' }).then(() => {}, () => {}));
   const el = [];
   const sponsorises = spo.map((p) => ({
     k: `s${p.id}`, genre: 'sponsorise', date: p.cree_le, href: `/publication?id=${p.id}`, titre: p.lieu_nom || p.auteur_nom || 'MYCHURCH Kongo',
@@ -73,7 +74,7 @@ export default function ALaUne() {
             {items.length === 0 ? <div className="vide">{t('Rien de nouveau pour le moment.')}</div> : null}
             {items.map((e, i) => (
               <div key={e.k} style={{ display: 'contents' }}>
-                <Link href={e.href} className="element" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', gap: 12, alignItems: 'stretch' }}>
+                <Link href={e.href} className="element" onClick={() => { if (e.pid) supabase.rpc('compter_sponsor', { p_publication: e.pid, p_evenement: 'clic' }).then(() => {}, () => {}); }} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', gap: 12, alignItems: 'stretch' }}>
                   {e.image ? <img src={e.image} alt="" loading="lazy" decoding="async" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 12, flex: '0 0 auto' }} /> : null}
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1 }}>
                     <span style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>

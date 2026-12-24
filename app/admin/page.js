@@ -1,5 +1,6 @@
 'use client';
 
+import CodesPromo from '@/components/CodesPromo';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -215,6 +216,11 @@ export default function Admin() {
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2>Annonces d’emploi et opportunités</h2>
         <ModerationOpportunites />
+      </section>
+
+      <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2>Codes promo</h2>
+        <CodesPromo />
       </section>
 
       <section className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
