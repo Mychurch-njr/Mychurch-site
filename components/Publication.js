@@ -58,6 +58,11 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
     if (nouveau) r[nouveau] = (r[nouveau] || 0) + 1;
     return { ...base, ma_reaction: nouveau, jaime: !!nouveau, reactions: r, nb_jaimes: Object.values(r).reduce((x, y) => x + y, 0) };
   }
+  const [coeur, setCoeur] = useState(false);
+  function doubleTap() {
+    setCoeur(true); setTimeout(() => setCoeur(false), 900);
+    if (!pub.ma_reaction) choisir('jaime');
+  }
   async function choisir(type) {
     setPicker(false);
     if (!connecte) { window.location.href = `/connexion?retour=${retour}`; return; }
@@ -201,16 +206,21 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
           )}
         </div>
       ) : null}
+      {(pub.photos && pub.photos.length > 1) || pub.photo_url ? (
+        <div style={{ position: 'relative' }}>
       {pub.photos && pub.photos.length > 1 ? (
         <div style={{ display: 'grid', gap: 3, gridTemplateColumns: pub.photos.length === 2 ? '1fr 1fr' : pub.photos.length === 3 ? '2fr 1fr' : '1fr 1fr', gridAutoRows: pub.photos.length === 3 ? '120px' : '160px' }}>
           {pub.photos.slice(0, 4).map((u, k) => (
-            <PhotoAgrandie key={u} src={u} style={{ position: 'relative', display: 'block', overflow: 'hidden', gridRow: pub.photos.length === 3 && k === 0 ? 'span 2' : undefined }}>
+            <PhotoAgrandie key={u} src={u} groupe={pub.photos} index={k} onDoubleTap={doubleTap} style={{ position: 'relative', display: 'block', overflow: 'hidden', gridRow: pub.photos.length === 3 && k === 0 ? 'span 2' : undefined }}>
               <img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
               {k === 3 && pub.photos.length > 4 ? <span style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.5)', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 28, fontWeight: 800 }}>+{pub.photos.length - 4}</span> : null}
             </PhotoAgrandie>
           ))}
         </div>
-      ) : pub.photo_url ? <img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" decoding="async" /> : null}
+      ) : pub.photo_url ? <PhotoAgrandie src={pub.photo_url} onDoubleTap={doubleTap} style={{ display: 'block' }}><img className="publication-photo" src={pub.photo_url} alt="" loading="lazy" decoding="async" /></PhotoAgrandie> : null}
+          {coeur ? <span aria-hidden="true" className="coeur-anim">♥</span> : null}
+        </div>
+      ) : null}
       {pub.sondage && pub.sondage.options ? (
         <div style={{ padding: '0 14px 12px', display: 'grid', gap: 6 }}>
           {pub.sondage.options.map((o, k) => {

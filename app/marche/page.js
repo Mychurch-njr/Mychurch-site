@@ -12,6 +12,9 @@ import { CATEGORIES_MARCHE, ETATS, AVERT_MARCHE, prixTexte } from '@/lib/marche'
 export default function Marche() {
   const { t } = useLangue();
   const [cat, setCat] = useState('');
+  const [ville, setVille] = useState('');
+  const [villeSaisie, setVilleSaisie] = useState('');
+  useEffect(() => { const id = setTimeout(() => setVille(villeSaisie.trim()), 400); return () => clearTimeout(id); }, [villeSaisie]);
   const [texte, setTexte] = useState('');
   const [recherche, setRecherche] = useState('');
   const [liste, setListe] = useState(null);
@@ -19,10 +22,10 @@ export default function Marche() {
   const [erreur, setErreur] = useState('');
 
   const charger = useCallback(async (avant) => {
-    const { data, error } = await supabase.rpc('catalogue_marche', { p_texte: recherche || null, p_categorie: cat || null, p_ville: null, p_avant: avant });
+    const { data, error } = await supabase.rpc('catalogue_marche', { p_texte: recherche || null, p_categorie: cat || null, p_ville: ville || null, p_avant: avant });
     if (error) { setErreur(error.message); return []; }
     return data || [];
-  }, [cat, recherche]);
+  }, [cat, recherche, ville]);
   useEffect(() => { if (!supabase) return; setListe(null); charger(null).then((d) => { setListe(d); setEncore(d.length === 24); }); }, [charger]);
   async function plus() { const d = await charger(liste[liste.length - 1].cree_le); setListe([...liste, ...d]); setEncore(d.length === 24); }
 
@@ -38,7 +41,11 @@ export default function Marche() {
         <label htmlFor="mrq" style={{ position: 'absolute', left: -9999 }}>{t('Produit ou boutique')}</label>
         <input id="mrq" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t('Produit ou boutique')} />
       </form>
-      <div className="puces" role="group">
+      <select className="champ" aria-label={t('Ville')} value={villeSaisie} onChange={(e) => setVilleSaisie(e.target.value)}>
+        <option value="">{t('Toutes les villes')}</option>
+        {['Kinshasa', 'Lubumbashi', 'Goma', 'Matadi', 'Kisangani', 'Mbuji-Mayi', 'Kananga', 'Bukavu', 'Kolwezi', 'Likasi'].map((v) => <option key={v} value={v}>{v}</option>)}
+      </select>
+      <div className="puces" role="group" style={{ overflowX: 'auto', flexWrap: 'nowrap' }}>
         <button type="button" className="puce" aria-pressed={cat === ''} onClick={() => setCat('')}>{t('Tout')}</button>
         {Object.entries(CATEGORIES_MARCHE).map(([k, v]) => <button key={k} type="button" className="puce" aria-pressed={cat === k} onClick={() => setCat(k)}>{t(v)}</button>)}
       </div>
