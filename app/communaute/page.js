@@ -27,6 +27,7 @@ export default function Communaute() {
   const [demandesAmis, setDemandesAmis] = useState(0);
   const [editeur, setEditeur] = useState(false);
   const [sponsorises, setSponsorises] = useState([]);
+  useEffect(() => { if (utilisateur && new URLSearchParams(window.location.search).get('publier')) setEditeur(true); }, [utilisateur]);
   const compte = useRef({});
   const compterSponsor = (id, evt) => { const k = `${evt}${id}`; if (compte.current[k]) return; compte.current[k] = 1; supabase.rpc('compter_sponsor', { p_publication: id, p_evenement: evt }).then(() => {}, () => {}); };
   useEffect(() => { sponsorises.forEach((p) => compterSponsor(p.id, 'vue')); }, [sponsorises]);

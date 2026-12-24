@@ -157,6 +157,7 @@ export default function StoriesBarre() {
   const [eglises, setEglises] = useState([]);
   const [info, setInfo] = useState('');
   const [moiPhoto, setMoiPhoto] = useState(null);
+  useEffect(() => { if (utilisateur && new URLSearchParams(window.location.search).get('story')) setChoix(true); }, [utilisateur]);
 
   const charger = useCallback(() => { if (supabase) storiesActives().then(setGroupes).catch(() => setGroupes([])); }, []);
   useEffect(() => { if (supabase) { purgerStories().catch(() => {}); } charger(); }, [charger, utilisateur]);

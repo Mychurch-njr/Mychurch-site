@@ -60,10 +60,16 @@ svg { flex: none; }
 .langue-liste li[aria-selected='true'] button { color: var(--marque-2); }
 
 /* barre d'onglets (mobile) */
-.onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--surface); border-top: 1px solid var(--trait); padding-bottom: env(safe-area-inset-bottom); height: calc(var(--hauteur-onglets) + env(safe-area-inset-bottom)); }
+.onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--trait); padding-bottom: env(safe-area-inset-bottom); height: calc(var(--hauteur-onglets) + env(safe-area-inset-bottom)); }
 .onglets a { min-width: 0; padding: 0 1px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; font-weight: 700; color: var(--discret); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .onglets a[aria-current='page'] { color: var(--marque-2); }
 @media (min-width: 900px) { .onglets { display: none; } body { padding-bottom: 0; } }
+.onglets button { font: inherit; }
+.onglet-plus { justify-self: center; align-self: center; width: 52px; height: 40px; border-radius: 14px; border: 0; background: var(--marque); color: var(--sur-marque); display: grid; place-items: center; cursor: pointer; }
+.entete { transition: transform .25s ease; }
+@media (max-width: 899px) { html[data-entete='cache'] .entete { transform: translateY(-100%); } }
+.menu-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.menu-grille a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); color: var(--texte); text-decoration: none; font-size: 12.5px; font-weight: 700; text-align: center; position: relative; }
 
 /* boutons, étiquettes */
 .bouton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 14px; border: 1px solid transparent; background: var(--marque); color: var(--sur-marque); font-weight: 700; text-decoration: none; cursor: pointer; }
