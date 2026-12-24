@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabase';
 import PhotoAgrandie from '@/components/PhotoAgrandie';
 import { createPortal } from 'react-dom';
+import VideoAuto from '@/components/VideoAuto';
 import SponsoriserPublication from '@/components/SponsoriserPublication';
 import { IcWA } from '@/components/Icones';
 import { useRef, useState } from 'react';
@@ -232,7 +233,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
       {pub.lien ? (/^https?:\/\//i.test(pub.lien)
         ? <a className="bouton secondaire petit" style={{ margin: '0 14px 10px', display: 'inline-block' }} href={pub.lien} target="_blank" rel="noopener noreferrer">{t('Voir')}</a>
         : <Link className="bouton secondaire petit" style={{ margin: '0 14px 10px', display: 'inline-block' }} href={pub.lien}>{t('Voir')}</Link>) : null}
-      {pub.video_url ? <video className="publication-video" src={pub.video_url} poster={pub.video_poster || undefined} controls playsInline preload="none" /> : null}
+      {pub.video_url ? <VideoAuto className="publication-video" src={pub.video_url} poster={pub.video_poster} /> : null}
 
       {pub.nb_jaimes > 0 || pub.nb_commentaires > 0 || pub.nb_partages > 0 ? (
         <div className="publication-compteurs">

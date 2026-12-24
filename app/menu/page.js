@@ -12,6 +12,7 @@ import { useCompteurs } from '@/lib/compteurs';
 const RUBRIQUES = [
   { href: '/messages', icone: 'message', texte: 'Messages', compteur: 'messages', connecte: true },
   { href: '/amis', icone: 'groupe', texte: 'Amis', compteur: 'amis', connecte: true },
+  { href: '/videos', icone: 'media', texte: 'Vidéos' },
   { href: '/carte', icone: 'carte', texte: 'Carte' },
   { href: '/recherche', icone: 'recherche', texte: 'Rechercher' },
   { href: '/evenements', icone: 'calendrier', texte: 'Événements' },
