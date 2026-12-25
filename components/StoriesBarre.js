@@ -28,11 +28,14 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
   const [texte, setTexte] = useState('');
   const [focus, setFocus] = useState(false);
   const [envoye, setEnvoye] = useState('');
+  const [vues, setVues] = useState(null);      // liste des vues (auteur seulement) : null = fermée
+  const [reaction, setReaction] = useState({}); // ma réaction par story
+  const [glisse, setGlisse] = useState(null);   // { x, y, dx, dy } pendant un geste
   const tm = useRef(null);
   const reste = useRef(DUREE);
   const debut = useRef(0);
   const groupe = groupes[g];
-  const stop = pause || menu || focus;
+  const stop = pause || menu || focus || vues !== null || glisse !== null;
 
   useEffect(() => {
     let vivant = true; setItems(null); setI(0); setInfo(''); setMenu(false);
@@ -73,6 +76,27 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
     if (motif === null || !utilisateur) return;
     try { await signaler('story', courant.id, utilisateur.id, motif.trim()); setInfo(t('Merci, signalement envoyé.')); } catch (e) { setInfo(e.message); }
   }
+  async function reagir(emoji) {
+    if (!courant) return;
+    const deja = reaction[courant.id] === emoji;
+    setReaction((r) => ({ ...r, [courant.id]: deja ? null : emoji }));
+    setEnvoye(deja ? '' : emoji); setTimeout(() => setEnvoye(''), 1500);
+    try { await supabase.rpc('reagir_story', { p_id: courant.id, p_emoji: deja ? null : emoji }); } catch (e) { setInfo(e.message); }
+  }
+  async function ouvrirVues() {
+    setVues([]);
+    const r = await supabase.rpc('vues_story', { p_id: courant.id });
+    setVues(r.error ? [] : r.data || []);
+  }
+  // Gestes : glisser vers le bas = fermer ; glisser à gauche/droite = personne suivante/précédente
+  const toucheDebut = (e) => { const p = e.touches[0]; setGlisse({ x: p.clientX, y: p.clientY, dx: 0, dy: 0 }); };
+  const toucheBouge = (e) => { if (!glisse) return; const p = e.touches[0]; setGlisse({ ...glisse, dx: p.clientX - glisse.x, dy: p.clientY - glisse.y }); };
+  const toucheFin = () => {
+    if (!glisse) return;
+    const { dx, dy } = glisse; setGlisse(null);
+    if (dy > 110 && dy > Math.abs(dx)) onFermer();
+    else if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) suivantGroupe(); else if (g > 0) setG(g - 1); }
+  };
   const monCompte = !groupe.est_eglise && utilisateur && groupe.auteur === utilisateur.id;
   async function repondre(message) {
     const m = (message || '').trim();
@@ -88,7 +112,8 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
 
   const bouton = { background: 'none', border: 0, color: '#fff', cursor: 'pointer', padding: '0 8px' };
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('Story')} style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#000', color: '#fff', display: 'flex', flexDirection: 'column' }}>
+    <div role="dialog" aria-modal="true" aria-label={t('Story')} onTouchStart={toucheDebut} onTouchMove={toucheBouge} onTouchEnd={toucheFin} onTouchCancel={() => setGlisse(null)}
+      style={{ position: 'fixed', inset: 0, zIndex: 300, background: '#000', color: '#fff', display: 'flex', flexDirection: 'column', touchAction: 'pan-x', transform: glisse && glisse.dy > 0 && glisse.dy > Math.abs(glisse.dx) ? `translateY(${glisse.dy}px) scale(${Math.max(0.85, 1 - glisse.dy / 1500)})` : 'none', borderRadius: glisse && glisse.dy > 20 ? 18 : 0, opacity: glisse && glisse.dy > 0 ? Math.max(0.5, 1 - glisse.dy / 600) : 1 }}>
       <div style={{ display: 'flex', gap: 4, padding: 'calc(10px + env(safe-area-inset-top)) 10px 6px' }}>
         {(items || []).map((x, k) => (
           <span key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, background: 'rgba(255,255,255,.3)', overflow: 'hidden' }}>
@@ -122,7 +147,7 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
       </div>
       <div style={{ padding: '4px 12px calc(12px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {monCompte || (courant && courant.peut_gerer) ? (
-          <div style={{ fontSize: 14, textAlign: 'center' }}><IcWA n="oeil" t={16} /> {(courant && courant.nb_vues) || 0}</div>
+          <button type="button" onClick={ouvrirVues} style={{ ...bouton, fontSize: 15, justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 4px' }}><IcWA n="oeil" t={18} /> {(courant && courant.nb_vues) || 0} {t('vues')} ▴</button>
         ) : (
           <>
             {focus || !texte ? (
@@ -135,13 +160,30 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
                 onKeyDown={(e) => { if (e.key === 'Enter') repondre(texte); }}
                 style={{ flex: 1, minWidth: 0, borderRadius: 999, border: '1px solid rgba(255,255,255,.5)', background: 'transparent', color: '#fff', padding: '11px 16px', fontSize: 16 }} />
               {texte.trim() ? <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => repondre(texte)} style={{ ...bouton, fontWeight: 800, fontSize: 15 }}>{t('Envoyer')}</button>
-                : ['❤️', '👍', '😆'].map((e) => <button key={e} type="button" onClick={() => repondre(e)} aria-label={e} style={{ ...bouton, fontSize: 28, padding: '0 3px' }}>{e}</button>)}
+                : ['❤️', '🙏', '👍', '😆', '😮'].map((e) => <button key={e} type="button" onClick={() => reagir(e)} aria-label={e} aria-pressed={courant && reaction[courant.id] === e} style={{ ...bouton, fontSize: 26, padding: '0 3px', opacity: courant && reaction[courant.id] && reaction[courant.id] !== e ? 0.45 : 1, transform: courant && reaction[courant.id] === e ? 'scale(1.25)' : 'none' }}>{e}</button>)}
             </div>
           </>
         )}
         {envoye ? <span style={{ textAlign: 'center', fontSize: 13 }}>✓ {envoye}</span> : null}
         {info && courant ? <span role="alert" style={{ fontSize: 12 }}>{info}</span> : null}
       </div>
+      {vues !== null ? (
+        <div role="dialog" aria-modal="true" aria-label={t('Vues')} onClick={() => setVues(null)} style={{ position: 'absolute', inset: 0, zIndex: 5, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'flex-end' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '65%', overflowY: 'auto', background: '#1C1C1E', borderRadius: '18px 18px 0 0', padding: '14px 16px calc(16px + env(safe-area-inset-bottom))' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <strong style={{ fontSize: 17 }}>{t('Vues')} · {vues.length}</strong>
+              <button type="button" onClick={() => setVues(null)} aria-label={t('Fermer')} style={{ ...bouton, fontSize: 26 }}>×</button>
+            </div>
+            {vues.length ? vues.map((v) => (
+              <div key={v.utilisateur} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0' }}>
+                <Avatar nom={v.nom} photo={v.photo} taille={40} />
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700 }}>{v.nom}</span>
+                {v.emoji ? <span style={{ fontSize: 24 }}>{v.emoji}</span> : null}
+              </div>
+            )) : <span style={{ opacity: 0.7 }}>{t('Personne n’a encore vu cette story.')}</span>}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
