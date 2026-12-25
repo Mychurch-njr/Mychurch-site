@@ -46,6 +46,8 @@ function Fiche({ id }) {
   const [cadre, setCadre] = useState(null);
   const [changerCouv, setChangerCouv] = useState(false);
   const [couvPub, setCouvPub] = useState(null);
+  const [albums, setAlbums] = useState(null);
+  const [album, setAlbum] = useState(null);
   const [photoGrande, setPhotoGrande] = useState(false);
   const [lectureStory, setLectureStory] = useState(false);
   const chargerStory = () => { if (supabase) storiesActives().then((l) => setStory(l.find((g) => g.cle === `u:${id}`) || null)).catch(() => {}); };
@@ -94,6 +96,10 @@ function Fiche({ id }) {
     supabase.rpc('pseudo_de', { p_id: id }).then(({ data }) => setPseudo(data || ''), () => {});
     supabase.rpc('badge_profil', { p_id: id }).then(({ data }) => setBadge(data && data[0] ? data[0] : null), () => setBadge(null));
   }, [utilisateur, id]);
+  useEffect(() => {
+    if (onglet !== 'photos' || albums !== null || !supabase || !id) return;
+    supabase.rpc('albums_de', { p_id: id }).then(({ data }) => setAlbums(data || { profil: [], couverture: [], stories: [] }), () => setAlbums({ profil: [], couverture: [], stories: [] }));
+  }, [onglet, albums, id]);
   const lienProfil = () => `${window.location.origin}/personne?${pseudo ? `u=${pseudo}` : `id=${id}`}`;
   async function partagerProfil() {
     setMenu(false);
@@ -331,9 +337,44 @@ function Fiche({ id }) {
             ))}
           </div>
         ) : <div className="vide">{t('Aucun abonné pour le moment.')}</div>
-      ) : onglet === 'photos' ? (
-        photos.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>{photos.map((x) => <Link key={x.id} href={`/publication?id=${x.id}`}><img src={x.photo_url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} /></Link>)}</div> : <div className="vide">{t('Aucune photo pour le moment.')}</div>
-      ) : onglet === 'videos' ? (
+      ) : onglet === 'photos' ? (() => {
+        const pubs = (posts || []).flatMap((x) => ((x.photos && x.photos.length) ? x.photos : [x.photo_url]).filter(Boolean).map((u) => ({ u, id: x.id })));
+        const al = albums || { profil: [], couverture: [], stories: [] };
+        const liste = [
+          { k: 'publications', nom: t('Publications'), ic: '📰', urls: pubs.map((x) => x.u), pubs },
+          { k: 'profil', nom: t('Photos de profil'), ic: '🧑', urls: al.profil },
+          { k: 'couverture', nom: t('Couvertures'), ic: '🖼️', urls: al.couverture },
+          { k: 'stories', nom: t('Stories'), ic: '⭕', urls: al.stories },
+        ];
+        const cur = liste.find((x) => x.k === album);
+        if (cur) {
+          return (
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div className="ligne" style={{ gap: 8, alignItems: 'center' }}>
+                <button type="button" className="bouton secondaire petit" onClick={() => setAlbum(null)}>‹ {t('Albums')}</button>
+                <strong style={{ fontSize: 18 }}>{cur.nom}</strong><span className="discret">{cur.urls.length}</span>
+              </div>
+              {cur.urls.length ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>
+                  {cur.urls.map((u, k) => cur.pubs
+                    ? <Link key={`${cur.pubs[k].id}${k}`} href={`/publication?id=${cur.pubs[k].id}`}><img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', display: 'block' }} /></Link>
+                    : <PhotoAgrandie key={`${u}${k}`} src={u} groupe={cur.urls} index={k} style={{ display: 'block' }}><img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', display: 'block' }} /></PhotoAgrandie>)}
+                </div>
+              ) : <div className="vide">{t('Aucune photo pour le moment.')}</div>}
+            </div>
+          );
+        }
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+            {liste.map((x) => (
+              <button key={x.k} type="button" onClick={() => setAlbum(x.k)} className="panneau" style={{ padding: 0, overflow: 'hidden', cursor: 'pointer', textAlign: 'left', color: 'inherit', font: 'inherit', border: '1px solid var(--trait)' }}>
+                {x.urls[0] ? <img src={x.urls[0]} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} /> : <span style={{ width: '100%', aspectRatio: '4 / 3', display: 'grid', placeItems: 'center', fontSize: 34, background: 'var(--trait)' }}>{x.ic}</span>}
+                <span style={{ display: 'grid', padding: '8px 10px' }}><strong>{x.nom}</strong><span className="discret" style={{ fontSize: 13 }}>{x.urls.length} {x.urls.length > 1 ? t('photos') : t('photo')}</span></span>
+              </button>
+            ))}
+          </div>
+        );
+      })() : onglet === 'videos' ? (
         videos.length ? <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{videos.map((x) => rendu(x, false))}</section> : <div className="vide">{t('Aucune vidéo pour le moment.')}</div>
       ) : (
         <>
