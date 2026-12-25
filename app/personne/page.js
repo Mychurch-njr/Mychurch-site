@@ -52,9 +52,9 @@ function Fiche() {
     Promise.all(ids.map((x) => chargerFil({ id: x, limite: 1 }).then((d) => d[0]).catch(() => null))).then((l) => setEpingles(l.filter(Boolean)));
   }, [p]);
   useEffect(() => {
-    if (onglet !== 'amis' || amisListe !== null) return;
+    if (!supabase || !utilisateur || !id || amisListe !== null) return;
     supabase.rpc('amis_de', { p_id: id }).then(({ data }) => setAmisListe(data || []), () => setAmisListe([]));
-  }, [onglet, amisListe, id]);
+  }, [utilisateur, id, amisListe]);
   useEffect(() => {
     if (onglet !== 'abonnes' || abonnesListe !== null) return;
     supabase.rpc('abonnes_de', { p_id: id }).then(({ data }) => setAbonnesListe(data || []), () => setAbonnesListe([]));
@@ -134,7 +134,6 @@ function Fiche() {
       <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
         badge={badge ? <Link href={`/lieu?id=${badge.lieu_id}`} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13, textDecoration: 'none' }}><span style={{ background: '#F2A93B', color: '#1B1000', borderRadius: 6, padding: '1px 7px', fontWeight: 800, fontSize: 11 }}>{t('Responsable')}</span><span className="discret">{badge.lieu_nom}</span></Link> : null}>
         <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
-          {d.bio ? <span style={{ fontSize: 16 }}>{d.bio}</span> : null}
           <span><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>
           {presences[id] && !presences[id].en_ligne ? <span className="discret" style={{ fontSize: 14 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
         </div>
@@ -180,7 +179,55 @@ function Fiche() {
       )}
       {info ? <span role="alert" className="discret">{info}</span> : null}
 
-      <div role="tablist" style={{ borderTop: '1px solid var(--trait, #ddd)', display: 'flex', overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0' }}>
+      {(() => {
+        const introInfos = infos.filter(([ic]) => ic !== '📞' && ic !== '✉️');
+        const urls = (posts || []).flatMap((x) => ((x.photos && x.photos.length) ? x.photos : [x.photo_url]).filter(Boolean).map((u) => ({ id: x.id, u }))).slice(0, 6);
+        const voirAmis = amisListe && amisListe.length > 0;
+        const entete = (titre, onVoir) => <div className="ligne" style={{ justifyContent: 'space-between' }}><strong style={{ fontSize: 18 }}>{titre}</strong>{onVoir ? <button type="button" onClick={onVoir} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--marque-2)', font: 'inherit' }}>{t('Voir tout ›')}</button> : null}</div>;
+        const voirOnglet = (k) => () => { setOnglet(k); document.getElementById('profil-onglets')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        return (
+          <>
+            {(d.bio || introInfos.length || d.verset) ? (
+              <section className="panneau" style={{ display: 'grid', gap: 8 }}>
+                <strong style={{ fontSize: 18 }}>{t('Intro')}</strong>
+                {d.bio ? <span style={{ fontSize: 16 }}>{d.bio}</span> : null}
+                {introInfos.map(([ic, txt], k) => <span key={k}>{ic} {txt}</span>)}
+                {d.verset ? <blockquote style={{ margin: '4px 0 0', paddingLeft: 12, borderLeft: '3px solid #1877F2' }}><span className="discret">{t('Verset préféré')}</span><br />{d.verset}</blockquote> : null}
+              </section>
+            ) : null}
+            {urls.length ? (
+              <section className="panneau" style={{ display: 'grid', gap: 8 }}>
+                {entete(t('Photos'), voirOnglet('photos'))}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, borderRadius: 10, overflow: 'hidden' }}>
+                  {urls.map((x, k) => <Link key={`${x.id}${k}`} href={`/publication?id=${x.id}`}><img src={x.u} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', display: 'block' }} /></Link>)}
+                </div>
+              </section>
+            ) : null}
+            {voirAmis ? (
+              <section className="panneau" style={{ display: 'grid', gap: 8 }}>
+                {entete(t('Amis'), voirOnglet('amis'))}
+                <span className="discret" style={{ marginTop: -4 }}>{p.nb_amis} {p.nb_amis > 1 ? t('amis') : t('ami')}</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                  {amisListe.slice(0, 6).map((a) => (
+                    <Link key={a.id} href={`/personne?id=${a.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'grid', gap: 4 }}>
+                      {a.photo_url ? <img src={a.photo_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 10 }} /> : <span style={{ aspectRatio: '1', borderRadius: 10, background: '#16348C', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 26 }}>{(a.nom || '?').slice(0, 2).toUpperCase()}</span>}
+                      <span style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.nom}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            {epingles.length ? (
+              <section style={{ display: 'grid', gap: 8 }}>
+                <strong style={{ fontSize: 18 }}>{t('À la une')}</strong>
+                {epingles.map((x) => rendu(x, true))}
+              </section>
+            ) : null}
+          </>
+        );
+      })()}
+
+      <div id="profil-onglets" role="tablist" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--fond)', borderTop: '1px solid var(--trait, #ddd)', borderBottom: '1px solid var(--trait, #ddd)', display: 'flex', overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0', scrollMarginTop: 8 }}>
         {[['publications', 'Publications'], ['photos', 'Photos'], ['videos', 'Vidéos'], ['amis', 'Amis'], ['apropos', 'À propos']].map(([k, nom]) => (
           <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
         ))}
@@ -221,7 +268,6 @@ function Fiche() {
       ) : (
         posts && (posts.length || epingles.length) ? (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {epingles.map((x) => rendu(x, true))}
             {autres.map((x) => rendu(x, false))}
           </section>
         ) : <div className="vide">{t('Aucune publication pour le moment.')}</div>
