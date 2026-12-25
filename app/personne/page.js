@@ -17,7 +17,6 @@ import { ouvrirConversation } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
 import EditeurPublication from '@/components/EditeurPublication';
 import PartageProfil from '@/components/PartageProfil';
-import GrilleMenu from '@/components/GrilleMenu';
 import StatsProfil from '@/components/StatsProfil';
 import GererALaUne from '@/components/GererALaUne';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
@@ -158,11 +157,11 @@ function Fiche({ id }) {
         </div>
       </EnteteProfil>
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {soi ? <section style={{ display: 'grid', gap: 8 }}><strong style={{ fontSize: 18 }}>{t('Menu')}</strong><GrilleMenu /></section> : null}
       {soi ? <StatsProfil /> : null}
       {soi ? (
         <div style={{ display: 'grid', gap: 8 }}>
           <Link className="bouton" style={{ textAlign: 'center' }} href="/compte/profil">{t('Modifier le profil')}</Link>
+          <Link className="bouton secondaire" style={{ textAlign: 'center' }} href="/menu">☰ {t('Menu')}</Link>
           <div className="ligne" style={{ gap: 8 }}>
             <Link className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href="/communaute?story=1">{t('Ajouter à ma story')}</Link>
             <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={partagerProfil}>{t('Partager mon profil')}</button>
