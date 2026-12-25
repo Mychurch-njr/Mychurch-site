@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoAgrandie from '@/components/PhotoAgrandie';
 import EnteteProfil from '@/components/EnteteProfil';
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -16,6 +17,9 @@ import { ouvrirConversation } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
 import EditeurPublication from '@/components/EditeurPublication';
 import PartageProfil from '@/components/PartageProfil';
+import GrilleMenu from '@/components/GrilleMenu';
+import StatsProfil from '@/components/StatsProfil';
+import GererALaUne from '@/components/GererALaUne';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
 
 function Fiche({ id }) {
@@ -38,6 +42,8 @@ function Fiche({ id }) {
   const [annee, setAnnee] = useState('');
   const [typeF, setTypeF] = useState('');
   const [editeur, setEditeur] = useState(null);
+  const [une, setUne] = useState(null);
+  const [gererUne, setGererUne] = useState(false);
   const presences = usePresences(p && p.relation === 'amis' ? [id] : []);
 
 
@@ -66,6 +72,8 @@ function Fiche({ id }) {
   }, [onglet, abonnesListe, id]);
   useEffect(() => {
     if (!supabase || !utilisateur || !id) return;
+    supabase.rpc('une_de', { p_id: id }).then(({ data }) => setUne(data || null), () => {});
+    try { const cle = `mc-visite-${id}`; if (!sessionStorage.getItem(cle)) { sessionStorage.setItem(cle, '1'); supabase.rpc('compter_visite_profil', { p_id: id }).then(() => {}, () => {}); } } catch { /* stockage indisponible */ }
     supabase.rpc('pseudo_de', { p_id: id }).then(({ data }) => setPseudo(data || ''), () => {});
     supabase.rpc('badge_profil', { p_id: id }).then(({ data }) => setBadge(data && data[0] ? data[0] : null), () => setBadge(null));
   }, [utilisateur, id]);
@@ -150,6 +158,8 @@ function Fiche({ id }) {
         </div>
       </EnteteProfil>
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {soi ? <section style={{ display: 'grid', gap: 8 }}><strong style={{ fontSize: 18 }}>{t('Menu')}</strong><GrilleMenu /></section> : null}
+      {soi ? <StatsProfil /> : null}
       {soi ? (
         <div style={{ display: 'grid', gap: 8 }}>
           <Link className="bouton" style={{ textAlign: 'center' }} href="/compte/profil">{t('Modifier le profil')}</Link>
@@ -229,10 +239,25 @@ function Fiche({ id }) {
                 </div>
               </section>
             ) : null}
-            {epingles.length ? (
+            {(epingles.length || soi || (une && (une.temoignage || (une.photos && une.photos.length) || (une.souvenirs && une.souvenirs.length)))) ? (
               <section style={{ display: 'grid', gap: 8 }}>
-                <strong style={{ fontSize: 18 }}>{t('À la une')}</strong>
+                <div className="ligne" style={{ justifyContent: 'space-between' }}>
+                  <strong style={{ fontSize: 18 }}>{t('À la une')}</strong>
+                  {soi ? <button type="button" onClick={() => setGererUne(true)} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--marque-2)', font: 'inherit' }}>{t('Gérer')}</button> : null}
+                </div>
+                {une && une.temoignage ? <blockquote className="panneau" style={{ margin: 0, fontSize: 20, lineHeight: 1.4, fontFamily: 'var(--titre)', borderLeft: '4px solid #F2A93B' }}>{une.temoignage}</blockquote> : null}
+                {une && une.photos && une.photos.length ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: une.photos.length === 1 ? '1fr' : 'repeat(3, 1fr)', gap: 4, borderRadius: 10, overflow: 'hidden' }}>
+                    {une.photos.map((u) => <PhotoAgrandie key={u} src={u} groupe={une.photos} index={une.photos.indexOf(u)} style={{ display: 'block' }}><img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: une.photos.length === 1 ? '16 / 9' : '1', objectFit: 'cover', display: 'block' }} /></PhotoAgrandie>)}
+                  </div>
+                ) : null}
+                {une && une.souvenirs && une.souvenirs.length ? (
+                  <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
+                    {une.souvenirs.map((x) => <PhotoAgrandie key={x.id} src={x.url} style={{ flex: 'none', display: 'block', width: 84 }}><img src={x.url} alt="" loading="lazy" style={{ width: 84, height: 84, objectFit: 'cover', borderRadius: '50%', border: '3px solid #F2A93B', display: 'block' }} /></PhotoAgrandie>)}
+                  </div>
+                ) : null}
                 {epingles.map((x) => rendu(x, true))}
+                {soi && !epingles.length && !(une && (une.temoignage || (une.photos && une.photos.length) || (une.souvenirs && une.souvenirs.length))) ? <span className="discret" style={{ fontSize: 13 }}>{t('Mettez en avant un témoignage, des photos ou des stories gardées.')}</span> : null}
               </section>
             ) : null}
           </>
@@ -332,6 +357,7 @@ function Fiche({ id }) {
         ) : null}
         </>
       )}
+      {gererUne ? <GererALaUne utilisateurId={utilisateur.id} photosPossibles={[...new Set((posts || []).flatMap((x) => ((x.photos && x.photos.length) ? x.photos : [x.photo_url]).filter(Boolean)))].slice(0, 24)} une={une} onFerme={() => setGererUne(false)} onChange={(n) => setUne(n)} /> : null}
       {partage ? <PartageProfil url={lienProfil()} onFerme={() => setPartage(false)} /> : null}
       </div>
     </div>

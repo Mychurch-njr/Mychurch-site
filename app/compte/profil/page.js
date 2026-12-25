@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import { envoyerAvatar, retirerAvatar, envoyerCouverture, retirerCouverture } from '@/lib/photos';
+import { publier } from '@/lib/social';
 import { useLangue } from '@/lib/i18n';
 
 const VISIBILITE_DEFAUT = { nom: 'public', photo: 'public', ville_origine: 'contacts', etudes: 'contacts', metier: 'contacts', situation: 'contacts', ministere: 'public', verset: 'public', ville: 'contacts', eglise: 'contacts', fonction: 'contacts', naissance: 'prive', sexe: 'prive' };
@@ -24,6 +25,8 @@ export default function ProfilComplet() {
   const [resultats, setResultats] = useState([]);
   const [message, setMessage] = useState('');
   const [occupe, setOccupe] = useState(false);
+  const [avant, setAvant] = useState(null);
+  const [partage, setPartage] = useState(null);
 
   useEffect(() => { if (charge && !utilisateur) router.replace(`/connexion?retour=${encodeURIComponent('/compte/profil')}`); }, [charge, utilisateur, router]);
 
@@ -40,6 +43,7 @@ export default function ProfilComplet() {
       } else {
         setP({ ...VIDE, prenom: nomMeta });
       }
+      setAvant(data ? { lieu_id: data.lieu_id || null, ministere: data.ministere || '', ville: data.ville || '', fonction: data.fonction || '' } : { lieu_id: null, ministere: '', ville: '', fonction: '' });
       setPrete(true);
     });
   }, [utilisateur]);
@@ -138,6 +142,23 @@ export default function ProfilComplet() {
     });
     setOccupe(false);
     setMessage(error ? `${t('Échec')} : ${error.message}` : t('Profil enregistré ✔'));
+    if (!error && avant) {
+      const nv = { lieu_id: p.lieu_id || null, ministere: (p.ministere || '').trim(), ville: p.ville.trim(), fonction: p.fonction.trim() };
+      const phrases = [];
+      if (nv.lieu_id && nv.lieu_id !== avant.lieu_id && eglise) phrases.push(`${t('Je rejoins l’église')} ${eglise.nom}${eglise.ville ? ` (${eglise.ville})` : ''}.`);
+      if (nv.ministere && nv.ministere !== avant.ministere) phrases.push(`${t('Mon ministère')} : ${nv.ministere}.`);
+      if (nv.fonction && nv.fonction !== avant.fonction) phrases.push(`${t('Ma fonction')} : ${nv.fonction}.`);
+      if (nv.ville && nv.ville !== avant.ville) phrases.push(`${t('J’habite maintenant à')} ${nv.ville}.`);
+      setAvant(nv);
+      setPartage(phrases.length ? { texte: phrases.join(' '), audience: 'amis' } : null);
+    }
+  }
+
+  async function partagerMiseAJour() {
+    setOccupe(true);
+    try { await publier({ utilisateurId: utilisateur.id, texte: partage.texte, type: 'publication', audience: partage.audience }); setPartage(null); setMessage(t('Publié dans le fil ✔')); }
+    catch (err) { setMessage(`${t('Échec')} : ${err.message}`); }
+    setOccupe(false);
   }
 
   const initiales = ((p.prenom || p.nom || utilisateur.email || '?').slice(0, 2)).toUpperCase();
@@ -238,6 +259,18 @@ export default function ProfilComplet() {
         <div className="ligne">
           <button className="bouton" type="submit" disabled={occupe}>{t('Enregistrer')}</button>
           {message ? <span role="status">{message}</span> : null}
+          {partage ? (
+            <div className="panneau" style={{ display: 'grid', gap: 8 }}>
+              <strong>{t('Partager cette mise à jour dans le fil ?')}</strong>
+              <textarea className="champ" rows={3} maxLength={500} value={partage.texte} onChange={(e) => setPartage({ ...partage, texte: e.target.value })} />
+              <select className="champ" value={partage.audience} onChange={(e) => setPartage({ ...partage, audience: e.target.value })} aria-label={t('Public')}>
+                <option value="public">{t('Tout le monde')}</option>
+                <option value="amis">{t('Amis')}</option>
+              </select>
+              <button type="button" className="bouton plein" disabled={occupe || !partage.texte.trim()} onClick={partagerMiseAJour}>{t('Publier')}</button>
+              <button type="button" className="bouton secondaire plein" onClick={() => setPartage(null)}>{t('Non merci')}</button>
+            </div>
+          ) : null}
         </div>
       </form>
     </div>
