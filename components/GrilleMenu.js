@@ -25,7 +25,6 @@ const RUBRIQUES = [
   { href: '/jeunesse', icone: 'etoile', texte: 'Jeunesse' },
   { href: '/favoris', icone: 'coeur', texte: 'Favoris', connecte: true },
   { href: '/enregistres', icone: 'coeur', texte: 'Enregistrés', connecte: true },
-  { href: '/archive-stories', icone: 'etoile', texte: 'Archive des stories', connecte: true },
   { href: '/mes-paiements', icone: 'verifie', texte: 'Paiements', connecte: true },
   { href: '/abonnement', icone: 'etoile', texte: 'Abonnement', connecte: true },
   { href: '/proposer', icone: 'pin', texte: 'Proposer un lieu' },

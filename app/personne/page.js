@@ -21,7 +21,6 @@ import ChangerCouverture from '@/components/ChangerCouverture';
 import ChangerPhotoProfil from '@/components/ChangerPhotoProfil';
 import { Visionneuse } from '@/components/StoriesBarre';
 import { storiesActives } from '@/lib/stories';
-import StoriesUne from '@/components/StoriesUne';
 import StatsProfil from '@/components/StatsProfil';
 import GererALaUne from '@/components/GererALaUne';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
@@ -210,7 +209,6 @@ function Fiche({ id }) {
                 <li><button type="button" onClick={partagerProfil}>{t('Partager mon profil')}</button></li>
                 <li><Link href={`/personne?id=${id}&visiteur=1`} style={{ display: 'block', padding: '10px 14px' }}>{t('Voir comme un visiteur')}</Link></li>
                 <li><Link href="/amis" style={{ display: 'block', padding: '10px 14px' }}>{t('Mes amis')}</Link></li>
-                <li><Link href="/archive-stories" style={{ display: 'block', padding: '10px 14px' }}>{t('Archive des stories')}</Link></li>
               </ul>
             ) : null}
           </span>
@@ -280,7 +278,6 @@ function Fiche({ id }) {
                 </div>
               </section>
             ) : null}
-            <StoriesUne profilId={id} soi={soi} />
             {(epingles.length || soi || (une && (une.temoignage || (une.photos && une.photos.length) || (une.souvenirs && une.souvenirs.length)))) ? (
               <section style={{ display: 'grid', gap: 8 }}>
                 <div className="ligne" style={{ justifyContent: 'space-between' }}>

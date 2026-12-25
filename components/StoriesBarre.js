@@ -107,8 +107,7 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
     if (dy > 110 && dy > Math.abs(dx)) onFermer();
     else if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) suivantGroupe(); else if (g > 0) setG(g - 1); }
   };
-  const monCompte = !groupe.est_eglise && !groupe.une && utilisateur && groupe.auteur === utilisateur.id;
-  const soiUne = !!(groupe.une && utilisateur && groupe.auteur === utilisateur.id);
+  const monCompte = !groupe.est_eglise && utilisateur && groupe.auteur === utilisateur.id;
   async function repondre(message) {
     const m = (message || '').trim();
     if (!m || !utilisateur) return;
@@ -161,7 +160,7 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
       <div style={{ padding: '4px 12px calc(12px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {monCompte || (courant && courant.peut_gerer) ? (
           <button type="button" onClick={ouvrirVues} style={{ ...bouton, fontSize: 15, justifySelf: 'start', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 4px' }}><IcWA n="oeil" t={18} /> {(courant && courant.nb_vues) || 0} {t('vues')} ▴</button>
-        ) : soiUne ? null : (
+        ) : (
           <>
             {focus || !texte ? (
               <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
@@ -173,7 +172,7 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
                 onKeyDown={(e) => { if (e.key === 'Enter') repondre(texte); }}
                 style={{ flex: 1, minWidth: 0, borderRadius: 999, border: '1px solid rgba(255,255,255,.5)', background: 'transparent', color: '#fff', padding: '11px 16px', fontSize: 16 }} />
               {texte.trim() ? <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => repondre(texte)} style={{ ...bouton, fontWeight: 800, fontSize: 15 }}>{t('Envoyer')}</button>
-                : groupe.une ? null : ['❤️', '🙏', '👍', '😆', '😮'].map((e) => <button key={e} type="button" onClick={() => reagir(e)} aria-label={e} aria-pressed={courant && reaction[courant.id] === e} style={{ ...bouton, fontSize: 26, padding: '0 3px', opacity: courant && reaction[courant.id] && reaction[courant.id] !== e ? 0.45 : 1, transform: courant && reaction[courant.id] === e ? 'scale(1.25)' : 'none' }}>{e}</button>)}
+                : ['❤️', '🙏', '👍', '😆', '😮'].map((e) => <button key={e} type="button" onClick={() => reagir(e)} aria-label={e} aria-pressed={courant && reaction[courant.id] === e} style={{ ...bouton, fontSize: 26, padding: '0 3px', opacity: courant && reaction[courant.id] && reaction[courant.id] !== e ? 0.45 : 1, transform: courant && reaction[courant.id] === e ? 'scale(1.25)' : 'none' }}>{e}</button>)}
             </div>
           </>
         )}
