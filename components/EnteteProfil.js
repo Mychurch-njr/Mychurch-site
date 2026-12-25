@@ -1,11 +1,12 @@
 'use client';
 
 import PhotoAgrandie from '@/components/PhotoAgrandie';
+import { cadreParId } from '@/lib/cadres';
 
 const ROND = { position: 'absolute', zIndex: 2, width: 38, height: 38, borderRadius: '50%', background: 'rgba(0,0,0,.55)', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 17, textDecoration: 'none' };
 
 // En-tête façon Facebook : couverture, photo ronde qui la chevauche, nom à droite.
-export default function EnteteProfil({ couverture, photo, nom, enLigne = false, badge = null, sousNom = null, modifierCouverture = null, anneau = null, onAvatar = null, children }) {
+export default function EnteteProfil({ couverture, photo, nom, enLigne = false, badge = null, sousNom = null, modifierCouverture = null, anneau = null, cadre = null, onAvatar = null, children }) {
   const initiales = (nom || '?').trim().slice(0, 2).toUpperCase();
   return (
     <div style={{ position: 'relative' }}>
@@ -21,10 +22,13 @@ export default function EnteteProfil({ couverture, photo, nom, enLigne = false, 
             const rond = photo
               ? <img src={photo} alt="" style={{ width: 128, height: 128, borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
               : <span style={{ width: 128, height: 128, borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#16348C', color: '#fff', fontWeight: 800, fontSize: 44, lineHeight: 1 }}>{initiales}</span>;
-            const cadre = { display: 'inline-block', position: 'relative', borderRadius: '50%', lineHeight: 0, flex: 'none', padding: anneau ? 4 : 0, background: anneau ? (anneau.vue ? '#8A8F9C' : 'linear-gradient(45deg, #F2A93B, #E5484D, #2F5BD6)') : 'none' };
+            const cad = cadreParId(cadre);
+            const boite = { display: 'inline-block', position: 'relative', borderRadius: '50%', lineHeight: 0, flex: 'none', padding: anneau ? 4 : 0, background: anneau ? (anneau.vue ? '#8A8F9C' : 'linear-gradient(45deg, #F2A93B, #E5484D, #2F5BD6)') : 'none' };
             const interieur = { display: 'block', border: '4px solid var(--fond, #0b1020)', borderRadius: '50%', background: 'var(--fond, #0b1020)', lineHeight: 0 };
-            if (onAvatar) return <button type="button" onClick={onAvatar} aria-label="Photo de profil" style={{ ...cadre, border: 0, cursor: 'pointer' }}><span style={interieur}>{rond}</span>{modifierCouverture ? <span aria-hidden="true" style={{ position: 'absolute', right: 2, bottom: 6, width: 32, height: 32, borderRadius: '50%', background: 'var(--surface, #1B2647)', border: '2px solid var(--fond, #0b1020)', display: 'grid', placeItems: 'center', fontSize: 15, lineHeight: 1 }}>📷</span> : null}</button>;
-            return <PhotoAgrandie src={photo} style={{ ...cadre, ...interieur }}>{rond}</PhotoAgrandie>;
+            const avecCadre = (x) => (cad ? <span style={{ display: 'block', padding: 6, borderRadius: '50%', background: cad.fond, lineHeight: 0 }}>{x}</span> : x);
+            const badgeCadre = cad ? <span aria-hidden="true" style={{ position: 'absolute', left: -2, bottom: 4, width: 34, height: 34, borderRadius: '50%', background: 'var(--surface, #1B2647)', border: '2px solid var(--fond, #0b1020)', display: 'grid', placeItems: 'center', fontSize: 17, lineHeight: 1 }}>{cad.badge}</span> : null;
+            if (onAvatar) return <button type="button" onClick={onAvatar} aria-label="Photo de profil" style={{ ...boite, border: 0, cursor: 'pointer' }}>{avecCadre(<span style={interieur}>{rond}</span>)}{badgeCadre}{modifierCouverture ? <span aria-hidden="true" style={{ position: 'absolute', right: 2, bottom: 6, width: 32, height: 32, borderRadius: '50%', background: 'var(--surface, #1B2647)', border: '2px solid var(--fond, #0b1020)', display: 'grid', placeItems: 'center', fontSize: 15, lineHeight: 1 }}>📷</span> : null}</button>;
+            return <span style={boite}>{avecCadre(<PhotoAgrandie src={photo} style={{ ...interieur, display: 'block' }}>{rond}</PhotoAgrandie>)}{badgeCadre}</span>;
           })()}
           <div style={{ minWidth: 0, paddingBottom: 6 }}>
             <h1 style={{ fontSize: 24, margin: 0, lineHeight: 1.15, fontWeight: 800 }}>{nom}</h1>

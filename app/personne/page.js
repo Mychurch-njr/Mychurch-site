@@ -42,6 +42,7 @@ function Fiche({ id }) {
   const [story, setStory] = useState(null);          // groupe de stories actives de cette personne
   const [feuillePhoto, setFeuillePhoto] = useState(false);
   const [changerPhoto, setChangerPhoto] = useState(false);
+  const [cadre, setCadre] = useState(null);
   const [photoGrande, setPhotoGrande] = useState(false);
   const [lectureStory, setLectureStory] = useState(false);
   const chargerStory = () => { if (supabase) storiesActives().then((l) => setStory(l.find((g) => g.cle === `u:${id}`) || null)).catch(() => {}); };
@@ -82,6 +83,8 @@ function Fiche({ id }) {
   }, [onglet, abonnesListe, id]);
   useEffect(() => {
     if (!supabase || !utilisateur || !id) return;
+    supabase.rpc('cadre_profil', { p_id: id }).then(({ data }) => setCadre(data || null), () => {});
+    supabase.rpc('restaurer_photo_si_expiree', { p_id: id }).then(({ data }) => { if (data) profilVu(id).then((x) => { if (x) setP(x); }, () => {}); }, () => {});
     supabase.rpc('une_de', { p_id: id }).then(({ data }) => setUne(data || null), () => {});
     try { const cle = `mc-visite-${id}`; if (!sessionStorage.getItem(cle)) { sessionStorage.setItem(cle, '1'); supabase.rpc('compter_visite_profil', { p_id: id }).then(() => {}, () => {}); } } catch { /* stockage indisponible */ }
     supabase.rpc('pseudo_de', { p_id: id }).then(({ data }) => setPseudo(data || ''), () => {});
@@ -160,7 +163,7 @@ function Fiche({ id }) {
   ].filter(Boolean);
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <EnteteProfil anneau={story ? { vue: !!story.tout_vu } : null} onAvatar={(soi || story) ? () => setFeuillePhoto(true) : null} sousNom={<span style={{ fontSize: 15 }}><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>} couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
+      <EnteteProfil cadre={cadre} anneau={story ? { vue: !!story.tout_vu } : null} onAvatar={(soi || story) ? () => setFeuillePhoto(true) : null} sousNom={<span style={{ fontSize: 15 }}><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>} couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
         badge={badge ? <Link href={`/lieu?id=${badge.lieu_id}`} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13, textDecoration: 'none' }}><span style={{ background: '#F2A93B', color: '#1B1000', borderRadius: 6, padding: '1px 7px', fontWeight: 800, fontSize: 11 }}>{t('Responsable')}</span><span className="discret">{badge.lieu_nom}</span></Link> : null}>
         <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
           {presences[id] && !presences[id].en_ligne ? <span className="discret" style={{ fontSize: 14 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
@@ -395,7 +398,7 @@ function Fiche({ id }) {
       ) : null}
       {photoGrande ? <div role="dialog" aria-modal="true" onClick={() => setPhotoGrande(false)} style={{ position: 'fixed', inset: 0, zIndex: 210, background: 'rgba(0,0,0,.92)', display: 'grid', placeItems: 'center', padding: 16 }}><img src={p.photo_url} alt="" style={{ maxWidth: '100%', maxHeight: '90vh', borderRadius: 12 }} /><button type="button" aria-label={t('Fermer')} style={{ position: 'absolute', top: 12, right: 14, background: 'none', border: 0, color: '#fff', fontSize: 34, cursor: 'pointer' }}>×</button></div> : null}
       {lectureStory && story ? <Visionneuse groupes={[story]} depart={0} onFermer={() => { setLectureStory(false); chargerStory(); }} onChange={chargerStory} /> : null}
-      {changerPhoto ? <ChangerPhotoProfil utilisateurId={utilisateur.id} onFerme={() => setChangerPhoto(false)} onChange={(url) => setP((x) => ({ ...x, photo_url: url }))} /> : null}
+      {changerPhoto ? <ChangerPhotoProfil utilisateurId={utilisateur.id} photoActuelle={p.photo_url} cadre={cadre} onCadre={setCadre} onFerme={() => setChangerPhoto(false)} onChange={(url) => setP((x) => ({ ...x, photo_url: url }))} /> : null}
       {gererUne ? <GererALaUne utilisateurId={utilisateur.id} photosPossibles={[...new Set((posts || []).flatMap((x) => ((x.photos && x.photos.length) ? x.photos : [x.photo_url]).filter(Boolean)))].slice(0, 24)} une={une} onFerme={() => setGererUne(false)} onChange={(n) => setUne(n)} /> : null}
       {partage ? <PartageProfil url={lienProfil()} onFerme={() => setPartage(false)} /> : null}
       </div>

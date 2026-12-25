@@ -167,6 +167,7 @@ export default function StoriesBarre() {
     if (!supabase || !utilisateur) { setEglises([]); setMoiPhoto(null); return; }
     supabase.from('roles').select('lieu_id, lieux(nom)').eq('utilisateur', utilisateur.id).eq('niveau', 'responsable').not('lieu_id', 'is', null)
       .then(({ data }) => setEglises(data || []));
+    supabase.rpc('restaurer_photo_si_expiree', { p_id: utilisateur.id }).then(() => {}, () => {});
     supabase.from('profils').select('photo_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setMoiPhoto((data && data.photo_url) || null), () => {});
   }, [utilisateur]);
 
