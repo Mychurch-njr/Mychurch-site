@@ -34,6 +34,7 @@ export default function Notifications() {
       case 'jaime': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes ont aimé votre publication')}</> : <>{nom} {tr('a aimé votre publication')}</>;
       case 'abonne_eglise': return n.nb > 1 ? <><strong>{n.nb}</strong> {tr('personnes suivent maintenant')} {det}</> : <>{nom} {tr('suit maintenant')} {det}</>;
       case 'partage': return <>{nom} {tr('a partagé votre publication')} : « {n.detail} »</>;
+      case 'invitation_eglise': return <>{nom} {tr('vous invite à découvrir son église')} : {n.detail}</>;
       case 'identifie': return <>{nom} {tr('vous a identifié(e) dans une publication')} : « {n.detail} »</>;
       case 'abo_rappel': return <>{tr('Votre abonnement responsable arrive à échéance')} : {det}. <a href="/abonnement">{tr('Renouveler')}</a></>;
       case 'eglise_direct': return <>{det} {tr('est en direct maintenant')}</>;

@@ -29,6 +29,9 @@ function Fiche() {
   const [epingles, setEpingles] = useState([]);
   const [onglet, setOnglet] = useState('publications');
   const [amisListe, setAmisListe] = useState(null);
+  const [abonnesListe, setAbonnesListe] = useState(null);
+  const [badge, setBadge] = useState(null);
+  const [menu, setMenu] = useState(false);
   const presences = usePresences(p && p.relation === 'amis' ? [id] : []);
 
   useEffect(() => { if (charge && !utilisateur) router.replace(`/connexion?retour=${encodeURIComponent(`/personne?id=${id}`)}`); }, [charge, utilisateur, router, id]);
@@ -52,6 +55,28 @@ function Fiche() {
     if (onglet !== 'amis' || amisListe !== null) return;
     supabase.rpc('amis_de', { p_id: id }).then(({ data }) => setAmisListe(data || []), () => setAmisListe([]));
   }, [onglet, amisListe, id]);
+  useEffect(() => {
+    if (onglet !== 'abonnes' || abonnesListe !== null) return;
+    supabase.rpc('abonnes_de', { p_id: id }).then(({ data }) => setAbonnesListe(data || []), () => setAbonnesListe([]));
+  }, [onglet, abonnesListe, id]);
+  useEffect(() => {
+    if (!supabase || !utilisateur || !id) return;
+    supabase.rpc('badge_profil', { p_id: id }).then(({ data }) => setBadge(data && data[0] ? data[0] : null), () => setBadge(null));
+  }, [utilisateur, id]);
+  async function partagerProfil() {
+    setMenu(false);
+    const url = `${window.location.origin}/personne?id=${id}`;
+    if (navigator.share) { try { await navigator.share({ title: 'MYCHURCH Kongo', url }); } catch { /* annulé */ } return; }
+    try { await navigator.clipboard.writeText(url); setInfo(t('Lien copié.')); } catch { window.prompt(t('Copiez le lien :'), url); }
+  }
+  async function inviter() {
+    setMenu(false);
+    try { const nom = await supabase.rpc('inviter_eglise', { p_dest: id }); if (nom.error) throw new Error(nom.error.message); setInfo(`${t('Invitation envoyée pour')} ${nom.data}.`); } catch (e) { setInfo(e.message); }
+  }
+  async function neplusvoir() {
+    setMenu(false);
+    try { const r = await supabase.rpc('silencer', { p_type: 'personne', p_cible: id }); if (r.error) throw new Error(r.error.message); setInfo(t('Vous ne verrez plus ses publications dans votre fil. Réactivation : Menu > Réglages.')); } catch (e) { setInfo(e.message); }
+  }
   async function suivre() {
     try { const { data, error } = await supabase.rpc('basculer_suivi_profil', { p_id: id }); if (error) throw error; setP((x) => ({ ...x, details: { ...x.details, suis: data, nb_abonnes: x.details.nb_abonnes + (data ? 1 : -1) } })); } catch (e) { setInfo(e.message); }
   }
@@ -106,16 +131,24 @@ function Fiche() {
   ].filter(Boolean);
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)}>
+      <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
+        badge={badge ? <Link href={`/lieu?id=${badge.lieu_id}`} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13, textDecoration: 'none' }}><span style={{ background: '#F2A93B', color: '#1B1000', borderRadius: 6, padding: '1px 7px', fontWeight: 800, fontSize: 11 }}>{t('Responsable')}</span><span className="discret">{badge.lieu_nom}</span></Link> : null}>
         <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
           {d.bio ? <span style={{ fontSize: 16 }}>{d.bio}</span> : null}
-          <span><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')} · <strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</span>
+          <span><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>
           {presences[id] && !presences[id].en_ligne ? <span className="discret" style={{ fontSize: 14 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
         </div>
       </EnteteProfil>
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       {soi ? (
-        <div style={{ display: 'grid', gap: 8 }}><Link className="bouton" style={{ textAlign: 'center' }} href="/compte/profil">{t('Modifier mon profil')}</Link><Link className="bouton secondaire" style={{ textAlign: 'center' }} href="/amis">{t('Mes amis')}</Link></div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <Link className="bouton" style={{ textAlign: 'center' }} href="/compte/profil">{t('Modifier le profil')}</Link>
+          <div className="ligne" style={{ gap: 8 }}>
+            <Link className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href="/communaute?story=1">{t('Ajouter à ma story')}</Link>
+            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={partagerProfil}>{t('Partager mon profil')}</button>
+          </div>
+          <Link className="bouton secondaire" style={{ textAlign: 'center' }} href="/amis">{t('Mes amis')}</Link>
+        </div>
       ) : (
         <div style={{ display: 'grid', gap: 8 }}>
           <div className="ligne" style={{ gap: 8 }}>
@@ -126,12 +159,22 @@ function Fiche() {
               <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => repondreAmi(id, false))}>{t('Refuser')}</button>
             </>) : null}
             {p.relation === 'amis' ? <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => { if (window.confirm(t('Retirer cet ami ?'))) agir(() => retirerAmi(id)); }}>{t('Amis ✓ · Retirer')}</button> : null}
-            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={ecrire}>{t('Écrire')}</button>
+            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={ecrire}>{t('Message')}</button>
+            <span style={{ position: 'relative' }}>
+              <button type="button" className="bouton secondaire" aria-label={t('Plus d’options')} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>⋯</button>
+              {menu ? (
+                <ul className="langue-liste" style={{ position: 'absolute', right: 0, top: '110%', zIndex: 20, minWidth: 220 }}>
+                  <li><button type="button" onClick={partagerProfil}>{t('Partager ce profil')}</button></li>
+                  <li><button type="button" onClick={neplusvoir}>{t('Ne plus voir ses publications')}</button></li>
+                  <li><button type="button" onClick={() => { setMenu(false); signalerProfil(); }}>{t('Signaler')}</button></li>
+                  <li><button type="button" onClick={() => { setMenu(false); bloquerPersonne(); }}>{t('Bloquer')}</button></li>
+                </ul>
+              ) : null}
+            </span>
           </div>
           <div className="ligne" style={{ gap: 8 }}>
             <button type="button" className={`bouton ${d.suis ? 'secondaire' : ''}`} style={{ flex: 1 }} onClick={suivre}>{d.suis ? `✓ ${t('Abonné')}` : t('Suivre')}</button>
-            <button type="button" className="bouton secondaire" onClick={bloquerPersonne}>{t('Bloquer')}</button>
-            <button type="button" className="bouton secondaire" onClick={signalerProfil}>{t('Signaler')}</button>
+            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={inviter}>{t('Inviter à mon église')}</button>
           </div>
         </div>
       )}
@@ -160,6 +203,17 @@ function Fiche() {
             ))}
           </div>
         ) : <div className="vide">{soi || d.montrer_amis ? t('Aucun ami pour le moment.') : t('La liste d’amis n’est pas visible.')}</div>
+      ) : onglet === 'abonnes' ? (
+        abonnesListe === null ? <div className="discret">{t('Chargement…')}</div>
+        : abonnesListe.length ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+            {abonnesListe.map((a) => (
+              <Link key={a.id} href={`/personne?id=${a.id}`} className="panneau" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'inherit', padding: 10 }}>
+                <Avatar nom={a.nom} photo={a.photo_url} taille={44} /><strong style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.nom}</strong>
+              </Link>
+            ))}
+          </div>
+        ) : <div className="vide">{t('Aucun abonné pour le moment.')}</div>
       ) : onglet === 'photos' ? (
         photos.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>{photos.map((x) => <Link key={x.id} href={`/publication?id=${x.id}`}><img src={x.photo_url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} /></Link>)}</div> : <div className="vide">{t('Aucune photo pour le moment.')}</div>
       ) : onglet === 'videos' ? (
