@@ -50,7 +50,7 @@ function Fiche({ id }) {
   const [album, setAlbum] = useState(null);
   const [photoGrande, setPhotoGrande] = useState(false);
   const [lectureStory, setLectureStory] = useState(false);
-  const chargerStory = () => { if (supabase) storiesActives().then((l) => setStory(l.find((g) => g.cle === `u:${id}`) || null)).catch(() => {}); };
+  const chargerStory = () => { if (supabase) storiesActives(id).then((l) => setStory(l.find((g) => g.cle === `u:${id}`) || null)).catch(() => {}); };
   useEffect(() => { if (utilisateur && id) chargerStory(); }, [utilisateur, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pseudo, setPseudo] = useState('');
   const [partage, setPartage] = useState(false);

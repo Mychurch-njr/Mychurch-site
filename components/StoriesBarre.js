@@ -31,6 +31,8 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
   const [vues, setVues] = useState(null);      // liste des vues (auteur seulement) : null = fermée
   const [reaction, setReaction] = useState({}); // ma réaction par story
   const [glisse, setGlisse] = useState(null);   // { x, y, dx, dy } pendant un geste
+  const audio = useRef(null);
+  const [sonBloque, setSonBloque] = useState(false);
   const tm = useRef(null);
   const reste = useRef(DUREE);
   const debut = useRef(0);
@@ -62,6 +64,14 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
     tm.current = setTimeout(suivant, reste.current);
     return () => { clearTimeout(tm.current); reste.current = Math.max(300, reste.current - (Date.now() - debut.current)); };
   }, [courant, suivant, stop]);
+
+  // Musique de la story : lecture quand la story avance, pause avec elle
+  const musique = courant && courant.musique && courant.musique.url ? courant.musique : null;
+  useEffect(() => {
+    const a = audio.current; if (!a) return;
+    if (!musique || stop) { a.pause(); return; }
+    const p = a.play(); if (p && p.catch) p.then(() => setSonBloque(false)).catch(() => setSonBloque(true));
+  }, [musique, stop, courant]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function supprimer() {
     setMenu(false);
@@ -136,6 +146,8 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
         ) : null}
       </div>
       <div style={{ flex: 1, position: 'relative', display: 'grid', placeItems: 'center', minHeight: 0, margin: '6px 0', borderRadius: 16, overflow: 'hidden' }}>
+        {musique ? <audio ref={audio} key={musique.url} src={musique.url} loop preload="auto" /> : null}
+        {musique ? <button type="button" onClick={() => { if (audio.current) audio.current.play().then(() => setSonBloque(false)).catch(() => {}); }} style={{ position: 'absolute', left: 12, top: 8, zIndex: 4, maxWidth: '75%', background: 'rgba(0,0,0,.55)', color: '#fff', border: 0, borderRadius: 999, padding: '6px 12px', fontSize: 13, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sonBloque ? '🔇' : '🎵'} {musique.titre}{musique.artiste ? ` — ${musique.artiste}` : ''}{sonBloque ? ` · ${t('Toucher pour le son')}` : ''}</button> : null}
         {courant ? <img src={courant.url} alt="" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ opacity: 0.7 }}>{info || t('Chargement…')}</span>}
         <button type="button" aria-label={t('Précédent')} onClick={precedent}
           onPointerDown={() => setPause(true)} onPointerUp={() => setPause(false)} onPointerLeave={() => setPause(false)} onPointerCancel={() => setPause(false)}
