@@ -159,43 +159,42 @@ function Fiche({ id }) {
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       {soi ? <StatsProfil /> : null}
       {soi ? (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <Link className="bouton" style={{ textAlign: 'center' }} href="/compte/profil">{t('Modifier le profil')}</Link>
-          <Link className="bouton secondaire" style={{ textAlign: 'center' }} href="/menu">☰ {t('Menu')}</Link>
-          <div className="ligne" style={{ gap: 8 }}>
-            <Link className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href="/communaute?story=1">{t('Ajouter à ma story')}</Link>
-            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={partagerProfil}>{t('Partager mon profil')}</button>
-          </div>
-          <Link className="bouton secondaire" style={{ textAlign: 'center' }} href={`/personne?id=${id}&visiteur=1`}>{t('Voir comme un visiteur')}</Link>
-          <Link className="bouton secondaire" style={{ textAlign: 'center' }} href="/amis">{t('Mes amis')}</Link>
+        <div className="ligne" style={{ gap: 8, alignItems: 'stretch' }}>
+          <Link className="bouton" style={{ flex: 1, textAlign: 'center' }} href="/communaute?story=1">+ {t('Ma story')}</Link>
+          <Link className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href="/compte/profil">✎ {t('Modifier')}</Link>
+          <span style={{ position: 'relative' }}>
+            <button type="button" className="bouton secondaire" aria-label={t('Plus d’options')} aria-expanded={menu} onClick={() => setMenu((m) => !m)} style={{ height: '100%' }}>⋯</button>
+            {menu ? (
+              <ul className="langue-liste" style={{ position: 'absolute', right: 0, top: '110%', zIndex: 20, minWidth: 230 }}>
+                <li><Link href="/menu" style={{ display: 'block', padding: '10px 14px' }}>☰ {t('Menu')}</Link></li>
+                <li><button type="button" onClick={partagerProfil}>{t('Partager mon profil')}</button></li>
+                <li><Link href={`/personne?id=${id}&visiteur=1`} style={{ display: 'block', padding: '10px 14px' }}>{t('Voir comme un visiteur')}</Link></li>
+                <li><Link href="/amis" style={{ display: 'block', padding: '10px 14px' }}>{t('Mes amis')}</Link></li>
+              </ul>
+            ) : null}
+          </span>
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <div className="ligne" style={{ gap: 8 }}>
-            {p.relation === 'aucune' ? <button type="button" className="bouton" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => demanderAmi(id))}>{t('Ajouter')}</button> : null}
-            {p.relation === 'envoyee' ? <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => retirerAmi(id))}>{t('Demande envoyée · Annuler')}</button> : null}
-            {p.relation === 'recue' ? (<>
-              <button type="button" className="bouton" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => repondreAmi(id, true))}>{t('Accepter')}</button>
-              <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => repondreAmi(id, false))}>{t('Refuser')}</button>
-            </>) : null}
-            {p.relation === 'amis' ? <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => { if (window.confirm(t('Retirer cet ami ?'))) agir(() => retirerAmi(id)); }}>{t('Amis ✓ · Retirer')}</button> : null}
-            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={ecrire}>{t('Message')}</button>
-            <span style={{ position: 'relative' }}>
-              <button type="button" className="bouton secondaire" aria-label={t('Plus d’options')} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>⋯</button>
-              {menu ? (
-                <ul className="langue-liste" style={{ position: 'absolute', right: 0, top: '110%', zIndex: 20, minWidth: 220 }}>
-                  <li><button type="button" onClick={partagerProfil}>{t('Partager ce profil')}</button></li>
-                  <li><button type="button" onClick={neplusvoir}>{t('Ne plus voir ses publications')}</button></li>
-                  <li><button type="button" onClick={() => { setMenu(false); signalerProfil(); }}>{t('Signaler')}</button></li>
-                  <li><button type="button" onClick={() => { setMenu(false); bloquerPersonne(); }}>{t('Bloquer')}</button></li>
-                </ul>
-              ) : null}
-            </span>
-          </div>
-          <div className="ligne" style={{ gap: 8 }}>
-            <button type="button" className={`bouton ${d.suis ? 'secondaire' : ''}`} style={{ flex: 1 }} onClick={suivre}>{d.suis ? `✓ ${t('Abonné')}` : t('Suivre')}</button>
-            <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={inviter}>{t('Inviter à mon église')}</button>
-          </div>
+        <div className="ligne" style={{ gap: 8, alignItems: 'stretch' }}>
+          {p.relation === 'aucune' ? <button type="button" className="bouton" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => demanderAmi(id))}>+ {t('Ajouter')}</button> : null}
+          {p.relation === 'envoyee' ? <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => retirerAmi(id))}>{t('Demande envoyée · Annuler')}</button> : null}
+          {p.relation === 'recue' ? <button type="button" className="bouton" style={{ flex: 1 }} disabled={occupe} onClick={() => agir(() => repondreAmi(id, true))}>{t('Accepter')}</button> : null}
+          {p.relation === 'amis' ? <button type="button" className="bouton secondaire" style={{ flex: 1 }} disabled={occupe} onClick={() => { if (window.confirm(t('Retirer cet ami ?'))) agir(() => retirerAmi(id)); }}>{t('Amis ✓ · Retirer')}</button> : null}
+          <button type="button" className={p.relation === 'amis' ? 'bouton' : 'bouton secondaire'} style={{ flex: 1 }} onClick={ecrire}>{t('Message')}</button>
+          <span style={{ position: 'relative' }}>
+            <button type="button" className="bouton secondaire" aria-label={t('Plus d’options')} aria-expanded={menu} onClick={() => setMenu((m) => !m)} style={{ height: '100%' }}>⋯</button>
+            {menu ? (
+              <ul className="langue-liste" style={{ position: 'absolute', right: 0, top: '110%', zIndex: 20, minWidth: 250 }}>
+                {p.relation === 'recue' ? <li><button type="button" onClick={() => { setMenu(false); agir(() => repondreAmi(id, false)); }}>{t('Refuser')}</button></li> : null}
+                <li><button type="button" onClick={() => { setMenu(false); suivre(); }}>{d.suis ? `✓ ${t('Abonné')}` : t('Suivre')}</button></li>
+                <li><button type="button" onClick={() => { setMenu(false); inviter(); }}>{t('Inviter à mon église')}</button></li>
+                <li><button type="button" onClick={partagerProfil}>{t('Partager ce profil')}</button></li>
+                <li><button type="button" onClick={neplusvoir}>{t('Ne plus voir ses publications')}</button></li>
+                <li><button type="button" onClick={() => { setMenu(false); signalerProfil(); }}>{t('Signaler')}</button></li>
+                <li><button type="button" onClick={() => { setMenu(false); bloquerPersonne(); }}>{t('Bloquer')}</button></li>
+              </ul>
+            ) : null}
+          </span>
         </div>
       )}
       {info ? <span role="alert" className="discret">{info}</span> : null}
