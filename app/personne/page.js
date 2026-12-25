@@ -14,11 +14,11 @@ import { ilYa } from '@/lib/social';
 import { bloquer, chargerFil, signaler } from '@/lib/social';
 import { ouvrirConversation } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
+import EditeurPublication from '@/components/EditeurPublication';
+import PartageProfil from '@/components/PartageProfil';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
 
-function Fiche() {
-  const params = useSearchParams();
-  const id = params.get('id');
+function Fiche({ id }) {
   const router = useRouter();
   const { t, langue } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
@@ -32,9 +32,14 @@ function Fiche() {
   const [abonnesListe, setAbonnesListe] = useState(null);
   const [badge, setBadge] = useState(null);
   const [menu, setMenu] = useState(false);
+  const [pseudo, setPseudo] = useState('');
+  const [partage, setPartage] = useState(false);
+  const [vue, setVue] = useState('liste');
+  const [annee, setAnnee] = useState('');
+  const [typeF, setTypeF] = useState('');
+  const [editeur, setEditeur] = useState(null);
   const presences = usePresences(p && p.relation === 'amis' ? [id] : []);
 
-  useEffect(() => { if (charge && !utilisateur) router.replace(`/connexion?retour=${encodeURIComponent(`/personne?id=${id}`)}`); }, [charge, utilisateur, router, id]);
 
   async function charger() {
     try { setP((await profilVu(id)) || false); } catch (e) { setInfo(e.message); setP(false); }
@@ -61,11 +66,14 @@ function Fiche() {
   }, [onglet, abonnesListe, id]);
   useEffect(() => {
     if (!supabase || !utilisateur || !id) return;
+    supabase.rpc('pseudo_de', { p_id: id }).then(({ data }) => setPseudo(data || ''), () => {});
     supabase.rpc('badge_profil', { p_id: id }).then(({ data }) => setBadge(data && data[0] ? data[0] : null), () => setBadge(null));
   }, [utilisateur, id]);
+  const lienProfil = () => `${window.location.origin}/personne?${pseudo ? `u=${pseudo}` : `id=${id}`}`;
   async function partagerProfil() {
     setMenu(false);
-    const url = `${window.location.origin}/personne?id=${id}`;
+    if (p && p.relation === 'soi') { setPartage(true); return; }
+    const url = lienProfil();
     if (navigator.share) { try { await navigator.share({ title: 'MYCHURCH Kongo', url }); } catch { /* annulé */ } return; }
     try { await navigator.clipboard.writeText(url); setInfo(t('Lien copié.')); } catch { window.prompt(t('Copiez le lien :'), url); }
   }
@@ -112,7 +120,10 @@ function Fiche() {
   const SITUATIONS = { celibataire: 'Célibataire', fiance: 'Fiancé(e)', marie: 'Marié(e)', veuf: 'Veuf / veuve', divorce: 'Divorcé(e)' };
   const nomAffiche = p.nom === 'Un fidèle' ? t('Un fidèle') : p.nom;
   const idsEp = new Set(epingles.map((x) => x.id));
-  const autres = (posts || []).filter((x) => !idsEp.has(x.id));
+  const anneesDispo = [...new Set((posts || []).map((x) => new Date(x.cree_le).getFullYear()))].sort((a, b) => b - a);
+  const filtrer = (x) => (!annee || String(new Date(x.cree_le).getFullYear()) === annee)
+    && (!typeF || (typeF === 'photo' ? !!(x.photo_url || (x.photos && x.photos.length)) : typeF === 'video' ? !!x.video_url : !(x.photo_url || x.video_url || (x.photos && x.photos.length))));
+  const autres = (posts || []).filter((x) => !idsEp.has(x.id)).filter(filtrer);
   const photos = (posts || []).filter((x) => x.photo_url);
   const videos = (posts || []).filter((x) => x.video_url);
   const rendu = (x, ep) => (
@@ -146,6 +157,7 @@ function Fiche() {
             <Link className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href="/communaute?story=1">{t('Ajouter à ma story')}</Link>
             <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={partagerProfil}>{t('Partager mon profil')}</button>
           </div>
+          <Link className="bouton secondaire" style={{ textAlign: 'center' }} href={`/personne?id=${id}&visiteur=1`}>{t('Voir comme un visiteur')}</Link>
           <Link className="bouton secondaire" style={{ textAlign: 'center' }} href="/amis">{t('Mes amis')}</Link>
         </div>
       ) : (
@@ -266,17 +278,113 @@ function Fiche() {
       ) : onglet === 'videos' ? (
         videos.length ? <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{videos.map((x) => rendu(x, false))}</section> : <div className="vide">{t('Aucune vidéo pour le moment.')}</div>
       ) : (
+        <>
+        {soi ? (
+          <section className="panneau" style={{ display: 'grid', gap: 10 }}>
+            <button type="button" onClick={() => setEditeur('')} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', textAlign: 'left' }}>
+              <Avatar nom={nomAffiche} photo={p.photo_url} taille={40} /><span className="discret" style={{ flex: 1, border: '1px solid var(--trait)', borderRadius: 999, padding: '10px 14px' }}>{t('Quoi de neuf ?')}</span>
+            </button>
+            <div className="ligne" style={{ justifyContent: 'space-around' }}>
+              <button type="button" className="bouton secondaire petit" onClick={() => setEditeur('')}>🖼️ {t('Photo')}</button>
+              <button type="button" className="bouton secondaire petit" onClick={() => setEditeur('')}>🎥 {t('Vidéo')}</button>
+              <button type="button" className="bouton secondaire petit" onClick={() => setEditeur('humeur')}>🙂 {t('Humeur')}</button>
+            </div>
+          </section>
+        ) : null}
+        {editeur !== null ? <EditeurPublication key={`ed${editeur}`} utilisateurId={utilisateur.id} eglises={[]} section0={editeur} onAnnuler={() => setEditeur(null)} onFini={() => { setEditeur(null); chargerFil({ auteur: id, limite: 20 }).then((dd) => setPosts(dd.filter((x) => !x.lieu_id))).catch(() => {}); }} /> : null}
+        <div className="ligne" style={{ gap: 8, justifyContent: 'space-between' }}>
+          <div className="ligne" style={{ gap: 8 }}>
+            <select className="champ" aria-label={t('Année')} value={annee} onChange={(e) => setAnnee(e.target.value)} style={{ minHeight: 36, padding: '0 8px', width: 'auto' }}>
+              <option value="">{t('Toutes les années')}</option>
+              {anneesDispo.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+            <select className="champ" aria-label={t('Type')} value={typeF} onChange={(e) => setTypeF(e.target.value)} style={{ minHeight: 36, padding: '0 8px', width: 'auto' }}>
+              <option value="">{t('Tout type')}</option>
+              <option value="photo">{t('Photos')}</option>
+              <option value="video">{t('Vidéos')}</option>
+              <option value="texte">{t('Texte seul')}</option>
+            </select>
+          </div>
+          <div className="ligne" style={{ gap: 4 }}>
+            <button type="button" aria-label={t('Vue liste')} aria-pressed={vue === 'liste'} className={`bouton petit ${vue === 'liste' ? '' : 'secondaire'}`} onClick={() => setVue('liste')}>☰</button>
+            <button type="button" aria-label={t('Vue grille')} aria-pressed={vue === 'grille'} className={`bouton petit ${vue === 'grille' ? '' : 'secondaire'}`} onClick={() => setVue('grille')}>▦</button>
+          </div>
+        </div>
+        {vue === 'grille' ? (
+          autres.length ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 3 }}>
+              {autres.map((x) => {
+                const u = (x.photos && x.photos[0]) || x.photo_url || x.video_poster;
+                return <Link key={x.id} href={`/publication?id=${x.id}`} style={{ aspectRatio: '1', overflow: 'hidden', background: 'var(--doux)', display: 'grid', placeItems: 'center', textDecoration: 'none', color: 'inherit', position: 'relative' }}>
+                  {u ? <img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ padding: 6, fontSize: 12, overflow: 'hidden', maxHeight: '100%' }}>{(x.texte || '').slice(0, 60)}</span>}
+                  {x.video_url ? <span style={{ position: 'absolute', right: 4, top: 4, color: '#fff', textShadow: '0 1px 3px #000' }}>▶</span> : null}
+                </Link>;
+              })}
+            </div>
+          ) : <div className="vide">{t('Aucune publication pour le moment.')}</div>
+        ) : null}
+        {vue === 'liste' ? (
         posts && (posts.length || epingles.length) ? (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {autres.map((x) => rendu(x, false))}
           </section>
         ) : <div className="vide">{t('Aucune publication pour le moment.')}</div>
+        ) : null}
+        </>
       )}
+      {partage ? <PartageProfil url={lienProfil()} onFerme={() => setPartage(false)} /> : null}
       </div>
     </div>
   );
 }
 
+// Ce que voit un inconnu : photo, couverture, nom, bio et publications publiques
+function Visiteur({ id, apercu }) {
+  const { t } = useLangue();
+  const [p, setP] = useState(undefined);
+  const [posts, setPosts] = useState(null);
+  useEffect(() => {
+    supabase.rpc('profil_inconnu', { p_id: id }).then((r) => setP(r.error || !r.data || !r.data[0] ? false : r.data[0]), () => setP(false));
+    chargerFil({ auteur: id, limite: 20 }).then((d) => setPosts(d.filter((x) => !x.lieu_id && (!x.audience || x.audience === 'public')))).catch(() => setPosts([]));
+  }, [id]);
+  if (p === undefined) return <div className="conteneur section discret">{t('Chargement…')}</div>;
+  if (p === false) return <div className="conteneur section"><div className="vide">{t('Profil introuvable ou non disponible.')} <Link href="/communaute">{t('Retour à la Communauté')}</Link></div></div>;
+  return (
+    <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {apercu ? (
+        <div className="encadre ligne entre" role="status" style={{ position: 'sticky', top: 0, zIndex: 10 }}>
+          <span>{t('Aperçu : voici votre profil vu par un inconnu.')}</span>
+          <Link className="bouton petit" href={`/personne?id=${id}`}>{t('Quitter l’aperçu')}</Link>
+        </div>
+      ) : null}
+      <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={p.nom}>
+        {p.bio ? <p style={{ margin: '10px 0 0', fontSize: 16 }}>{p.bio}</p> : null}
+      </EnteteProfil>
+      <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {!apercu ? <div className="encadre ligne entre"><span>{t('Connectez-vous pour ajouter cette personne, lui écrire et voir plus.')}</span><Link className="bouton petit" href={`/connexion?retour=${encodeURIComponent(`/personne?id=${id}`)}`}>{t('Se connecter')}</Link></div> : null}
+        <strong style={{ fontSize: 18 }}>{t('Publications')}</strong>
+        {posts === null ? <div className="discret">{t('Chargement…')}</div> : posts.length ? posts.map((x) => <Publication key={x.id} pub={x} utilisateur={null} onChange={() => {}} onRetire={() => {}} />) : <div className="vide">{t('Aucune publication publique pour le moment.')}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Racine() {
+  const params = useSearchParams();
+  const { utilisateur, charge } = useUtilisateur();
+  const [id, setId] = useState(params.get('id'));
+  const u = params.get('u');
+  useEffect(() => {
+    if (u && supabase) supabase.rpc('id_par_pseudo', { p_pseudo: u }).then((r) => setId(r.data || 'introuvable'), () => setId('introuvable'));
+  }, [u]);
+  if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
+  if (!id || id === 'introuvable') return <div className="conteneur section"><div className="vide">Profil introuvable ou non disponible. <Link href="/communaute">Retour à la Communauté</Link></div></div>;
+  if (!charge) return <div className="conteneur section discret">…</div>;
+  if (!utilisateur) return <Visiteur id={id} apercu={false} />;
+  if (params.get('visiteur') === '1' && utilisateur.id === id) return <Visiteur id={id} apercu />;
+  return <Fiche id={id} />;
+}
+
 export default function Personne() {
-  return <Suspense fallback={<div className="conteneur section discret">…</div>}><Fiche /></Suspense>;
+  return <Suspense fallback={<div className="conteneur section discret">…</div>}><Racine /></Suspense>;
 }

@@ -13,7 +13,7 @@ const HUMEURS = ['🙏 se sent béni(e)', '😊 est reconnaissant(e)', '😇 est
 const EMOJIS = ['🙏', '❤️', '🙌', '😊', '😇', '🕊️', '✝️', '🔥', '👏', '😍', '🥹', '✨'];
 
 // Création d'une publication plein écran : texte sur fond coloré (façon Facebook), photo, vidéo, type, église
-export default function EditeurPublication({ utilisateurId, eglises, onFini, onAnnuler }) {
+export default function EditeurPublication({ utilisateurId, eglises, onFini, onAnnuler, section0 = '' }) {
   const { t } = useLangue();
   const [texte, setTexte] = useState('');
   const [fond, setFond] = useState(1);
@@ -27,7 +27,7 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
   const [photos, setPhotos] = useState([]);
   const photo = photos[0] || null;
   const [ajout, setAjout] = useState(false);
-  const [section, setSection] = useState('');
+  const [section, setSection] = useState(section0);
   const [humeur, setHumeur] = useState('');
   const [amis, setAmis] = useState(null);
   const [identifies, setIdentifies] = useState([]);

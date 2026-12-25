@@ -1,5 +1,6 @@
 'use client';
 
+import PseudoChamp from '@/components/PseudoChamp';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -232,6 +233,7 @@ export default function ProfilComplet() {
           <div className="champ"><label htmlFor="tel">{t('Téléphone')}</label><input id="tel" maxLength={40} value={p.telephone_contact || ''} onChange={maj('telephone_contact')} autoComplete="tel" /></div>
           <div className="champ"><label htmlFor="em">{t('E-mail de contact')}</label><input id="em" type="email" maxLength={120} value={p.email_contact || ''} onChange={maj('email_contact')} /></div>
         </div>
+        <PseudoChamp utilisateurId={utilisateur.id} />
         <label className="ligne" style={{ gap: 8 }}><input type="checkbox" checked={!!p.montrer_amis} onChange={(e) => setP({ ...p, montrer_amis: e.target.checked })} /><span>{t('Afficher ma liste d’amis sur mon profil')}</span></label>
         <div className="ligne">
           <button className="bouton" type="submit" disabled={occupe}>{t('Enregistrer')}</button>
