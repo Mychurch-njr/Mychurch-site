@@ -259,7 +259,7 @@ export default function EditeurStory({ fichier, eglises, utilisateurId, onFini, 
             {eglises.map((e) => <option key={e.lieu_id} value={e.lieu_id}>{e.lieux && e.lieux.nom} · {t('Public')}</option>)}
           </select>
         ) : null}
-        {!lieu ? <button type="button" onClick={() => setPanneau(panneau === 'public' ? null : 'public')} style={{ background: '#2B2B2E', color: '#fff', border: 0, borderRadius: 999, padding: '10px 14px', fontSize: 14, cursor: 'pointer' }}>{audience === 'public' ? `🌍 ${t('Public')}` : audience === 'perso' ? `👥 ${t('Personnalisé')} (${liste.length})` : `🤝 ${t('Mes amis')}`}{cacher.length ? ` · ${t('caché à')} ${cacher.length}` : ''} ▾</button> : <span style={{ fontSize: 13, opacity: 0.8 }}>{t('Public')}</span>}}
+        {!lieu ? <button type="button" onClick={() => setPanneau(panneau === 'public' ? null : 'public')} style={{ background: '#2B2B2E', color: '#fff', border: 0, borderRadius: 999, padding: '10px 14px', fontSize: 14, cursor: 'pointer' }}>{audience === 'public' ? `🌍 ${t('Public')}` : audience === 'perso' ? `👥 ${t('Personnalisé')} (${liste.length})` : `🤝 ${t('Mes amis')}`}{cacher.length ? ` · ${t('caché à')} ${cacher.length}` : ''} ▾</button> : <span style={{ fontSize: 13, opacity: 0.8 }}>{t('Public')}</span>}
         <button type="button" onClick={partager} disabled={envoi} style={{ background: '#fff', color: '#000', border: 0, borderRadius: 12, padding: '14px 34px', fontWeight: 800, fontSize: 18, cursor: 'pointer' }}>{envoi ? '…' : t('Partager')}</button>
       </div>
       {erreur ? <span role="alert" style={{ position: 'absolute', left: 14, right: 14, bottom: 84, zIndex: 6, background: '#7F1D1D', borderRadius: 10, padding: '8px 12px', fontSize: 13 }}>{erreur}</span> : null}
