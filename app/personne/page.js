@@ -35,6 +35,7 @@ function Fiche({ id }) {
   const [abonnesListe, setAbonnesListe] = useState(null);
   const [badge, setBadge] = useState(null);
   const [menu, setMenu] = useState(false);
+  const [bioPlus, setBioPlus] = useState(false);
   const [pseudo, setPseudo] = useState('');
   const [partage, setPartage] = useState(false);
   const [vue, setVue] = useState('liste');
@@ -149,11 +150,26 @@ function Fiche({ id }) {
   ].filter(Boolean);
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <EnteteProfil couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
+      <EnteteProfil sousNom={<span style={{ fontSize: 15 }}><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>} couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
         badge={badge ? <Link href={`/lieu?id=${badge.lieu_id}`} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13, textDecoration: 'none' }}><span style={{ background: '#F2A93B', color: '#1B1000', borderRadius: 6, padding: '1px 7px', fontWeight: 800, fontSize: 11 }}>{t('Responsable')}</span><span className="discret">{badge.lieu_nom}</span></Link> : null}>
-        <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
-          <span><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>
+        <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
           {presences[id] && !presences[id].en_ligne ? <span className="discret" style={{ fontSize: 14 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
+          {d.bio ? (
+            <span style={{ fontSize: 16, lineHeight: 1.4 }}>
+              {bioPlus || d.bio.length <= 110 ? d.bio : `${d.bio.slice(0, 110)}… `}
+              {d.bio.length > 110 ? <button type="button" onClick={() => setBioPlus((v) => !v)} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--marque-2)', font: 'inherit', fontWeight: 700 }}>{bioPlus ? t('Voir moins') : t('Voir plus')}</button> : null}
+            </span>
+          ) : null}
+          {(() => {
+            const puces = infos.filter(([ic]) => ['💼', '⛪', '🎓', '📍'].includes(ic)).slice(0, 4);
+            return puces.length ? <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 15, fontWeight: 700 }}>{puces.map(([ic, txt], k) => <span key={k}>{ic} {txt}</span>)}</span> : null;
+          })()}
+          {amisListe && amisListe.length ? (
+            <button type="button" onClick={() => setOnglet('amis')} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit', textAlign: 'left' }}>
+              <span style={{ display: 'inline-flex' }}>{amisListe.slice(0, 3).map((a, k) => <span key={a.id} style={{ marginLeft: k ? -12 : 0, border: '2px solid var(--fond)', borderRadius: '50%', lineHeight: 0 }}><Avatar nom={a.nom} photo={a.photo_url} taille={36} /></span>)}</span>
+              <span className="discret" style={{ fontSize: 15 }}>{soi ? t('Mes amis') : t('Amis')}</span>
+            </button>
+          ) : null}
         </div>
       </EnteteProfil>
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -207,11 +223,13 @@ function Fiche({ id }) {
         const voirOnglet = (k) => () => { setOnglet(k); document.getElementById('profil-onglets')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
         return (
           <>
-            {(d.bio || introInfos.length || d.verset) ? (
+            {(introInfos.length || d.verset) ? (
               <section className="panneau" style={{ display: 'grid', gap: 8 }}>
-                <strong style={{ fontSize: 18 }}>{t('Intro')}</strong>
-                {d.bio ? <span style={{ fontSize: 16 }}>{d.bio}</span> : null}
-                {introInfos.map(([ic, txt], k) => <span key={k}>{ic} {txt}</span>)}
+                <div className="ligne" style={{ justifyContent: 'space-between' }}>
+                  <strong style={{ fontSize: 20 }}>{t('Informations personnelles')}</strong>
+                  {soi ? <Link href="/compte/profil" aria-label={t('Modifier')} style={{ textDecoration: 'none', fontSize: 18 }}>✎</Link> : null}
+                </div>
+                {introInfos.map(([ic, txt], k) => <span key={k} style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 16, padding: '4px 0' }}><span style={{ width: 28, textAlign: 'center', fontSize: 20 }}>{ic}</span><span>{txt}</span></span>)}
                 {d.verset ? <blockquote style={{ margin: '4px 0 0', paddingLeft: 12, borderLeft: '3px solid #1877F2' }}><span className="discret">{t('Verset préféré')}</span><br />{d.verset}</blockquote> : null}
               </section>
             ) : null}
@@ -262,9 +280,9 @@ function Fiche({ id }) {
         );
       })()}
 
-      <div id="profil-onglets" role="tablist" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--fond)', borderTop: '1px solid var(--trait, #ddd)', borderBottom: '1px solid var(--trait, #ddd)', display: 'flex', overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0', scrollMarginTop: 8 }}>
-        {[['publications', 'Publications'], ['photos', 'Photos'], ['videos', 'Vidéos'], ['amis', 'Amis'], ['apropos', 'À propos']].map(([k, nom]) => (
-          <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
+      <div id="profil-onglets" role="tablist" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--fond)', display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '8px 16px' , scrollMarginTop: 8 }}>
+        {[['publications', 'Tous'], ['photos', 'Photos'], ['videos', 'Vidéos'], ['amis', 'Amis'], ['apropos', 'À propos']].map(([k, nom]) => (
+          <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ background: onglet === k ? 'rgba(24,119,242,.18)' : 'none', border: 0, borderRadius: 999, color: onglet === k ? '#4A9BFF' : 'inherit', fontWeight: 700, fontSize: 16, padding: '9px 16px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
         ))}
       </div>
 
