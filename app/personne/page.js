@@ -17,6 +17,9 @@ import { ouvrirConversation } from '@/lib/messagerie';
 import { Avatar } from '@/components/Publication';
 import EditeurPublication from '@/components/EditeurPublication';
 import PartageProfil from '@/components/PartageProfil';
+import ChangerPhotoProfil from '@/components/ChangerPhotoProfil';
+import { Visionneuse } from '@/components/StoriesBarre';
+import { storiesActives } from '@/lib/stories';
 import StatsProfil from '@/components/StatsProfil';
 import GererALaUne from '@/components/GererALaUne';
 import { demanderAmi, repondreAmi, retirerAmi, profilVu } from '@/lib/amis';
@@ -36,6 +39,13 @@ function Fiche({ id }) {
   const [badge, setBadge] = useState(null);
   const [menu, setMenu] = useState(false);
   const [bioPlus, setBioPlus] = useState(false);
+  const [story, setStory] = useState(null);          // groupe de stories actives de cette personne
+  const [feuillePhoto, setFeuillePhoto] = useState(false);
+  const [changerPhoto, setChangerPhoto] = useState(false);
+  const [photoGrande, setPhotoGrande] = useState(false);
+  const [lectureStory, setLectureStory] = useState(false);
+  const chargerStory = () => { if (supabase) storiesActives().then((l) => setStory(l.find((g) => g.cle === `u:${id}`) || null)).catch(() => {}); };
+  useEffect(() => { if (utilisateur && id) chargerStory(); }, [utilisateur, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pseudo, setPseudo] = useState('');
   const [partage, setPartage] = useState(false);
   const [vue, setVue] = useState('liste');
@@ -150,7 +160,7 @@ function Fiche({ id }) {
   ].filter(Boolean);
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', paddingBottom: 40, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <EnteteProfil sousNom={<span style={{ fontSize: 15 }}><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>} couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
+      <EnteteProfil anneau={story ? { vue: !!story.tout_vu } : null} onAvatar={(soi || story) ? () => setFeuillePhoto(true) : null} sousNom={<span style={{ fontSize: 15 }}><button type="button" onClick={() => setOnglet('amis')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{p.nb_amis}</strong> {p.nb_amis > 1 ? t('amis') : t('ami')}</button> · <button type="button" onClick={() => setOnglet('abonnes')} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}><strong>{d.nb_abonnes || 0}</strong> {t('abonnés')}</button></span>} couverture={p.couverture_url} photo={p.photo_url} nom={nomAffiche} enLigne={!!(presences[id] && presences[id].en_ligne)} modifierCouverture={soi ? '/compte/profil' : null}
         badge={badge ? <Link href={`/lieu?id=${badge.lieu_id}`} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13, textDecoration: 'none' }}><span style={{ background: '#F2A93B', color: '#1B1000', borderRadius: 6, padding: '1px 7px', fontWeight: 800, fontSize: 11 }}>{t('Responsable')}</span><span className="discret">{badge.lieu_nom}</span></Link> : null}>
         <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
           {presences[id] && !presences[id].en_ligne ? <span className="discret" style={{ fontSize: 14 }}>{libelleVu(presences[id], t, ilYa, langue)}</span> : null}
@@ -373,6 +383,19 @@ function Fiche({ id }) {
         ) : null}
         </>
       )}
+      {feuillePhoto ? (
+        <div role="dialog" aria-modal="true" aria-label={t('Photo de profil')} onClick={() => setFeuillePhoto(false)} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div className="feuille" onClick={(e) => e.stopPropagation()}>
+            {story ? <button type="button" className="bouton plein" onClick={() => { setFeuillePhoto(false); setLectureStory(true); }}>▶ {t('Voir la story')}</button> : null}
+            {p.photo_url ? <button type="button" className="bouton secondaire plein" onClick={() => { setFeuillePhoto(false); setPhotoGrande(true); }}>{t('Voir la photo de profil')}</button> : null}
+            {soi ? <button type="button" className="bouton secondaire plein" onClick={() => { setFeuillePhoto(false); setChangerPhoto(true); }}>📷 {t('Changer la photo de profil')}</button> : null}
+            <button type="button" className="bouton secondaire plein" onClick={() => setFeuillePhoto(false)}>{t('Annuler')}</button>
+          </div>
+        </div>
+      ) : null}
+      {photoGrande ? <div role="dialog" aria-modal="true" onClick={() => setPhotoGrande(false)} style={{ position: 'fixed', inset: 0, zIndex: 210, background: 'rgba(0,0,0,.92)', display: 'grid', placeItems: 'center', padding: 16 }}><img src={p.photo_url} alt="" style={{ maxWidth: '100%', maxHeight: '90vh', borderRadius: 12 }} /><button type="button" aria-label={t('Fermer')} style={{ position: 'absolute', top: 12, right: 14, background: 'none', border: 0, color: '#fff', fontSize: 34, cursor: 'pointer' }}>×</button></div> : null}
+      {lectureStory && story ? <Visionneuse groupes={[story]} depart={0} onFermer={() => { setLectureStory(false); chargerStory(); }} onChange={chargerStory} /> : null}
+      {changerPhoto ? <ChangerPhotoProfil utilisateurId={utilisateur.id} onFerme={() => setChangerPhoto(false)} onChange={(url) => setP((x) => ({ ...x, photo_url: url }))} /> : null}
       {gererUne ? <GererALaUne utilisateurId={utilisateur.id} photosPossibles={[...new Set((posts || []).flatMap((x) => ((x.photos && x.photos.length) ? x.photos : [x.photo_url]).filter(Boolean)))].slice(0, 24)} une={une} onFerme={() => setGererUne(false)} onChange={(n) => setUne(n)} /> : null}
       {partage ? <PartageProfil url={lienProfil()} onFerme={() => setPartage(false)} /> : null}
       </div>

@@ -16,7 +16,7 @@ const DUREE = 6000;
 
 const RAPIDES = ['Trop belle 😍', '🙏', '🔥', 'Amen !', 'Gloire à Dieu 🙌'];
 
-function Visionneuse({ groupes, depart, onFermer, onChange }) {
+export function Visionneuse({ groupes, depart, onFermer, onChange }) {
   const { t, langue } = useLangue();
   const { utilisateur } = useUtilisateur();
   const [g, setG] = useState(depart);
