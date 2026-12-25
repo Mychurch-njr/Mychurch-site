@@ -6,13 +6,15 @@ import { cadreParId } from '@/lib/cadres';
 const ROND = { position: 'absolute', zIndex: 2, width: 38, height: 38, borderRadius: '50%', background: 'rgba(0,0,0,.55)', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 17, textDecoration: 'none' };
 
 // En-tête façon Facebook : couverture, photo ronde qui la chevauche, nom à droite.
-export default function EnteteProfil({ couverture, photo, nom, enLigne = false, badge = null, sousNom = null, modifierCouverture = null, anneau = null, cadre = null, onAvatar = null, children }) {
+export default function EnteteProfil({ couverture, photo, nom, enLigne = false, badge = null, sousNom = null, modifierCouverture = null, anneau = null, cadre = null, onAvatar = null, onModifierCouverture = null, lienCouverture = null, children }) {
   const initiales = (nom || '?').trim().slice(0, 2).toUpperCase();
   return (
     <div style={{ position: 'relative' }}>
       <div style={{ position: 'relative', zIndex: 0, aspectRatio: '16 / 9', background: couverture ? `center / cover no-repeat url(${couverture})` : 'linear-gradient(135deg, #16348C, #2A4BC0)' }}>
-        {couverture ? <PhotoAgrandie src={couverture} style={{ position: 'absolute', inset: 0 }}><span style={{ display: 'block', width: '100%', height: '100%', minHeight: 100 }} /></PhotoAgrandie> : null}
-        {modifierCouverture ? <a href={modifierCouverture} aria-label="Modifier la couverture" style={{ ...ROND, right: 10, bottom: 10 }}>📷</a> : null}
+        {couverture ? (lienCouverture
+          ? <a href={lienCouverture} aria-label="Couverture" style={{ position: 'absolute', inset: 0 }} />
+          : <PhotoAgrandie src={couverture} style={{ position: 'absolute', inset: 0 }}><span style={{ display: 'block', width: '100%', height: '100%', minHeight: 100 }} /></PhotoAgrandie>) : null}
+        {onModifierCouverture ? <button type="button" onClick={onModifierCouverture} aria-label="Modifier la couverture" style={{ ...ROND, right: 10, bottom: 10, border: 0, cursor: 'pointer' }}>📷</button> : modifierCouverture ? <a href={modifierCouverture} aria-label="Modifier la couverture" style={{ ...ROND, right: 10, bottom: 10 }}>📷</a> : null}
       </div>
       {modifierCouverture ? <a href={modifierCouverture} aria-label="Modifier le profil" style={{ ...ROND, right: 58, top: 10 }}>✎</a> : null}
       <a href="/recherche" aria-label="Rechercher" style={{ ...ROND, right: 10, top: 10 }}>🔍</a>
