@@ -289,7 +289,7 @@ export default function Publication({ pub, utilisateur, onChange, onRetire, deta
           ) : null}
           <button type="button" aria-pressed={!!pub.ma_reaction} onPointerDown={debutAppui} onPointerUp={finAppui} onPointerLeave={finAppui} onPointerCancel={finAppui} onContextMenu={(e) => e.preventDefault()} onClick={toucherReaction}
             style={{ flex: 1, color: pub.ma_reaction && REACTIONS[pub.ma_reaction] ? REACTIONS[pub.ma_reaction].c : undefined, fontWeight: pub.ma_reaction ? 800 : undefined, userSelect: 'none', WebkitUserSelect: 'none' }}>
-            {pub.ma_reaction && REACTIONS[pub.ma_reaction] ? <span style={{ fontSize: 20 }}>{REACTIONS[pub.ma_reaction].e}</span> : <Icone nom="coeur" taille={20} />} <span>{pub.ma_reaction && REACTIONS[pub.ma_reaction] ? t(REACTIONS[pub.ma_reaction].l) : t('J’aime')}</span>
+            {pub.ma_reaction && REACTIONS[pub.ma_reaction] ? <span style={{ fontSize: 20 }}>{REACTIONS[pub.ma_reaction].e}</span> : <Icone nom="coeur" taille={20} contour />} <span>{pub.ma_reaction && REACTIONS[pub.ma_reaction] ? t(REACTIONS[pub.ma_reaction].l) : t('J’aime')}</span>
           </button>
         </span>
         {detail ? (

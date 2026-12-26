@@ -28,7 +28,7 @@ export default function BarreOnglets() {
   const lienProfil = utilisateur ? `/personne?id=${utilisateur.id}` : '/connexion';
   const onglet = (href, icone, texte, actif, n) => (
     <Link href={href} aria-current={actif ? 'page' : undefined} style={{ position: 'relative' }}>
-      <span style={{ position: 'relative', display: 'inline-flex' }}><Icone nom={icone} /><Pastille n={n} /></span>
+      <span style={{ position: 'relative', display: 'inline-flex' }}><Icone nom={icone} taille={26} actif={!!actif} /><Pastille n={n} /></span>
       {t(texte)}
     </Link>
   );
