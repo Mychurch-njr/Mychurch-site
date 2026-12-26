@@ -9,6 +9,7 @@ import { ilYa } from '@/lib/social';
 import { Avatar } from '@/components/Publication';
 import { storiesActives, storiesGroupe, voirStory, supprimerStory, purgerStories } from '@/lib/stories';
 import EditeurStory from '@/components/EditeurStory';
+import EditeurStoryVideo from '@/components/EditeurStoryVideo';
 import { ouvrirConversation, contacterEglise, envoyerMessage } from '@/lib/messagerie';
 import { signaler } from '@/lib/social';
 
@@ -32,6 +33,8 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
   const [reaction, setReaction] = useState({}); // ma réaction par story
   const [glisse, setGlisse] = useState(null);   // { x, y, dx, dy } pendant un geste
   const audio = useRef(null);
+  const lecteur = useRef(null);
+  const [videoMuet, setVideoMuet] = useState(false);
   const [sonBloque, setSonBloque] = useState(false);
   const tm = useRef(null);
   const reste = useRef(DUREE);
@@ -53,11 +56,12 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
   }, [g]);
 
   const courant = items && items[i];
+  const dureeDe = (x) => (x && x.video_url ? Math.min(60, Math.max(1, x.duree || 15)) * 1000 : DUREE);
   const suivantGroupe = useCallback(() => { if (g < groupes.length - 1) setG(g + 1); else onFermer(); }, [g, groupes.length, onFermer]);
   const suivant = useCallback(() => { if (items && i < items.length - 1) setI(i + 1); else suivantGroupe(); }, [items, i, suivantGroupe]);
   const precedent = () => { if (i > 0) setI(i - 1); else if (g > 0) setG(g - 1); };
 
-  useEffect(() => { if (courant) { reste.current = DUREE; voirStory(courant.id).catch(() => {}); } }, [courant]);
+  useEffect(() => { if (courant) { reste.current = dureeDe(courant); voirStory(courant.id).catch(() => {}); } }, [courant]);
   useEffect(() => {
     if (!courant || stop) return undefined;
     debut.current = Date.now();
@@ -65,8 +69,19 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
     return () => { clearTimeout(tm.current); reste.current = Math.max(300, reste.current - (Date.now() - debut.current)); };
   }, [courant, suivant, stop]);
 
+  // Vidéo de la story : lecture avec le son (sinon sans son, toucher pour l'activer), pause avec la story
+  const aVideo = !!(courant && courant.video_url);
+  useEffect(() => {
+    const v = lecteur.current; if (!v) return;
+    if (!aVideo || stop) { v.pause(); return; }
+    v.muted = videoMuet;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { v.muted = true; setVideoMuet(true); v.play().catch(() => {}); });
+  }, [aVideo, stop, courant, videoMuet]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (lecteur.current && aVideo) lecteur.current.currentTime = 0; }, [courant]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Musique de la story : lecture quand la story avance, pause avec elle
-  const musique = courant && courant.musique && courant.musique.url ? courant.musique : null;
+  const musique = courant && !courant.video_url && courant.musique && courant.musique.url ? courant.musique : null;
   useEffect(() => {
     const a = audio.current; if (!a) return;
     if (!musique || stop) { a.pause(); return; }
@@ -128,7 +143,7 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
       <div style={{ display: 'flex', gap: 4, padding: 'calc(10px + env(safe-area-inset-top)) 10px 6px' }}>
         {(items || []).map((x, k) => (
           <span key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, background: 'rgba(255,255,255,.3)', overflow: 'hidden' }}>
-            <span key={k === i ? `a${i}${g}` : `b${k}`} style={{ display: 'block', height: '100%', background: '#fff', width: k < i ? '100%' : '0%', animation: k === i ? `mc-story ${DUREE}ms linear forwards` : 'none', animationPlayState: stop ? 'paused' : 'running' }} />
+            <span key={k === i ? `a${i}${g}` : `b${k}`} style={{ display: 'block', height: '100%', background: '#fff', width: k < i ? '100%' : '0%', animation: k === i ? `mc-story ${dureeDe(x)}ms linear forwards` : 'none', animationPlayState: stop ? 'paused' : 'running' }} />
           </span>
         ))}
       </div>
@@ -149,7 +164,9 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
       <div style={{ flex: 1, position: 'relative', display: 'grid', placeItems: 'center', minHeight: 0, margin: '6px 0', borderRadius: 16, overflow: 'hidden' }}>
         {musique ? <audio ref={audio} key={musique.url} src={musique.url} loop preload="auto" /> : null}
         {musique ? <button type="button" onClick={() => { if (audio.current) audio.current.play().then(() => setSonBloque(false)).catch(() => {}); }} style={{ position: 'absolute', left: 12, top: 8, zIndex: 4, maxWidth: '75%', background: 'rgba(0,0,0,.55)', color: '#fff', border: 0, borderRadius: 999, padding: '6px 12px', fontSize: 13, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sonBloque ? '🔇' : '🎵'} {musique.titre}{musique.artiste ? ` — ${musique.artiste}` : ''}{sonBloque ? ` · ${t('Toucher pour le son')}` : ''}</button> : null}
-        {courant ? <img src={courant.url} alt="" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ opacity: 0.7 }}>{info || t('Chargement…')}</span>}
+        {courant && courant.video_url ? <video key={courant.id} ref={lecteur} src={courant.video_url} poster={courant.url} playsInline preload="auto" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : null}
+        {courant && courant.video_url && videoMuet ? <button type="button" onClick={() => setVideoMuet(false)} style={{ position: 'absolute', left: 12, top: 8, zIndex: 4, background: 'rgba(0,0,0,.55)', color: '#fff', border: 0, borderRadius: 999, padding: '6px 12px', fontSize: 13, cursor: 'pointer' }}>🔇 {t('Toucher pour le son')}</button> : null}
+        {courant && !courant.video_url ? <img src={courant.url} alt="" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ opacity: 0.7 }}>{info || t('Chargement…')}</span>}
         <button type="button" aria-label={t('Précédent')} onClick={precedent}
           onPointerDown={() => setPause(true)} onPointerUp={() => setPause(false)} onPointerLeave={() => setPause(false)} onPointerCancel={() => setPause(false)}
           style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '35%', background: 'transparent', border: 0 }} />
@@ -208,6 +225,7 @@ export default function StoriesBarre() {
   const [groupes, setGroupes] = useState(null);
   const [ouvert, setOuvert] = useState(null);
   const [editeur, setEditeur] = useState(null); // { fichier: File | null }
+  const [editeurVideo, setEditeurVideo] = useState(null); // { fichier: File }
   const [choix, setChoix] = useState(false);
   const [eglises, setEglises] = useState([]);
   const [info, setInfo] = useState('');
@@ -274,11 +292,16 @@ export default function StoriesBarre() {
               <IcWA n="camera" t={20} /> {t('Photo')}
               <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setChoix(false); setInfo(''); setEditeur({ fichier: f }); } }} />
             </label>
+            <label className="bouton secondaire plein" style={{ cursor: 'pointer' }}>
+              🎬 {t('Vidéo (60 s maximum)')}
+              <input type="file" accept="video/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setChoix(false); setInfo(''); setEditeurVideo({ fichier: f }); } }} />
+            </label>
             <button type="button" className="bouton secondaire plein" onClick={() => { setChoix(false); setInfo(''); setEditeur({ fichier: null }); }}>Aa {t('Texte')}</button>
             <button type="button" className="bouton secondaire plein" onClick={() => setChoix(false)}>{t('Annuler')}</button>
           </div>
         </div>
       ) : null}
+      {editeurVideo ? <EditeurStoryVideo fichier={editeurVideo.fichier} eglises={eglises} utilisateurId={utilisateur.id} onAnnuler={() => setEditeurVideo(null)} onFini={() => { setEditeurVideo(null); setInfo(t('Story publiée pour 24 h.')); charger(); }} /> : null}
       {editeur ? <EditeurStory fichier={editeur.fichier} eglises={eglises} utilisateurId={utilisateur.id} onAnnuler={() => setEditeur(null)} onFini={() => { setEditeur(null); setInfo(t('Story publiée pour 24 h.')); charger(); }} /> : null}
       {ouvert !== null && liste[ouvert] ? <Visionneuse groupes={liste} depart={ouvert} onFermer={() => { setOuvert(null); charger(); }} onChange={charger} /> : null}
     </div>
