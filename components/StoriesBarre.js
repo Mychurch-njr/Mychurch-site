@@ -56,7 +56,7 @@ export function Visionneuse({ groupes, depart, onFermer, onChange }) {
   }, [g]);
 
   const courant = items && items[i];
-  const dureeDe = (x) => (x && x.video_url ? Math.min(60, Math.max(1, x.duree || 15)) * 1000 : DUREE);
+  const dureeDe = (x) => (x && x.video_url ? Math.min(3600, Math.max(1, x.duree || 15)) * 1000 : DUREE);
   const suivantGroupe = useCallback(() => { if (g < groupes.length - 1) setG(g + 1); else onFermer(); }, [g, groupes.length, onFermer]);
   const suivant = useCallback(() => { if (items && i < items.length - 1) setI(i + 1); else suivantGroupe(); }, [items, i, suivantGroupe]);
   const precedent = () => { if (i > 0) setI(i - 1); else if (g > 0) setG(g - 1); };
@@ -293,7 +293,7 @@ export default function StoriesBarre() {
               <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setChoix(false); setInfo(''); setEditeur({ fichier: f }); } }} />
             </label>
             <label className="bouton secondaire plein" style={{ cursor: 'pointer' }}>
-              🎬 {t('Vidéo (60 s maximum)')}
+              🎬 {t('Vidéo (50 Mo maximum)')}
               <input type="file" accept="video/*" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setChoix(false); setInfo(''); setEditeurVideo({ fichier: f }); } }} />
             </label>
             <button type="button" className="bouton secondaire plein" onClick={() => { setChoix(false); setInfo(''); setEditeur({ fichier: null }); }}>Aa {t('Texte')}</button>

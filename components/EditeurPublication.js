@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { mesAmis } from '@/lib/amis';
 import { useLangue } from '@/lib/i18n';
 import { publier } from '@/lib/social';
-import { preparerVideo, compresserVideo, libererVideo } from '@/lib/video';
+import { preparerVideo, videoPourEnvoi, libererVideo } from '@/lib/video';
 import { FONDS_PUB, MAX_TEXTE_FOND, tailleTexteFond } from '@/lib/fondsPublication';
 
 const HUMEURS = ['🙏 se sent béni(e)', '😊 est reconnaissant(e)', '😇 est plein(e) de joie', '🕊️ est en prière', '🙌 est en adoration', '🥹 est ému(e)', '💪 est encouragé(e)', '😔 est fatigué(e)', '🕯️ est en deuil', '✨ est inspiré(e)'];
@@ -68,7 +68,7 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
     setEnvoi(true); setMsg('');
     try {
       let vid = null;
-      if (video) { setPct(0); vid = await compresserVideo(video, (x) => setPct(Math.round(x * 100))); setPct(100); }
+      if (video) { setPct(100); vid = await videoPourEnvoi(video, null); }
       await publier({ utilisateurId, texte: texte.trim(), type, lieuId: auNomDe || null, video: vid, photos, fond: fondActif ? fond : null, humeur: humeur || null, identifies: identifies.map((x) => x.id), lieuNom: lieuTag ? null : (lieuNom.trim() || null), lieuTag: lieuTag ? lieuTag.id : null, sondage: sondage ? sondage.filter((x) => x.trim()).map((x) => x.trim()) : null, programmeLe: quand ? new Date(quand).toISOString() : null, audience: auNomDe ? 'public' : audience, commentaires: auNomDe ? 'tous' : coms });
       libererVideo(video);
       onFini();
@@ -126,10 +126,10 @@ export default function EditeurPublication({ utilisateurId, eglises, onFini, onA
             </div>
           </div>
         ) : null}
-        {video ? <div style={{ padding: '0 14px 12px', fontSize: 13 }} className="discret"><IcWA n="video" t={16} /> {t('Vidéo')} · {Math.floor(video.duree / 60)}:{String(Math.round(video.duree % 60)).padStart(2, '0')} · {t('elle sera compressée avant l’envoi (gardez l’écran allumé).')}</div> : null}
+        {video ? <div style={{ padding: '0 14px 12px', fontSize: 13 }} className="discret"><IcWA n="video" t={16} /> {t('Vidéo')} · {Math.floor(video.duree / 60)}:{String(Math.round(video.duree % 60)).padStart(2, '0')} · {t('envoyée telle quelle (50 Mo maximum).')}</div> : null}
         {pct !== null && envoi ? (
           <div role="status" style={{ padding: '0 14px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="discret">{pct < 100 ? `${t('Compression de la vidéo…')} ${pct} %` : t('Envoi…')}</span>
+            <span className="discret">{t('Envoi de la vidéo…')}</span>
             <span style={{ height: 6, borderRadius: 3, background: 'var(--trait)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${pct}%`, background: 'var(--marque-2)' }} /></span>
           </div>
         ) : null}
