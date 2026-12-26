@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useLangue } from '@/lib/i18n';
-import { preparerVideo, compresserVideo, libererVideo } from '@/lib/video';
+import { preparerVideo, libererVideo } from '@/lib/video';
 import { publierStoryVideo } from '@/lib/stories';
 import ChoixPublicStory from '@/components/ChoixPublicStory';
 
 const DUREE_STORY = 60;
+const TAILLE_MAX_STORY = 50 * 1024 * 1024; // sans compression : la vidéo est envoyée telle quelle
 
-// Story vidéo : aperçu, légende, public, puis compression dans le navigateur et publication
+// Story vidéo : aperçu, légende, public, puis envoi direct sans compression
 export default function EditeurStoryVideo({ fichier, eglises, utilisateurId, onFini, onAnnuler }) {
   const { t } = useLangue();
   const [prep, setPrep] = useState(null);
@@ -17,8 +18,7 @@ export default function EditeurStoryVideo({ fichier, eglises, utilisateurId, onF
   const [audience, setAudience] = useState('amis');
   const [liste, setListe] = useState([]);
   const [cacher, setCacher] = useState([]);
-  const [etat, setEtat] = useState('');            // '' | compression | envoi
-  const [pct, setPct] = useState(0);
+  const [etat, setEtat] = useState('');            // '' | envoi
   const [erreur, setErreur] = useState('');
 
   useEffect(() => {
@@ -35,13 +35,11 @@ export default function EditeurStoryVideo({ fichier, eglises, utilisateurId, onF
   function partager() {
     if (!prep || etat) return;
     if (!lieu && audience === 'perso' && !liste.length) { setErreur(t('Choisissez au moins une personne.')); return; }
-    setErreur(''); setEtat('compression'); setPct(0);
-    compresserVideo(prep, (x) => setPct(Math.round(x * 100)))
-      .then(async (video) => {
-        setEtat('envoi'); setPct(100);
-        await publierStoryVideo({ utilisateurId, video, legende, lieuId: lieu || null, audience, liste: audience === 'perso' ? liste : [], cacher });
-        onFini();
-      })
+    if (prep.fichier.size > TAILLE_MAX_STORY) { setErreur(`${t('Vidéo trop lourde : 50 Mo maximum. Choisissez une vidéo plus courte.')} (${Math.round(prep.fichier.size / 1048576)} Mo)`); return; }
+    setErreur(''); setEtat('envoi');
+    const type = /^video\/(mp4|webm|quicktime)$/.test(prep.fichier.type) ? prep.fichier.type : 'video/mp4';
+    publierStoryVideo({ utilisateurId, video: { blob: prep.fichier, type, duree: prep.duree, poster: prep.poster }, legende, lieuId: lieu || null, audience, liste: audience === 'perso' ? liste : [], cacher })
+      .then(() => onFini())
       .catch((e) => { setErreur(e.message); setEtat(''); });
   }
 
@@ -66,12 +64,7 @@ export default function EditeurStoryVideo({ fichier, eglises, utilisateurId, onF
           </select>
         ) : null}
         {!lieu ? <ChoixPublicStory audience={audience} setAudience={setAudience} liste={liste} setListe={setListe} cacher={cacher} setCacher={setCacher} /> : null}
-        {etat ? (
-          <div role="status" style={{ display: 'grid', gap: 6 }}>
-            <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,.25)', overflow: 'hidden' }}><div style={{ height: '100%', width: `${pct}%`, background: '#fff' }} /></div>
-            <span style={{ fontSize: 13 }}>{etat === 'compression' ? `${t('Préparation de la vidéo')} ${pct} % · ${t('gardez l’écran allumé')}` : t('Envoi…')}</span>
-          </div>
-        ) : null}
+        {etat ? <span role="status" style={{ fontSize: 13 }}>{t('Envoi de la vidéo…')} {t('gardez l’écran allumé')}</span> : null}
         {erreur && prep ? <span role="alert" style={{ background: '#7F1D1D', borderRadius: 10, padding: '8px 12px', fontSize: 13 }}>{erreur}</span> : null}
       </div>
       <div style={{ padding: '10px 14px calc(12px + env(safe-area-inset-bottom))', background: '#000' }}>
