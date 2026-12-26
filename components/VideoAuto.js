@@ -23,7 +23,7 @@ export default function VideoAuto({ src, poster, className, style, plein = false
   const basculer = () => { const v = ref.current; if (!v) return; if (v.paused) v.play().catch(() => {}); else v.pause(); };
   return (
     <div style={{ position: 'relative', ...(plein ? { width: '100%', height: '100%' } : {}) }}>
-      <video ref={ref} className={className} style={style} src={src} poster={poster || undefined} playsInline loop={auto || plein} muted preload={auto ? 'metadata' : 'none'}
+      <video ref={ref} className={className} style={style} src={poster ? src : `${src}#t=0.1`} poster={poster || undefined} playsInline loop={auto || plein} muted preload={auto || !poster ? 'metadata' : 'none'}
         onPlay={() => setLecture(true)} onPause={() => setLecture(false)} onClick={basculer} />
       {!lecture ? <button type="button" aria-label="Lire" onClick={basculer} style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 64, height: 64, borderRadius: '50%', border: 0, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 28, cursor: 'pointer' }}>▶</button> : null}
       {lecture ? <button type="button" aria-label={son ? 'Couper le son' : 'Activer le son'} onClick={() => { const v = ref.current; v.muted = !v.muted; setSon(!v.muted); }} style={{ position: 'absolute', right: 10, bottom: 10, width: 36, height: 36, borderRadius: '50%', border: 0, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 16, cursor: 'pointer' }}>{son ? '🔊' : '🔇'}</button> : null}
