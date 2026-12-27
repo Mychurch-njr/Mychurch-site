@@ -5,6 +5,7 @@ import ChangerImageMedia from '@/components/ChangerImageMedia';
 import LecteurMedia from '@/components/LecteurMedia';
 import AlbumsMedia from '@/components/AlbumsMedia';
 import DirectProgramme from '@/components/DirectProgramme';
+import MessagerieMedia from '@/components/MessagerieMedia';
 import AvisMedia, { Etoiles } from '@/components/AvisMedia';
 import InteractionsArticle from '@/components/InteractionsArticle';
 import { statsArticles, estAudio, estVideo } from '@/lib/mediaSocial';
@@ -47,6 +48,13 @@ function PageMedia() {
   const [stats, setStats] = useState({});
   const [directEnCours, setDirectEnCours] = useState(null);
   const [resumeAvis, setResumeAvis] = useState(null);
+  const [boite, setBoite] = useState(false);
+  const [monRole, setMonRole] = useState(null);
+  useEffect(() => { if (params.get('message') === '1') setBoite(true); }, [params]);
+  useEffect(() => {
+    if (!supabase || !id || !utilisateur) { setMonRole(null); return; }
+    supabase.rpc('role_media', { p_media: id }).then(({ data }) => setMonRole(data || null), () => setMonRole(null));
+  }, [id, utilisateur]);
   useEffect(() => { if (ongletUrl === 'direct' || ongletUrl === 'avis') setOnglet(ongletUrl); }, [ongletUrl]);
   useEffect(() => {
     if (!supabase || !id) return;
@@ -148,6 +156,8 @@ function PageMedia() {
           <div className="ligne" style={{ gap: 8 }}>
             {m.site_url ? <a className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href={m.site_url} target="_blank" rel="noopener noreferrer">{t('Site web')}</a> : null}
             <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={partager}>{t('Partager')}</button>
+            {!proprio && utilisateur && !monRole ? <button type="button" className="bouton secondaire" aria-expanded={boite} style={{ flex: 1 }} onClick={() => setBoite(!boite)}>{t('Message')}</button> : null}
+            {monRole ? <Link className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href={`/equipe-media?id=${m.id}`}>{t('Équipe et messages')}</Link> : null}
             {proprio ? <button type="button" className="bouton secondaire" aria-expanded={perso} style={{ flex: 1 }} onClick={() => setPerso(!perso)}>{t('Personnaliser')}</button> : null}
           </div>
           {proprio && perso ? (
@@ -159,6 +169,7 @@ function PageMedia() {
               <span className="discret" style={{ fontSize: 13 }}>{t('Pour épingler (3 au maximum) ou mettre un contenu en vedette, utilisez les boutons sous chaque contenu.')}</span>
             </div>
           ) : null}
+          {boite && utilisateur && !monRole ? <MessagerieMedia mediaId={m.id} nomMedia={m.nom} /> : null}
           {info ? <span role="status" className="discret">{info}</span> : null}
         </div>
 

@@ -44,9 +44,15 @@ export default function EspaceMedia() {
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/espace-media'); }, [charge, utilisateur, router]);
 
   const charger = useCallback(async () => {
-    const { data, error } = await supabase.from('organes_media').select('*').eq('proprietaire', utilisateur.id).order('cree_le');
-    if (error) { setMsg('Exécutez d’abord le fichier SQL 023 dans Supabase.'); setMedias([]); return; }
-    setMedias(data || []);
+    const r1 = await supabase.from('organes_media').select('*').eq('proprietaire', utilisateur.id).order('cree_le');
+    if (r1.error) { setMsg('Exécutez d’abord le fichier SQL 023 dans Supabase.'); setMedias([]); return; }
+    // pages où je suis rédacteur (équipe) : avant le SQL 088, la fonction n'existe pas
+    let autres = [];
+    const eq = await supabase.rpc('mes_medias_equipe');
+    const redac = (eq.data || []).filter((x) => x.role === 'redacteur').map((x) => x.media_id);
+    if (redac.length) { const r2 = await supabase.from('organes_media').select('*').in('id', redac); autres = (r2.data || []).map((x) => ({ ...x, _equipe: true })); }
+    const data = [...(r1.data || []), ...autres];
+    setMedias(data);
     const arts = await supabase.from('articles').select('id, titre, statut, note_admin, categorie, media_id, cree_le').in('media_id', (data || []).map((x) => x.id)).order('cree_le', { ascending: false });
     setArticles(arts.data || []);
     const se = await supabase.from('media_series').select('id, titre, media_id').in('media_id', (data || []).map((x) => x.id)).order('cree_le');
@@ -141,10 +147,11 @@ export default function EspaceMedia() {
       {msg ? <div className="encadre" role="status">{msg}</div> : null}
       {(medias || []).map((x) => (
         <section key={x.id} className="panneau" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h2 style={{ fontSize: 18 }}>{x.nom} <span className="discret">· {TYPES_MEDIA[x.type]} · {ETAT[x.statut]}{x.de_confiance ? ' · de confiance ✓' : ''}</span></h2>
+          <h2 style={{ fontSize: 18 }}>{x.nom} {x._equipe ? <span className="discret">(équipe · rédacteur) </span> : null}<span className="discret">· {TYPES_MEDIA[x.type]} · {ETAT[x.statut]}{x.de_confiance ? ' · de confiance ✓' : ''}</span></h2>
           <div className="ligne" style={{ flexWrap: 'wrap' }}>
             <Link className="bouton secondaire petit" href={`/media?id=${x.id}`}>Voir ma page</Link>
-            <button type="button" className="bouton secondaire petit" onClick={() => (edit === x.id ? setEdit(null) : ouvrirEdition(x))}>{edit === x.id ? 'Fermer' : 'Modifier ma page'}</button>
+            {x._equipe ? null : <button type="button" className="bouton secondaire petit" onClick={() => (edit === x.id ? setEdit(null) : ouvrirEdition(x))}>{edit === x.id ? 'Fermer' : 'Modifier ma page'}</button>}
+            <Link className="bouton secondaire petit" href={`/equipe-media?id=${x.id}`}>Équipe et messages</Link>
           </div>
           {edit === x.id ? (
             <form onSubmit={(e) => enregistrerPage(e, x)} className="grille-form">

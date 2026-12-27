@@ -15,6 +15,8 @@ import ActiverNotifications from '@/components/ActiverNotifications';
 
 const FILTRES = [['tout', 'Toutes'], ['nonlues', 'Non lues'], ['perso', 'Pour moi'], ['evenements', 'Événements'], ['annonces', 'Annonces'], ['inscriptions', 'Mes inscriptions']];
 
+const ROLES_EQ = { redacteur: 'Rédacteur', moderateur: 'Modérateur', analyste: 'Analyste' };
+
 export default function Notifications() {
   const { t: tr, locale, langue } = useLangue();
   const { utilisateur, charge } = useUtilisateur();
@@ -41,6 +43,9 @@ export default function Notifications() {
       case 'media_direct': return <>{det} {tr('est en direct maintenant')}</>;
       case 'media_avis': return <>{nom} {tr('a laissé un avis sur votre page')} : {det}</>;
       case 'media_avis_reponse': return <>{det} {tr('a répondu à votre avis')}</>;
+      case 'media_message': return <>{nom} {tr('a écrit à votre page')} : {det}</>;
+      case 'media_reponse': return <>{det} {tr('a répondu à votre message')}</>;
+      case 'media_equipe': return <>{nom} {tr('vous a ajouté(e) à l’équipe de')} {String(n.detail || '').split('|')[0]} ({tr(ROLES_EQ[String(n.detail || '').split('|')[1]] || '')})</>;
       case 'media_article': return <>{det} {tr('a publié un nouvel article')}</>;
       case 'eglise_publie': return <>{det} {tr('a publié une nouvelle publication')}</>;
       case 'eglise_evenement': return <>{tr('Nouvel événement')} : {det}</>;
