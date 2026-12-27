@@ -4,6 +4,7 @@ import EnteteProfil from '@/components/EnteteProfil';
 import ChangerImageMedia from '@/components/ChangerImageMedia';
 import LecteurMedia from '@/components/LecteurMedia';
 import AlbumsMedia from '@/components/AlbumsMedia';
+import DirectProgramme from '@/components/DirectProgramme';
 import InteractionsArticle from '@/components/InteractionsArticle';
 import { statsArticles, estAudio, estVideo } from '@/lib/mediaSocial';
 import Icone from '@/components/Icones';
@@ -27,7 +28,9 @@ function Logo({ m, taille }) {
 }
 
 function PageMedia() {
-  const id = useSearchParams().get('id');
+  const params = useSearchParams();
+  const id = params.get('id');
+  const ongletUrl = params.get('onglet');
   const { t, langue, locale } = useLangue();
   const { utilisateur } = useUtilisateur();
   const [m, setM] = useState(undefined);
@@ -41,6 +44,13 @@ function PageMedia() {
   const [series, setSeries] = useState([]);
   const [serieFiltre, setSerieFiltre] = useState('');
   const [stats, setStats] = useState({});
+  const [directEnCours, setDirectEnCours] = useState(null);
+  useEffect(() => { if (ongletUrl === 'direct') setOnglet('direct'); }, [ongletUrl]);
+  useEffect(() => {
+    if (!supabase || !id) return;
+    supabase.from('media_directs').select('id, titre').eq('media_id', id).eq('statut', 'en_cours').limit(1)
+      .then(({ data }) => setDirectEnCours((data && data[0]) || null), () => setDirectEnCours(null));
+  }, [id, onglet]);
 
   const charger = useCallback(async () => {
     const r = await supabase.rpc('page_media', { p_id: id });
@@ -124,6 +134,7 @@ function PageMedia() {
         </div>
         {desc ? <p style={{ margin: 0 }}>{plus || desc.length <= 140 ? desc : `${desc.slice(0, 140)}… `}{desc.length > 140 ? <button type="button" className="discret" style={{ background: 'none', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => setPlus(!plus)}>{plus ? t('Voir moins') : t('Voir plus')}</button> : null}</p> : null}
         <div style={{ display: 'grid', gap: 8 }}>
+          {directEnCours ? <button type="button" className="bouton" style={{ background: '#DC2626' }} onClick={() => setOnglet('direct')}>🔴 {m.type === 'webradio' ? t('Écouter en direct') : t('Regarder en direct')}</button> : null}
           {proprio
             ? <Link className="bouton" style={{ textAlign: 'center' }} href="/espace-media">{t('Gérer ma page et publier')}</Link>
             : <button type="button" className={`bouton ${m.suis ? 'secondaire' : ''}`} disabled={occupe} onClick={suivre}>{m.suis ? `✓ ${t('Abonné')}` : t('S’abonner')}</button>}
@@ -135,7 +146,7 @@ function PageMedia() {
           {proprio && perso ? (
             <div className="panneau" style={{ display: 'grid', gap: 8 }}>
               <strong>{t('Onglets visibles sur ma page')}</strong>
-              {[['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['apropos', 'À propos']].map(([k, nom]) => (
+              {[['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['direct', 'Direct et programme'], ['apropos', 'À propos']].map(([k, nom]) => (
                 <label key={k} className="ligne" style={{ gap: 10 }}><input type="checkbox" checked={!masques.includes(k)} onChange={() => basculerOnglet(k)} /> {t(nom)}</label>
               ))}
               <span className="discret" style={{ fontSize: 13 }}>{t('Pour épingler (3 au maximum) ou mettre un contenu en vedette, utilisez les boutons sous chaque contenu.')}</span>
@@ -145,7 +156,7 @@ function PageMedia() {
         </div>
 
         <div role="tablist" style={{ borderTop: '1px solid var(--trait, #ddd)', display: 'flex', gap: 4, overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0' }}>
-          {[['tous', 'Publications'], ['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['apropos', 'À propos']].filter(([k]) => !masques.includes(k)).map(([k, nom]) => (
+          {[['tous', 'Publications'], ['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['direct', 'Direct et programme'], ['apropos', 'À propos']].filter(([k]) => !masques.includes(k)).map(([k, nom]) => (
             <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => { setOnglet(k); setSerieFiltre(''); }} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
           ))}
         </div>
@@ -160,6 +171,8 @@ function PageMedia() {
             <span>📅 {t('Page créée le')} {new Date(m.cree_le).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
             {desc ? <p style={{ margin: 0 }}>{desc}</p> : null}
           </div>
+        ) : onglet === 'direct' ? (
+          <DirectProgramme mediaId={m.id} proprio={!!proprio} onChange={(l) => setDirectEnCours(l.find((x) => x.statut === 'en_cours') || null)} />
         ) : onglet === 'photos' ? (
           <AlbumsMedia mediaId={m.id} proprio={!!proprio} utilisateurId={utilisateur ? utilisateur.id : null} photosArticles={photos} />
         ) : (liste.length || (onglet === 'tous' && enVedette)) ? (
