@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import MediasEnAvant from '@/components/MediasEnAvant';
 import EncartPub from '@/components/EncartPub';
 import { supabase } from '@/lib/supabase';
 import { NonConfigure } from '@/components/Elements';
@@ -37,6 +38,7 @@ export default function Actualites() {
         <button type="button" className={`bouton petit ${cat === '' ? '' : 'secondaire'}`} onClick={() => setCat('')}>{t('Tout')}</button>
         {Object.entries(CATEGORIES_ARTICLE).map(([k, nom]) => <button key={k} type="button" className={`bouton petit ${cat === k ? '' : 'secondaire'}`} onClick={() => setCat(k)}>{t(nom)}</button>)}
       </div>
+      <MediasEnAvant emplacement="actualites" />
       {pages.length ? (
         <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
           {pages.map((p) => (

@@ -11,7 +11,7 @@ import { lienValide } from '@/lib/media';
 import { CATEGORIES_ARTICLE, TYPES_MEDIA } from '@/lib/actualites';
 import ReglesPublication from '@/components/ReglesPublication';
 
-const ETAT = { en_attente: 'retiré, en vérification', approuve: 'approuvé', suspendu: 'suspendu', publie: 'publié', programme: 'programmé', refuse: 'refusé', retire: 'retiré' };
+const ETAT = { en_attente: 'en vérification par l’administration', approuve: 'approuvé', suspendu: 'suspendu', publie: 'publié', programme: 'programmé', refuse: 'refusé', retire: 'retiré' };
 const VIDE = { titre: '', resume: '', contenu: '', categorie: 'national', media_url: '', source_url: '', serie_id: '' };
 const MAX_FICHIER = 50 * 1024 * 1024;
 const EXT_MIME = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/webm': 'weba', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
@@ -31,6 +31,8 @@ export default function EspaceMedia() {
   const [choisi, setChoisi] = useState(null);
   const [a, setA] = useState(VIDE);
   const [quand, setQuand] = useState('');
+  const [badges, setBadges] = useState({});
+  const [motifBadge, setMotifBadge] = useState({});
   const [photo, setPhoto] = useState(null);
   const [msg, setMsg] = useState('');
   const [edit, setEdit] = useState(null);
@@ -52,6 +54,8 @@ export default function EspaceMedia() {
     const eq = await supabase.rpc('mes_medias_equipe');
     const redac = (eq.data || []).filter((x) => x.role === 'redacteur').map((x) => x.media_id);
     if (redac.length) { const r2 = await supabase.from('organes_media').select('*').in('id', redac); autres = (r2.data || []).map((x) => ({ ...x, _equipe: true })); }
+    const bd = await supabase.rpc('mes_demandes_badge');
+    setBadges(Object.fromEntries((bd.data || []).map((d) => [d.media_id, d])));
     const data = [...(r1.data || []), ...autres];
     setMedias(data);
     const arts = await supabase.from('articles').select('id, titre, statut, note_admin, categorie, media_id, cree_le, publie_le').in('media_id', (data || []).map((x) => x.id)).order('cree_le', { ascending: false });
@@ -95,14 +99,14 @@ export default function EspaceMedia() {
       if (up.error) { if (fichier_chemin) await supabase.storage.from('videos-publications').remove([fichier_chemin]); setMsg(up.error.message); return; }
       photo_url = supabase.storage.from('photos-publications').getPublicUrl(chemin).data.publicUrl;
     }
-    const { error } = await supabase.from('articles').insert({
+    const { data: cree, error } = await supabase.from('articles').insert({
       media_id: choisi, titre: a.titre.trim(), resume: a.resume.trim() || null, contenu: a.contenu.trim() || null, categorie: a.categorie,
       media_url: fichier_url || a.media_url.trim() || null, source_url: a.source_url.trim() || null, photo_url,
       ...(a.serie_id ? { serie_id: a.serie_id } : {}),
       ...(quand ? { statut: 'programme', publie_le: new Date(quand).toISOString() } : {}),
-    });
+    }).select('statut').maybeSingle();
     if (error) { if (chemin) await supabase.storage.from('photos-publications').remove([chemin]); if (fichier_chemin) await supabase.storage.from('videos-publications').remove([fichier_chemin]); setMsg(error.message); return; }
-    setA(VIDE); setPhoto(null); setFichierMedia(null); setQuand(''); setMsg(quand ? 'Article programmé : il sera publié à l’heure choisie.' : 'Article publié : vos abonnés sont prévenus.'); charger();
+    setA(VIDE); setPhoto(null); setFichierMedia(null); setQuand(''); setMsg(cree && cree.statut === 'en_attente' ? 'Article envoyé : l’administration le vérifie (vos premiers articles sont validés avant publication, ensuite c’est libre).' : quand ? 'Article programmé : il sera publié à l’heure choisie.' : 'Article publié : vos abonnés sont prévenus.'); charger();
   }
   function ouvrirEdition(x) { setEdit(x.id); setPf({ description: x.description || '', site_url: x.site_url || '', ville: x.ville || '', langues: x.langues || '', telephone: x.telephone || '' }); setLogoF(null); setCouvF(null); }
   async function envoyerImage(fichier, nom, largeur) {
@@ -141,6 +145,12 @@ export default function EspaceMedia() {
     const { error } = await supabase.from('articles').update({ statut: 'publie', publie_le: new Date().toISOString() }).eq('id', y.id);
     setMsg(error ? error.message : 'Article publié : vos abonnés sont prévenus.'); charger();
   }
+  async function demanderBadge(x) {
+    setMsg('');
+    const { error } = await supabase.rpc('demander_badge_media', { p_media: x.id, p_motif: motifBadge[x.id] || '' });
+    if (error) { setMsg(error.message); return; }
+    setMotifBadge({ ...motifBadge, [x.id]: '' }); setMsg('Demande envoyée : l’administration la vérifie.'); charger();
+  }
   async function retirer(x) { if (window.confirm('Supprimer cet article ?')) { await supabase.from('articles').delete().eq('id', x.id); charger(); } }
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
@@ -170,6 +180,18 @@ export default function EspaceMedia() {
               <div className="champ"><label htmlFor="pw">Site web</label><input id="pw" value={pf.site_url} onChange={(e) => setPf({ ...pf, site_url: e.target.value })} /></div>
               <div className="ligne plein"><button className="bouton petit" type="submit">Enregistrer la page</button></div>
             </form>
+          ) : null}
+          {!x._equipe && !x.de_confiance && x.statut === 'approuve' ? (
+            <div style={{ display: 'grid', gap: 6 }}>
+              <strong style={{ fontSize: 15 }}>Badge « Média de confiance »</strong>
+              {badges[x.id] && badges[x.id].statut === 'en_attente' ? <span className="discret">Demande en cours de vérification.</span> : (
+                <>
+                  {badges[x.id] && badges[x.id].statut === 'refuse' ? <span className="discret">Dernière demande refusée{badges[x.id].note_admin ? ` : ${badges[x.id].note_admin}` : ''}.</span> : null}
+                  <textarea rows={2} maxLength={800} placeholder="Présentez votre média (équipe, sources, ancienneté)… 3 articles publiés minimum" value={motifBadge[x.id] || ''} onChange={(e) => setMotifBadge({ ...motifBadge, [x.id]: e.target.value })} />
+                  <button type="button" className="bouton secondaire petit" style={{ justifySelf: 'start' }} onClick={() => demanderBadge(x)}>Demander le badge</button>
+                </>
+              )}
+            </div>
           ) : null}
           <div style={{ display: 'grid', gap: 6 }}>
             <strong style={{ fontSize: 15 }}>Émissions (pour classer vos vidéos et audios)</strong>

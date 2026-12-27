@@ -11,6 +11,7 @@ import { useLangue } from '@/lib/i18n';
 import { VERSIONS, chargerChapitre, lirePref, nomLivre, versetDuJour } from '@/lib/bible';
 import { lireCache, ecrireCache } from '@/lib/cache';
 import ALaUne from '@/components/ALaUne';
+import MediasEnAvant from '@/components/MediasEnAvant';
 import PubsDefilantes from '@/components/PubsDefilantes';
 import EglisesEnAvant from '@/components/EglisesEnAvant';
 import StoriesBarre from '@/components/StoriesBarre';
@@ -104,6 +105,7 @@ export default function Accueil() {
 
       <PubsDefilantes />
       <EglisesEnAvant />
+      <MediasEnAvant emplacement="accueil" />
       <ALaUne />
 
       <section className="section">

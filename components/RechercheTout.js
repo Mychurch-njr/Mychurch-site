@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import MediasEnAvant from '@/components/MediasEnAvant';
 import { supabase } from '@/lib/supabase';
 import { useLangue } from '@/lib/i18n';
 import { rechercherPersonnes } from '@/lib/amis';
@@ -46,6 +47,7 @@ export default function RechercheTout({ texte, onglet, onVoirPlus }) {
   const photos = (r.photos || []).flatMap((p) => ((p.photos && p.photos.length) ? p.photos : [p.photo_url]).filter(Boolean).slice(0, 4).map((u) => ({ id: p.id, url: u })));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <MediasEnAvant emplacement="recherche" limite={6} />
       {r.personnes !== null ? (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <Titre nom="Personnes" k="personnes" n={personnes.length} />

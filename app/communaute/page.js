@@ -10,6 +10,7 @@ import Publication from '@/components/Publication';
 import { useLangue } from '@/lib/i18n';
 import EncartPub from '@/components/EncartPub';
 import SuggestionsPersonnes from '@/components/SuggestionsPersonnes';
+import MediasEnAvant from '@/components/MediasEnAvant';
 import StoriesBarre from '@/components/StoriesBarre';
 import RecherchePersonnes from '@/components/RecherchePersonnes';
 import { nbDemandesAmis } from '@/lib/amis';
@@ -108,6 +109,7 @@ export default function Communaute() {
                 onChange={(n) => setListe((l) => l.map((x) => (x.id === n.id ? n : x)))}
                 onRetire={(id) => setListe((l) => l.filter((x) => x.id !== id))} />
               {i === 1 && utilisateur ? <SuggestionsPersonnes /> : null}
+              {i === 3 ? <MediasEnAvant emplacement="fil" limite={6} /> : null}
               {i === 3 ? <EncartPub /> : null}
             </div>
           ))}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import AdminMediaConfiance from '@/components/AdminMediaConfiance';
 import { TYPES_MEDIA, CATEGORIES_ARTICLE } from '@/lib/actualites';
 
 // Administration : validation des espaces médias et modération des articles
@@ -67,6 +68,7 @@ export default function ModerationMedias() {
         ))}
         {articles.length === 0 ? <p className="discret" style={{ margin: 0 }}>Aucun article en attente.</p> : null}
       </div>
+      <AdminMediaConfiance medias={medias} />
     </div>
   );
 }
