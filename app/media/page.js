@@ -3,6 +3,9 @@
 import EnteteProfil from '@/components/EnteteProfil';
 import ChangerImageMedia from '@/components/ChangerImageMedia';
 import LecteurMedia from '@/components/LecteurMedia';
+import AlbumsMedia from '@/components/AlbumsMedia';
+import InteractionsArticle from '@/components/InteractionsArticle';
+import { statsArticles, estAudio, estVideo } from '@/lib/mediaSocial';
 import Icone from '@/components/Icones';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -35,6 +38,9 @@ function PageMedia() {
   const [occupe, setOccupe] = useState(false);
   const [modifImg, setModifImg] = useState(null);   // 'couverture' | 'logo'
   const [perso, setPerso] = useState(false);
+  const [series, setSeries] = useState([]);
+  const [serieFiltre, setSerieFiltre] = useState('');
+  const [stats, setStats] = useState({});
 
   const charger = useCallback(async () => {
     const r = await supabase.rpc('page_media', { p_id: id });
@@ -43,8 +49,15 @@ function PageMedia() {
   useEffect(() => { if (supabase && id) charger(); }, [id, charger, utilisateur]);
   useEffect(() => {
     if (!supabase || !id) return;
-    supabase.from('articles').select('id, titre, resume, categorie, photo_url, media_url, publie_le').eq('media_id', id).eq('statut', 'publie').order('publie_le', { ascending: false }).limit(60)
-      .then(({ data }) => setArticles(data || []), () => setArticles([]));
+    supabase.from('articles').select('id, titre, resume, categorie, photo_url, media_url, publie_le, serie_id').eq('media_id', id).eq('statut', 'publie').order('publie_le', { ascending: false }).limit(60)
+      .then(async ({ data, error }) => {
+        // avant l'exécution du SQL 085, la colonne serie_id n'existe pas : on relit sans elle
+        let liste = data;
+        if (error) { const r = await supabase.from('articles').select('id, titre, resume, categorie, photo_url, media_url, publie_le').eq('media_id', id).eq('statut', 'publie').order('publie_le', { ascending: false }).limit(60); liste = r.data; }
+        setArticles(liste || []);
+        statsArticles((liste || []).map((x) => x.id)).then(setStats, () => setStats({}));
+      }, () => setArticles([]));
+    supabase.from('media_series').select('id, titre').eq('media_id', id).order('cree_le').then(({ data }) => setSeries(data || []), () => setSeries([]));
   }, [id]);
 
   async function suivre() {
@@ -71,6 +84,7 @@ function PageMedia() {
   function vedette(a) { majPage({ vedette_id: m.vedette_id === a.id ? null : a.id }); }
   function basculerOnglet(k) {
     const masques = m.onglets_masques || [];
+  const filtreSerie = (a) => !serieFiltre || a.serie_id === serieFiltre;
     if (!masques.includes(k) && onglet === k) setOnglet('tous');
     majPage({ onglets_masques: masques.includes(k) ? masques.filter((x) => x !== k) : [...masques, k] });
   }
@@ -86,13 +100,14 @@ function PageMedia() {
 
   const proprio = utilisateur && utilisateur.id === m.proprietaire;
   const photos = articles.filter((a) => a.photo_url);
-  const videos = articles.filter((a) => a.media_url);
+  const videos = articles.filter(estVideo);
+  const audios = articles.filter(estAudio);
   const masques = m.onglets_masques || [];
   const epingleesIds = (m.epingles || []).filter((x) => articles.some((y) => y.id === x));
   const epinglees = epingleesIds.map((x) => articles.find((y) => y.id === x));
   const enVedette = m.vedette_id ? articles.find((y) => y.id === m.vedette_id) : null;
   const reste = articles.filter((a) => !epingleesIds.includes(a.id) && !(enVedette && enVedette.id === a.id));
-  const liste = onglet === 'photos' ? photos : onglet === 'videos' ? videos : [...epinglees, ...reste];
+  const liste = onglet === 'photos' ? photos : onglet === 'videos' ? videos.filter(filtreSerie) : onglet === 'audio' ? audios.filter(filtreSerie) : [...epinglees, ...reste];
   const desc = m.description || '';
 
   return (
@@ -120,7 +135,7 @@ function PageMedia() {
           {proprio && perso ? (
             <div className="panneau" style={{ display: 'grid', gap: 8 }}>
               <strong>{t('Onglets visibles sur ma page')}</strong>
-              {[['videos', 'Vidéos et audio'], ['photos', 'Photos'], ['apropos', 'À propos']].map(([k, nom]) => (
+              {[['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['apropos', 'À propos']].map(([k, nom]) => (
                 <label key={k} className="ligne" style={{ gap: 10 }}><input type="checkbox" checked={!masques.includes(k)} onChange={() => basculerOnglet(k)} /> {t(nom)}</label>
               ))}
               <span className="discret" style={{ fontSize: 13 }}>{t('Pour épingler (3 au maximum) ou mettre un contenu en vedette, utilisez les boutons sous chaque contenu.')}</span>
@@ -130,8 +145,8 @@ function PageMedia() {
         </div>
 
         <div role="tablist" style={{ borderTop: '1px solid var(--trait, #ddd)', display: 'flex', gap: 4, overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0' }}>
-          {[['tous', 'Publications'], ['videos', 'Vidéos et audio'], ['photos', 'Photos'], ['apropos', 'À propos']].filter(([k]) => !masques.includes(k)).map(([k, nom]) => (
-            <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
+          {[['tous', 'Publications'], ['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['apropos', 'À propos']].filter(([k]) => !masques.includes(k)).map(([k, nom]) => (
+            <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => { setOnglet(k); setSerieFiltre(''); }} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
           ))}
         </div>
 
@@ -146,7 +161,7 @@ function PageMedia() {
             {desc ? <p style={{ margin: 0 }}>{desc}</p> : null}
           </div>
         ) : onglet === 'photos' ? (
-          photos.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>{photos.map((a) => <Link key={a.id} href={`/article?id=${a.id}`}><img src={a.photo_url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} /></Link>)}</div> : <div className="vide">{t('Aucune photo pour le moment.')}</div>
+          <AlbumsMedia mediaId={m.id} proprio={!!proprio} utilisateurId={utilisateur ? utilisateur.id : null} photosArticles={photos} />
         ) : (liste.length || (onglet === 'tous' && enVedette)) ? (
           <div style={{ display: 'grid', gap: 12 }}>
             {onglet === 'tous' && (m.ville || m.langues || m.site_url) ? (
@@ -156,6 +171,13 @@ function PageMedia() {
                 {m.langues ? <span>🗣 {t('Parle')} {m.langues}</span> : null}
                 {m.site_url ? <span>🔗 <a href={m.site_url} target="_blank" rel="noopener noreferrer">{m.site_url.replace(/^https?:\/\//, '')}</a></span> : null}
                 {masques.includes('apropos') ? null : <button type="button" className="bouton secondaire petit" style={{ justifySelf: 'start' }} onClick={() => setOnglet('apropos')}>{t('Voir tout')}</button>}
+              </div>
+            ) : null}
+            {(onglet === 'videos' || onglet === 'audio') && series.length ? (
+              <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }} role="group" aria-label={t('Émissions')}>
+                {[{ id: '', titre: t('Toutes') }, ...series].map((x) => (
+                  <button key={x.id || 'toutes'} type="button" aria-pressed={serieFiltre === x.id} onClick={() => setSerieFiltre(x.id)} style={{ whiteSpace: 'nowrap', borderRadius: 999, padding: '6px 14px', border: '1px solid var(--trait, #ddd)', cursor: 'pointer', fontWeight: 700, background: serieFiltre === x.id ? '#1877F2' : 'transparent', color: serieFiltre === x.id ? '#fff' : 'inherit' }}>{x.titre}</button>
+                ))}
               </div>
             ) : null}
             {onglet === 'tous' && enVedette ? (
@@ -169,6 +191,7 @@ function PageMedia() {
                   <strong style={{ fontSize: 18 }}>{enVedette.titre}</strong>
                   {enVedette.resume ? <span>{enVedette.resume}</span> : null}
                 </Link>
+                <InteractionsArticle article={enVedette} stats={stats[enVedette.id]} utilisateur={utilisateur} onStats={(i, n) => setStats((x) => ({ ...x, [i]: n }))} />
               </article>
             ) : null}
             {liste.map((a) => (
@@ -180,13 +203,15 @@ function PageMedia() {
                 <Link href={`/article?id=${a.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'grid', gap: 6 }}>
                   <strong style={{ fontSize: 17 }}>{a.titre}</strong>
                   {a.resume ? <span>{a.resume}</span> : null}
-                  {a.photo_url ? <img src={a.photo_url} alt="" loading="lazy" style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 12 }} /> : null}
+                  {onglet === 'tous' && a.photo_url ? <img src={a.photo_url} alt="" loading="lazy" style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 12 }} /> : null}
                 </Link>
+                {(onglet === 'videos' || onglet === 'audio') && a.media_url ? <LecteurMedia url={a.media_url} titre={a.titre} pochette={a.photo_url} audioSeul={onglet === 'audio'} /> : null}
                 <div className="ligne" style={{ gap: 8, flexWrap: 'wrap' }}>
                   <Link className="bouton secondaire petit" href={`/article?id=${a.id}`}>{t('Lire la suite')}</Link>
                   {proprio ? <button type="button" className="bouton secondaire petit" onClick={() => epingler(a)}>📌 {epingleesIds.includes(a.id) ? t('Désépingler') : t('Épingler')}</button> : null}
                   {proprio ? <button type="button" className="bouton secondaire petit" onClick={() => vedette(a)}>⭐ {m.vedette_id === a.id ? t('Retirer de la vedette') : t('Mettre en vedette')}</button> : null}
                 </div>
+                <InteractionsArticle article={a} stats={stats[a.id]} utilisateur={utilisateur} onStats={(i, n) => setStats((x) => ({ ...x, [i]: n }))} />
               </article>
             ))}
           </div>

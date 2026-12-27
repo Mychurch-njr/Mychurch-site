@@ -12,7 +12,14 @@ import { CATEGORIES_ARTICLE, TYPES_MEDIA } from '@/lib/actualites';
 import ReglesPublication from '@/components/ReglesPublication';
 
 const ETAT = { en_attente: 'retiré, en vérification', approuve: 'approuvé', suspendu: 'suspendu', publie: 'publié', refuse: 'refusé', retire: 'retiré' };
-const VIDE = { titre: '', resume: '', contenu: '', categorie: 'national', media_url: '', source_url: '' };
+const VIDE = { titre: '', resume: '', contenu: '', categorie: 'national', media_url: '', source_url: '', serie_id: '' };
+const MAX_FICHIER = 50 * 1024 * 1024;
+const EXT_MIME = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/webm': 'weba', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
+function extensionFichier(f) {
+  const e = (f.name.split('.').pop() || '').toLowerCase();
+  if (['mp4', 'webm', 'mov', 'mp3', 'm4a', 'aac', 'ogg', 'weba', 'wav'].includes(e)) return e;
+  return EXT_MIME[f.type] || null;
+}
 
 export default function EspaceMedia() {
   const [regles, setRegles] = useState(false);
@@ -29,6 +36,10 @@ export default function EspaceMedia() {
   const [pf, setPf] = useState({});
   const [logoF, setLogoF] = useState(null);
   const [couvF, setCouvF] = useState(null);
+  const [series, setSeries] = useState([]);
+  const [serieTitre, setSerieTitre] = useState('');
+  const [fichierMedia, setFichierMedia] = useState(null);
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
 
   useEffect(() => { if (charge && !utilisateur) router.replace('/connexion?retour=/espace-media'); }, [charge, utilisateur, router]);
 
@@ -38,6 +49,8 @@ export default function EspaceMedia() {
     setMedias(data || []);
     const arts = await supabase.from('articles').select('id, titre, statut, note_admin, categorie, media_id, cree_le').in('media_id', (data || []).map((x) => x.id)).order('cree_le', { ascending: false });
     setArticles(arts.data || []);
+    const se = await supabase.from('media_series').select('id, titre, media_id').in('media_id', (data || []).map((x) => x.id)).order('cree_le');
+    setSeries(se.error ? [] : se.data || []);
   }, [utilisateur]);
   useEffect(() => { if (supabase && utilisateur) charger(); }, [utilisateur, charger]);
 
@@ -55,20 +68,33 @@ export default function EspaceMedia() {
     if (a.titre.trim().length < 5) { setMsg('Le titre doit faire au moins 5 caractères.'); return; }
     if (a.media_url && !lienValide(a.media_url)) { setMsg('Le lien vidéo ou audio n’est pas valide (http ou https).'); return; }
     if (a.source_url && !/^https?:\/\//i.test(a.source_url)) { setMsg('La source doit commencer par http ou https.'); return; }
+    let fichier_url = null; let fichier_chemin = null;
+    if (fichierMedia) {
+      if (fichierMedia.size > MAX_FICHIER) { setMsg(`Fichier trop lourd : 50 Mo maximum (${Math.round(fichierMedia.size / 1048576)} Mo).`); return; }
+      const ext = extensionFichier(fichierMedia);
+      if (!ext) { setMsg('Format non pris en charge (mp4, mov, webm, mp3, m4a, aac, ogg, wav).'); return; }
+      setEnvoiEnCours(true); setMsg('Envoi du fichier…');
+      fichier_chemin = `${utilisateur.id}/article-${Date.now()}.${ext}`;
+      const upf = await supabase.storage.from('videos-publications').upload(fichier_chemin, fichierMedia, { contentType: fichierMedia.type || undefined, cacheControl: '31536000' });
+      setEnvoiEnCours(false); setMsg('');
+      if (upf.error) { setMsg(upf.error.message); return; }
+      fichier_url = supabase.storage.from('videos-publications').getPublicUrl(fichier_chemin).data.publicUrl;
+    }
     let photo_url = null; let chemin = null;
     if (photo) {
       const blob = await compresser(photo, 1280, 0.78);
       chemin = `${utilisateur.id}/article-${Date.now()}.jpg`;
       const up = await supabase.storage.from('photos-publications').upload(chemin, blob, { contentType: 'image/jpeg' });
-      if (up.error) { setMsg(up.error.message); return; }
+      if (up.error) { if (fichier_chemin) await supabase.storage.from('videos-publications').remove([fichier_chemin]); setMsg(up.error.message); return; }
       photo_url = supabase.storage.from('photos-publications').getPublicUrl(chemin).data.publicUrl;
     }
     const { error } = await supabase.from('articles').insert({
       media_id: choisi, titre: a.titre.trim(), resume: a.resume.trim() || null, contenu: a.contenu.trim() || null, categorie: a.categorie,
-      media_url: a.media_url.trim() || null, source_url: a.source_url.trim() || null, photo_url,
+      media_url: fichier_url || a.media_url.trim() || null, source_url: a.source_url.trim() || null, photo_url,
+      ...(a.serie_id ? { serie_id: a.serie_id } : {}),
     });
-    if (error) { if (chemin) await supabase.storage.from('photos-publications').remove([chemin]); setMsg(error.message); return; }
-    setA(VIDE); setPhoto(null); setMsg('Article publié : vos abonnés sont prévenus.'); charger();
+    if (error) { if (chemin) await supabase.storage.from('photos-publications').remove([chemin]); if (fichier_chemin) await supabase.storage.from('videos-publications').remove([fichier_chemin]); setMsg(error.message); return; }
+    setA(VIDE); setPhoto(null); setFichierMedia(null); setMsg('Article publié : vos abonnés sont prévenus.'); charger();
   }
   function ouvrirEdition(x) { setEdit(x.id); setPf({ description: x.description || '', site_url: x.site_url || '', ville: x.ville || '', langues: x.langues || '', telephone: x.telephone || '' }); setLogoF(null); setCouvF(null); }
   async function envoyerImage(fichier, nom, largeur) {
@@ -89,6 +115,19 @@ export default function EspaceMedia() {
       if (error) throw error;
       setEdit(null); setMsg('Page enregistrée.'); charger();
     } catch (err) { setMsg(err.message); }
+  }
+  async function ajouterSerie(mediaId) {
+    setMsg('');
+    if (serieTitre.trim().length < 2) { setMsg('Donnez un nom à l’émission (2 caractères minimum).'); return; }
+    const { error } = await supabase.from('media_series').insert({ media_id: mediaId, titre: serieTitre.trim() });
+    if (error) { setMsg(/media_series/.test(error.message) ? 'Exécutez d’abord le fichier SQL 085 dans Supabase.' : error.message); return; }
+    setSerieTitre(''); charger();
+  }
+  async function retirerSerie(sr) {
+    if (!window.confirm(`Supprimer l’émission « ${sr.titre} » ? Ses contenus restent publiés, sans émission.`)) return;
+    const { error } = await supabase.from('media_series').delete().eq('id', sr.id);
+    if (error) { setMsg(error.message); return; }
+    charger();
   }
   async function retirer(x) { if (window.confirm('Supprimer cet article ?')) { await supabase.from('articles').delete().eq('id', x.id); charger(); } }
 
@@ -119,6 +158,16 @@ export default function EspaceMedia() {
               <div className="ligne plein"><button className="bouton petit" type="submit">Enregistrer la page</button></div>
             </form>
           ) : null}
+          <div style={{ display: 'grid', gap: 6 }}>
+            <strong style={{ fontSize: 15 }}>Émissions (pour classer vos vidéos et audios)</strong>
+            {series.filter((sr) => sr.media_id === x.id).map((sr) => (
+              <div key={sr.id} className="ligne entre"><span>{sr.titre}</span><button type="button" className="bouton secondaire petit" onClick={() => retirerSerie(sr)}>Supprimer</button></div>
+            ))}
+            <div className="ligne" style={{ gap: 8 }}>
+              <input value={serieTitre} maxLength={80} placeholder="Nom d’une nouvelle émission" aria-label="Nom de l’émission" onChange={(e) => setSerieTitre(e.target.value)} style={{ flex: 1 }} />
+              <button type="button" className="bouton secondaire petit" onClick={() => ajouterSerie(x.id)}>Ajouter</button>
+            </div>
+          </div>
           {x.note_admin ? <span className="discret">Message de l’administration : {x.note_admin}</span> : null}
           {articles.filter((y) => y.media_id === x.id).map((y) => (
             <div key={y.id} className="ligne entre"><span>{y.titre}<br /><span className="discret">{ETAT[y.statut]}{y.note_admin ? ` — ${y.note_admin}` : ''}</span></span><span className="ligne" style={{ gap: 6 }}>{y.statut === 'publie' ? <Link className="bouton secondaire petit" href={`/article?id=${y.id}`}>Voir</Link> : null}<button type="button" className="bouton secondaire petit" onClick={() => retirer(y)}>Supprimer</button></span></div>
@@ -131,10 +180,14 @@ export default function EspaceMedia() {
                 <div className="champ"><label htmlFor="ap">Photo (facultatif)</label><input id="ap" type="file" accept="image/*" onChange={(e) => setPhoto((e.target.files && e.target.files[0]) || null)} /></div>
                 <div className="champ plein"><label htmlFor="ar">Résumé (400 caractères)</label><textarea id="ar" maxLength={400} value={a.resume} onChange={(e) => setA({ ...a, resume: e.target.value })} /></div>
                 <div className="champ plein"><label htmlFor="ax">Texte de l’article</label><textarea id="ax" maxLength={20000} style={{ minHeight: 160 }} value={a.contenu} onChange={(e) => setA({ ...a, contenu: e.target.value })} /></div>
-                <div className="champ plein"><label htmlFor="av">Lien vidéo ou audio (facultatif)</label><input id="av" value={a.media_url} onChange={(e) => setA({ ...a, media_url: e.target.value })} /></div>
+                {series.some((sr) => sr.media_id === x.id) ? (
+                  <div className="champ"><label htmlFor="asr">Émission (facultatif)</label><select id="asr" value={a.serie_id} onChange={(e) => setA({ ...a, serie_id: e.target.value })}><option value="">Aucune</option>{series.filter((sr) => sr.media_id === x.id).map((sr) => <option key={sr.id} value={sr.id}>{sr.titre}</option>)}</select></div>
+                ) : null}
+                <div className="champ plein"><label htmlFor="af">Fichier vidéo ou audio (50 Mo maximum, sans compression)</label><input id="af" type="file" accept="video/*,audio/*" onChange={(e) => setFichierMedia((e.target.files && e.target.files[0]) || null)} /></div>
+                <div className="champ plein"><label htmlFor="av">Ou lien vidéo / audio (YouTube, fichier direct…)</label><input id="av" value={a.media_url} onChange={(e) => setA({ ...a, media_url: e.target.value })} /></div>
                 <div className="champ plein"><label htmlFor="as">Source de l’information (facultatif)</label><input id="as" value={a.source_url} onChange={(e) => setA({ ...a, source_url: e.target.value })} /></div>
                 <ReglesPublication accepte={regles} onChange={setRegles} />
-        <div className="ligne plein"><button className="bouton petit" type="submit">Publier</button><button type="button" className="bouton secondaire petit" onClick={() => setChoisi(null)}>Annuler</button></div>
+        <div className="ligne plein"><button className="bouton petit" type="submit" disabled={envoiEnCours}>Publier</button><button type="button" className="bouton secondaire petit" onClick={() => setChoisi(null)}>Annuler</button></div>
               </form>
             ) : <button type="button" className="bouton petit" style={{ alignSelf: 'flex-start' }} onClick={() => setChoisi(x.id)}>Nouvel article</button>
           ) : null}

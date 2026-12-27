@@ -9,6 +9,8 @@ import { NonConfigure } from '@/components/Elements';
 import LecteurMedia from '@/components/LecteurMedia';
 import { useLangue } from '@/lib/i18n';
 import { CATEGORIES_ARTICLE } from '@/lib/actualites';
+import InteractionsArticle from '@/components/InteractionsArticle';
+import { statsArticles } from '@/lib/mediaSocial';
 
 function Article() {
   const id = useSearchParams().get('id');
@@ -16,11 +18,13 @@ function Article() {
   const { utilisateur } = useUtilisateur();
   const [a, setA] = useState(undefined);
   const [info, setInfo] = useState('');
+  const [stats, setStats] = useState(null);
 
   useEffect(() => {
     if (!supabase || !id) return;
     supabase.from('articles').select('*, organes_media(nom, type, de_confiance, site_url)').eq('id', id).eq('statut', 'publie').maybeSingle()
       .then(({ data }) => setA(data || null), () => setA(null));
+    statsArticles([id]).then((x) => setStats(x[id] || null), () => setStats(null));
   }, [id]);
 
   async function signaler() {
@@ -51,6 +55,7 @@ function Article() {
         <button type="button" className="bouton secondaire petit" onClick={partager}>{t('Partager')}</button>
         <button type="button" className="bouton secondaire petit" onClick={signaler}>{t('Signaler')}</button>
       </div>
+      <InteractionsArticle article={a} stats={stats} utilisateur={utilisateur} ouvert />
       {info ? <span role="status" className="discret">{info}</span> : null}
     </div>
   );
