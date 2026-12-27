@@ -6,6 +6,9 @@ import LecteurMedia from '@/components/LecteurMedia';
 import AlbumsMedia from '@/components/AlbumsMedia';
 import DirectProgramme from '@/components/DirectProgramme';
 import MessagerieMedia from '@/components/MessagerieMedia';
+import CloucheMedia from '@/components/CloucheMedia';
+import DonMedia from '@/components/DonMedia';
+import EncartPub from '@/components/EncartPub';
 import AvisMedia, { Etoiles } from '@/components/AvisMedia';
 import InteractionsArticle from '@/components/InteractionsArticle';
 import { statsArticles, estAudio, estVideo } from '@/lib/mediaSocial';
@@ -49,6 +52,12 @@ function PageMedia() {
   const [directEnCours, setDirectEnCours] = useState(null);
   const [resumeAvis, setResumeAvis] = useState(null);
   const [boite, setBoite] = useState(false);
+  const [donOuvert, setDonOuvert] = useState(false);
+  const [donsActifs, setDonsActifs] = useState(false);
+  useEffect(() => {
+    if (!supabase || !id) return;
+    supabase.rpc('dons_actifs_media', { p_media: id }).then(({ data }) => setDonsActifs(!!data), () => setDonsActifs(false));
+  }, [id]);
   const [monRole, setMonRole] = useState(null);
   useEffect(() => { if (params.get('message') === '1') setBoite(true); }, [params]);
   useEffect(() => {
@@ -153,10 +162,11 @@ function PageMedia() {
           {directEnCours ? <button type="button" className="bouton" style={{ background: '#DC2626' }} onClick={() => setOnglet('direct')}>🔴 {m.type === 'webradio' ? t('Écouter en direct') : t('Regarder en direct')}</button> : null}
           {proprio
             ? <Link className="bouton" style={{ textAlign: 'center' }} href="/espace-media">{t('Gérer ma page et publier')}</Link>
-            : <button type="button" className={`bouton ${m.suis ? 'secondaire' : ''}`} disabled={occupe} onClick={suivre}>{m.suis ? `✓ ${t('Abonné')}` : t('S’abonner')}</button>}
+            : <div className="ligne" style={{ gap: 8 }}><button type="button" className={`bouton ${m.suis ? 'secondaire' : ''}`} style={{ flex: 1 }} disabled={occupe} onClick={suivre}>{m.suis ? `✓ ${t('Abonné')}` : t('S’abonner')}</button>{m.suis ? <CloucheMedia mediaId={m.id} /> : null}</div>}
           <div className="ligne" style={{ gap: 8 }}>
             {m.site_url ? <a className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href={m.site_url} target="_blank" rel="noopener noreferrer">{t('Site web')}</a> : null}
             <button type="button" className="bouton secondaire" style={{ flex: 1 }} onClick={partager}>{t('Partager')}</button>
+            {donsActifs && !proprio ? <button type="button" className="bouton secondaire" aria-expanded={donOuvert} style={{ flex: 1 }} onClick={() => (utilisateur ? setDonOuvert(!donOuvert) : (window.location.href = `/connexion?retour=${encodeURIComponent(`/media?id=${id}`)}`))}>💛 {t('Soutenir')}</button> : null}
             {!proprio && utilisateur && !monRole ? <button type="button" className="bouton secondaire" aria-expanded={boite} style={{ flex: 1 }} onClick={() => setBoite(!boite)}>{t('Message')}</button> : null}
             {monRole ? <Link className="bouton secondaire" style={{ flex: 1, textAlign: 'center' }} href={`/equipe-media?id=${m.id}`}>{t('Équipe et messages')}</Link> : null}
             {proprio ? <button type="button" className="bouton secondaire" aria-expanded={perso} style={{ flex: 1 }} onClick={() => setPerso(!perso)}>{t('Personnaliser')}</button> : null}
@@ -170,6 +180,7 @@ function PageMedia() {
               <span className="discret" style={{ fontSize: 13 }}>{t('Pour épingler (3 au maximum) ou mettre un contenu en vedette, utilisez les boutons sous chaque contenu.')}</span>
             </div>
           ) : null}
+          {donOuvert && utilisateur ? <DonMedia mediaId={m.id} nomMedia={m.nom} onFerme={() => setDonOuvert(false)} /> : null}
           {boite && utilisateur && !monRole ? <MessagerieMedia mediaId={m.id} nomMedia={m.nom} /> : null}
           {info ? <span role="status" className="discret">{info}</span> : null}
         </div>
@@ -179,6 +190,8 @@ function PageMedia() {
             <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => { setOnglet(k); setSerieFiltre(''); }} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
           ))}
         </div>
+
+        <EncartPub />
 
         {onglet === 'apropos' ? (
           <div className="panneau" style={{ display: 'grid', gap: 8 }}>

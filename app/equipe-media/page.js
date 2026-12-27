@@ -8,6 +8,7 @@ import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import { Avatar } from '@/components/Publication';
 import StatsMedia from '@/components/StatsMedia';
+import DonsProprietaire from '@/components/DonsProprietaire';
 import { useLangue } from '@/lib/i18n';
 import { ilYa } from '@/lib/social';
 
@@ -122,6 +123,13 @@ function Page() {
         <section style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ fontSize: 18 }}>{t('Statistiques')}</h2>
           <StatsMedia mediaId={media.id} />
+        </section>
+      ) : null}
+
+      {proprio ? (
+        <section style={{ display: 'grid', gap: 8 }}>
+          <h2 style={{ fontSize: 18 }}>💛 {t('Dons')}</h2>
+          <DonsProprietaire mediaId={media.id} />
         </section>
       ) : null}
 

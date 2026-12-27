@@ -50,6 +50,8 @@ export default function Notifications() {
       case 'media_article_refuse': return <>{tr('Votre article a été refusé')} : {det}</>;
       case 'media_badge': return <>{String(n.detail || '').split('|')[1] === 'ok' ? tr('Votre page a obtenu le badge « Média de confiance »') : tr('Votre demande de badge « Média de confiance » n’a pas été acceptée')} : {String(n.detail || '').split('|')[0]}</>;
       case 'media_en_avant': return <>{tr('Votre page est mise en avant')} : {det}</>;
+      case 'media_don': return <>{n.acteur_nom ? nom : tr('Un donateur')} {tr('a fait un don à votre page')} : {det}</>;
+      case 'media_vedette': return <>{det} {tr('met un contenu en vedette')}</>;
       case 'media_article': return <>{det} {tr('a publié un nouvel article')}</>;
       case 'eglise_publie': return <>{det} {tr('a publié une nouvelle publication')}</>;
       case 'eglise_evenement': return <>{tr('Nouvel événement')} : {det}</>;

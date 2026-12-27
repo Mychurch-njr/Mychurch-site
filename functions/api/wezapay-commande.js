@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }) {
   let c; let lieu = null; let generique = false;
   if (corps.type) {
     const type = String(corps.type);
-    if (!['annonce', 'pub', 'abo_mensuel', 'abo_annuel', 'sponsor'].includes(type) || typeof corps.donnees !== 'object' || !corps.donnees) return json({ erreur: 'Requête invalide' }, 400);
+    if (!['annonce', 'pub', 'abo_mensuel', 'abo_annuel', 'sponsor', 'don_media'].includes(type) || typeof corps.donnees !== 'object' || !corps.donnees) return json({ erreur: 'Requête invalide' }, 400);
     if (JSON.stringify(corps.donnees).length > 6000) return json({ erreur: 'Données trop volumineuses' }, 400);
     const r = await rpc('creer_paiement', { p_type: type, p_donnees: corps.donnees });
     const d = await r.json().catch(() => null);

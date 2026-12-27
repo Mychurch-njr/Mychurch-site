@@ -11,11 +11,12 @@ export default function AdminMediaConfiance({ medias }) {
   const [avant, setAvant] = useState([]);
   const [notes, setNotes] = useState({});
   const [msg, setMsg] = useState('');
+  const [dons, setDons] = useState([]);
   const [choix, setChoix] = useState({ media: '', empl: ['actualites'], jours: 30 });
 
   const charger = useCallback(async () => {
-    const [d, a] = await Promise.all([supabase.rpc('demandes_badge_admin'), supabase.rpc('en_avant_admin')]);
-    setDemandes(d.data || []); setAvant(a.data || []);
+    const [d, a, dn] = await Promise.all([supabase.rpc('demandes_badge_admin'), supabase.rpc('en_avant_admin'), supabase.rpc('dons_a_reverser_admin')]);
+    setDemandes(d.data || []); setAvant(a.data || []); setDons(dn.data || []);
     if (d.error || a.error) setMsg('Exécutez d’abord le fichier SQL 090 dans Supabase.');
   }, []);
   useEffect(() => { charger(); }, [charger]);
@@ -33,6 +34,11 @@ export default function AdminMediaConfiance({ medias }) {
     const r = await supabase.rpc('mettre_media_en_avant', { p_media: choix.media, p_emplacements: choix.empl, p_jours: Number(choix.jours) });
     if (r.error) return setMsg(r.error.message);
     setMsg('Média mis en avant.'); charger();
+  }
+  async function verse(x) {
+    if (!window.confirm(`Confirmer que ${x.total} ${x.devise} ont été reversés à ${x.nom} ?`)) return;
+    const r = await supabase.rpc('marquer_dons_verses', { p_media: x.media_id, p_devise: x.devise });
+    if (r.error) setMsg(r.error.message); else charger();
   }
   async function retirer(id) { await supabase.rpc('retirer_media_en_avant', { p_id: id }); charger(); }
   const nomEmpl = (k) => (EMPL.find((e) => e[0] === k) || [k, k])[1];
@@ -63,6 +69,15 @@ export default function AdminMediaConfiance({ medias }) {
           <select id="ea-j" value={choix.jours} onChange={(e) => setChoix({ ...choix, jours: e.target.value })}>{[7, 14, 30, 90].map((j) => <option key={j} value={j}>{j} jours</option>)}</select></div>
         <button type="button" className="bouton petit" style={{ justifySelf: 'start' }} onClick={mettre}>Mettre en avant</button>
       </div>
+      <h3 style={{ fontSize: 16 }}>Dons à reverser aux médias ({dons.length})</h3>
+      {dons.map((x) => (
+        <div key={`${x.media_id}${x.devise}`} className="panneau" style={{ display: 'grid', gap: 6 }}>
+          <strong>{x.nom} — {Number(x.total).toLocaleString('fr-FR')} {x.devise === 'USD' ? '$' : 'FC'}</strong>
+          <span className="discret">{x.nb} dons · {x.operateur || '?'} {x.numero || '(numéro non renseigné)'}</span>
+          <button type="button" className="bouton petit" style={{ justifySelf: 'start' }} onClick={() => verse(x)}>Marquer comme reversé</button>
+        </div>
+      ))}
+      {dons.length === 0 ? <p className="discret" style={{ margin: 0 }}>Aucun don à reverser.</p> : null}
       {avant.map((e) => (
         <div key={e.id} className="ligne entre"><span><strong>{e.nom}</strong> · {nomEmpl(e.emplacement)} <span className="discret">· jusqu’au {new Date(e.fin).toLocaleDateString('fr-FR')}</span></span><button type="button" className="bouton secondaire petit" onClick={() => retirer(e.id)}>Retirer</button></div>
       ))}
