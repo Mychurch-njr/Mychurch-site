@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useLangue } from '@/lib/i18n';
-import { lienValide, typeLien } from '@/lib/media';
+import { lienValide, typeLien, lienIntegre } from '@/lib/media';
 import LecteurMedia from '@/components/LecteurMedia';
 
 function quand(d, locale) {
@@ -11,7 +11,7 @@ function quand(d, locale) {
 }
 function Lecteur({ d, t }) {
   const type = typeLien(d.url);
-  if (type === 'lien') return <a className="bouton" style={{ textAlign: 'center' }} href={d.url} target="_blank" rel="noopener noreferrer">▶ {t('Regarder le direct')}</a>;
+  if (type === 'lien' && !lienIntegre(d.url)) return <a className="bouton" style={{ textAlign: 'center' }} href={d.url} target="_blank" rel="noopener noreferrer">▶ {t('Regarder le direct')}</a>;
   return <LecteurMedia url={d.url} titre={d.titre} audioSeul={type === 'audio'} />;
 }
 

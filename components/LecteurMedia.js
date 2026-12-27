@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { typeLien, youtubeId } from '@/lib/media';
+import { typeLien, youtubeId, lienIntegre } from '@/lib/media';
 import { lienSur } from '@/lib/securite';
 
 // Lecteur léger : la vidéo YouTube ne se charge qu'au toucher
@@ -35,6 +35,24 @@ export default function LecteurMedia({ url, titre, pochette, audioSeul = false }
           <span style={{ width: 58, height: 58, borderRadius: '50%', background: '#F2A93B', display: 'grid', placeItems: 'center' }}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="#16348C"><path d="M8 5v14l11-7z" /></svg>
           </span>
+        </span>
+      </button>
+    );
+  }
+  const integre = lienIntegre(url);
+  if (integre) {
+    if (actif) {
+      return (
+        <div style={{ position: 'relative', paddingTop: '56.25%', borderRadius: 14, overflow: 'hidden', background: '#000' }}>
+          <iframe src={integre} title={titre} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
+        </div>
+      );
+    }
+    return (
+      <button type="button" onClick={() => setActif(true)} aria-label={`Lire ${titre}`}
+        style={{ position: 'relative', display: 'grid', placeItems: 'center', width: '100%', aspectRatio: '16 / 9', padding: 0, border: 0, borderRadius: 14, cursor: 'pointer', background: pochette ? `center / cover url(${pochette})` : 'linear-gradient(135deg, #16348C, #0B1020)' }}>
+        <span style={{ width: 58, height: 58, borderRadius: '50%', background: '#F2A93B', display: 'grid', placeItems: 'center' }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="#16348C"><path d="M8 5v14l11-7z" /></svg>
         </span>
       </button>
     );
