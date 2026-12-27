@@ -118,7 +118,6 @@ function PageMedia() {
   function vedette(a) { majPage({ vedette_id: m.vedette_id === a.id ? null : a.id }); }
   function basculerOnglet(k) {
     const masques = m.onglets_masques || [];
-  const filtreSerie = (a) => !serieFiltre || a.serie_id === serieFiltre;
     if (!masques.includes(k) && onglet === k) setOnglet('tous');
     majPage({ onglets_masques: masques.includes(k) ? masques.filter((x) => x !== k) : [...masques, k] });
   }
@@ -141,6 +140,7 @@ function PageMedia() {
   const epinglees = epingleesIds.map((x) => articles.find((y) => y.id === x));
   const enVedette = m.vedette_id ? articles.find((y) => y.id === m.vedette_id) : null;
   const reste = articles.filter((a) => !epingleesIds.includes(a.id) && !(enVedette && enVedette.id === a.id));
+  const filtreSerie = (a) => !serieFiltre || a.serie_id === serieFiltre;
   const liste = onglet === 'photos' ? photos : onglet === 'videos' ? videos.filter(filtreSerie) : onglet === 'audio' ? audios.filter(filtreSerie) : [...epinglees, ...reste];
   const desc = m.description || '';
 
