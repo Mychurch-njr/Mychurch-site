@@ -5,6 +5,7 @@ import ChangerImageMedia from '@/components/ChangerImageMedia';
 import LecteurMedia from '@/components/LecteurMedia';
 import AlbumsMedia from '@/components/AlbumsMedia';
 import DirectProgramme from '@/components/DirectProgramme';
+import AvisMedia, { Etoiles } from '@/components/AvisMedia';
 import InteractionsArticle from '@/components/InteractionsArticle';
 import { statsArticles, estAudio, estVideo } from '@/lib/mediaSocial';
 import Icone from '@/components/Icones';
@@ -45,7 +46,12 @@ function PageMedia() {
   const [serieFiltre, setSerieFiltre] = useState('');
   const [stats, setStats] = useState({});
   const [directEnCours, setDirectEnCours] = useState(null);
-  useEffect(() => { if (ongletUrl === 'direct') setOnglet('direct'); }, [ongletUrl]);
+  const [resumeAvis, setResumeAvis] = useState(null);
+  useEffect(() => { if (ongletUrl === 'direct' || ongletUrl === 'avis') setOnglet(ongletUrl); }, [ongletUrl]);
+  useEffect(() => {
+    if (!supabase || !id) return;
+    supabase.rpc('avis_resume', { p_media: id }).then(({ data }) => setResumeAvis((data && data[0]) || null), () => setResumeAvis(null));
+  }, [id]);
   useEffect(() => {
     if (!supabase || !id) return;
     supabase.from('media_directs').select('id, titre').eq('media_id', id).eq('statut', 'en_cours').limit(1)
@@ -131,6 +137,7 @@ function PageMedia() {
         <div>
           <div className="discret">{t(TYPES_MEDIA[m.type])}</div>
           <div style={{ marginTop: 2 }}><strong>{m.nb_abonnes}</strong> {t('abonnés')} · <strong>{m.nb_articles}</strong> {t('articles')}</div>
+          {resumeAvis && resumeAvis.nb > 0 ? <button type="button" onClick={() => setOnglet('avis')} style={{ background: 'none', border: 0, padding: 0, marginTop: 2, cursor: 'pointer', color: 'inherit', textAlign: 'left' }}><Etoiles note={Number(resumeAvis.moyenne)} taille={15} /> <strong>{Number(resumeAvis.moyenne).toFixed(1)}</strong> <span className="discret">({resumeAvis.nb} {t('avis')})</span></button> : null}
         </div>
         {desc ? <p style={{ margin: 0 }}>{plus || desc.length <= 140 ? desc : `${desc.slice(0, 140)}… `}{desc.length > 140 ? <button type="button" className="discret" style={{ background: 'none', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => setPlus(!plus)}>{plus ? t('Voir moins') : t('Voir plus')}</button> : null}</p> : null}
         <div style={{ display: 'grid', gap: 8 }}>
@@ -146,7 +153,7 @@ function PageMedia() {
           {proprio && perso ? (
             <div className="panneau" style={{ display: 'grid', gap: 8 }}>
               <strong>{t('Onglets visibles sur ma page')}</strong>
-              {[['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['direct', 'Direct et programme'], ['apropos', 'À propos']].map(([k, nom]) => (
+              {[['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['direct', 'Direct et programme'], ['avis', 'Avis'], ['apropos', 'À propos']].map(([k, nom]) => (
                 <label key={k} className="ligne" style={{ gap: 10 }}><input type="checkbox" checked={!masques.includes(k)} onChange={() => basculerOnglet(k)} /> {t(nom)}</label>
               ))}
               <span className="discret" style={{ fontSize: 13 }}>{t('Pour épingler (3 au maximum) ou mettre un contenu en vedette, utilisez les boutons sous chaque contenu.')}</span>
@@ -156,7 +163,7 @@ function PageMedia() {
         </div>
 
         <div role="tablist" style={{ borderTop: '1px solid var(--trait, #ddd)', display: 'flex', gap: 4, overflowX: 'auto', whiteSpace: 'nowrap', margin: '0 -16px', padding: '4px 16px 0' }}>
-          {[['tous', 'Publications'], ['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['direct', 'Direct et programme'], ['apropos', 'À propos']].filter(([k]) => !masques.includes(k)).map(([k, nom]) => (
+          {[['tous', 'Publications'], ['videos', 'Vidéos'], ['photos', 'Photos et albums'], ['audio', 'Audio et émissions'], ['direct', 'Direct et programme'], ['avis', 'Avis'], ['apropos', 'À propos']].filter(([k]) => !masques.includes(k)).map(([k, nom]) => (
             <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => { setOnglet(k); setSerieFiltre(''); }} style={{ background: 'none', border: 0, borderBottom: onglet === k ? '3px solid #1877F2' : '3px solid transparent', color: onglet === k ? '#1877F2' : 'inherit', fontWeight: 700, fontSize: 15, padding: '12px 14px', cursor: 'pointer', flex: 'none' }}>{t(nom)}</button>
           ))}
         </div>
@@ -171,6 +178,8 @@ function PageMedia() {
             <span>📅 {t('Page créée le')} {new Date(m.cree_le).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
             {desc ? <p style={{ margin: 0 }}>{desc}</p> : null}
           </div>
+        ) : onglet === 'avis' ? (
+          <AvisMedia mediaId={m.id} proprio={!!proprio} utilisateur={utilisateur} onResume={setResumeAvis} />
         ) : onglet === 'direct' ? (
           <DirectProgramme mediaId={m.id} proprio={!!proprio} onChange={(l) => setDirectEnCours(l.find((x) => x.statut === 'en_cours') || null)} />
         ) : onglet === 'photos' ? (

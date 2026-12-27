@@ -39,6 +39,8 @@ export default function Notifications() {
       case 'abo_rappel': return <>{tr('Votre abonnement responsable arrive à échéance')} : {det}. <a href="/abonnement">{tr('Renouveler')}</a></>;
       case 'eglise_direct': return <>{det} {tr('est en direct maintenant')}</>;
       case 'media_direct': return <>{det} {tr('est en direct maintenant')}</>;
+      case 'media_avis': return <>{nom} {tr('a laissé un avis sur votre page')} : {det}</>;
+      case 'media_avis_reponse': return <>{det} {tr('a répondu à votre avis')}</>;
       case 'media_article': return <>{det} {tr('a publié un nouvel article')}</>;
       case 'eglise_publie': return <>{det} {tr('a publié une nouvelle publication')}</>;
       case 'eglise_evenement': return <>{tr('Nouvel événement')} : {det}</>;
