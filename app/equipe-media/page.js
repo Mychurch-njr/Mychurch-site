@@ -7,13 +7,14 @@ import { supabase } from '@/lib/supabase';
 import { useUtilisateur } from '@/lib/auth';
 import { NonConfigure } from '@/components/Elements';
 import { Avatar } from '@/components/Publication';
+import StatsMedia from '@/components/StatsMedia';
 import { useLangue } from '@/lib/i18n';
 import { ilYa } from '@/lib/social';
 
 const ROLES = {
   redacteur: ['Rédacteur', 'Publie et modifie les contenus, albums, émissions et directs.'],
   moderateur: ['Modérateur', 'Répond aux messages et aux avis, retire les commentaires.'],
-  analyste: ['Analyste', 'Consulte les statistiques de la page (bientôt).'],
+  analyste: ['Analyste', 'Consulte les statistiques de la page.'],
 };
 
 function Fil({ conv, nomMedia, onLu }) {
@@ -116,6 +117,13 @@ function Page() {
       <h1 style={{ fontSize: 24 }}>{t('Équipe et messages')}</h1>
       <div className="panneau"><strong>{t('Votre rôle')} : {proprio ? t('Propriétaire') : t(roleInfo[0])}</strong>{roleInfo ? <div className="discret">{t(roleInfo[1])}</div> : null}</div>
       {msg ? <span role="status" className="discret">{msg}</span> : null}
+
+      {proprio || role === 'analyste' ? (
+        <section style={{ display: 'grid', gap: 8 }}>
+          <h2 style={{ fontSize: 18 }}>{t('Statistiques')}</h2>
+          <StatsMedia mediaId={media.id} />
+        </section>
+      ) : null}
 
       {modere ? (
         <section style={{ display: 'grid', gap: 8 }}>

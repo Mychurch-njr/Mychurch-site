@@ -18,6 +18,7 @@ export default function Actualites() {
   const [encore, setEncore] = useState(false);
   const [erreur, setErreur] = useState('');
   const [pages, setPages] = useState([]);
+  useEffect(() => { if (supabase) supabase.rpc('activer_articles_programmes').then(() => {}, () => {}); }, []);
   useEffect(() => { if (supabase) supabase.rpc('medias_a_decouvrir', { p_limite: 12 }).then(({ data }) => setPages(data || []), () => {}); }, []);
 
   const charger = useCallback(async (avant) => {

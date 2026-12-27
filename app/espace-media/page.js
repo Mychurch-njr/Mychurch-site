@@ -11,7 +11,7 @@ import { lienValide } from '@/lib/media';
 import { CATEGORIES_ARTICLE, TYPES_MEDIA } from '@/lib/actualites';
 import ReglesPublication from '@/components/ReglesPublication';
 
-const ETAT = { en_attente: 'retiré, en vérification', approuve: 'approuvé', suspendu: 'suspendu', publie: 'publié', refuse: 'refusé', retire: 'retiré' };
+const ETAT = { en_attente: 'retiré, en vérification', approuve: 'approuvé', suspendu: 'suspendu', publie: 'publié', programme: 'programmé', refuse: 'refusé', retire: 'retiré' };
 const VIDE = { titre: '', resume: '', contenu: '', categorie: 'national', media_url: '', source_url: '', serie_id: '' };
 const MAX_FICHIER = 50 * 1024 * 1024;
 const EXT_MIME = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/webm': 'weba', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
@@ -30,6 +30,7 @@ export default function EspaceMedia() {
   const [m, setM] = useState({ nom: '', type: 'journal', description: '', site_url: '' });
   const [choisi, setChoisi] = useState(null);
   const [a, setA] = useState(VIDE);
+  const [quand, setQuand] = useState('');
   const [photo, setPhoto] = useState(null);
   const [msg, setMsg] = useState('');
   const [edit, setEdit] = useState(null);
@@ -53,12 +54,12 @@ export default function EspaceMedia() {
     if (redac.length) { const r2 = await supabase.from('organes_media').select('*').in('id', redac); autres = (r2.data || []).map((x) => ({ ...x, _equipe: true })); }
     const data = [...(r1.data || []), ...autres];
     setMedias(data);
-    const arts = await supabase.from('articles').select('id, titre, statut, note_admin, categorie, media_id, cree_le').in('media_id', (data || []).map((x) => x.id)).order('cree_le', { ascending: false });
+    const arts = await supabase.from('articles').select('id, titre, statut, note_admin, categorie, media_id, cree_le, publie_le').in('media_id', (data || []).map((x) => x.id)).order('cree_le', { ascending: false });
     setArticles(arts.data || []);
     const se = await supabase.from('media_series').select('id, titre, media_id').in('media_id', (data || []).map((x) => x.id)).order('cree_le');
     setSeries(se.error ? [] : se.data || []);
   }, [utilisateur]);
-  useEffect(() => { if (supabase && utilisateur) charger(); }, [utilisateur, charger]);
+  useEffect(() => { if (supabase && utilisateur) { supabase.rpc('activer_articles_programmes').then(() => {}, () => {}).then(charger); } }, [utilisateur, charger]);
 
   async function creerMedia(e) {
     e.preventDefault(); setMsg('');
@@ -98,9 +99,10 @@ export default function EspaceMedia() {
       media_id: choisi, titre: a.titre.trim(), resume: a.resume.trim() || null, contenu: a.contenu.trim() || null, categorie: a.categorie,
       media_url: fichier_url || a.media_url.trim() || null, source_url: a.source_url.trim() || null, photo_url,
       ...(a.serie_id ? { serie_id: a.serie_id } : {}),
+      ...(quand ? { statut: 'programme', publie_le: new Date(quand).toISOString() } : {}),
     });
     if (error) { if (chemin) await supabase.storage.from('photos-publications').remove([chemin]); if (fichier_chemin) await supabase.storage.from('videos-publications').remove([fichier_chemin]); setMsg(error.message); return; }
-    setA(VIDE); setPhoto(null); setFichierMedia(null); setMsg('Article publié : vos abonnés sont prévenus.'); charger();
+    setA(VIDE); setPhoto(null); setFichierMedia(null); setQuand(''); setMsg(quand ? 'Article programmé : il sera publié à l’heure choisie.' : 'Article publié : vos abonnés sont prévenus.'); charger();
   }
   function ouvrirEdition(x) { setEdit(x.id); setPf({ description: x.description || '', site_url: x.site_url || '', ville: x.ville || '', langues: x.langues || '', telephone: x.telephone || '' }); setLogoF(null); setCouvF(null); }
   async function envoyerImage(fichier, nom, largeur) {
@@ -134,6 +136,10 @@ export default function EspaceMedia() {
     const { error } = await supabase.from('media_series').delete().eq('id', sr.id);
     if (error) { setMsg(error.message); return; }
     charger();
+  }
+  async function publierMaintenant(y) {
+    const { error } = await supabase.from('articles').update({ statut: 'publie', publie_le: new Date().toISOString() }).eq('id', y.id);
+    setMsg(error ? error.message : 'Article publié : vos abonnés sont prévenus.'); charger();
   }
   async function retirer(x) { if (window.confirm('Supprimer cet article ?')) { await supabase.from('articles').delete().eq('id', x.id); charger(); } }
 
@@ -177,7 +183,7 @@ export default function EspaceMedia() {
           </div>
           {x.note_admin ? <span className="discret">Message de l’administration : {x.note_admin}</span> : null}
           {articles.filter((y) => y.media_id === x.id).map((y) => (
-            <div key={y.id} className="ligne entre"><span>{y.titre}<br /><span className="discret">{ETAT[y.statut]}{y.note_admin ? ` — ${y.note_admin}` : ''}</span></span><span className="ligne" style={{ gap: 6 }}>{y.statut === 'publie' ? <Link className="bouton secondaire petit" href={`/article?id=${y.id}`}>Voir</Link> : null}<button type="button" className="bouton secondaire petit" onClick={() => retirer(y)}>Supprimer</button></span></div>
+            <div key={y.id} className="ligne entre"><span>{y.titre}<br /><span className="discret">{ETAT[y.statut]}{y.statut === 'programme' && y.publie_le ? ` le ${new Date(y.publie_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}{y.note_admin ? ` — ${y.note_admin}` : ''}</span></span><span className="ligne" style={{ gap: 6 }}>{y.statut === 'publie' ? <Link className="bouton secondaire petit" href={`/article?id=${y.id}`}>Voir</Link> : null}{y.statut === 'programme' ? <button type="button" className="bouton petit" onClick={() => publierMaintenant(y)}>Publier maintenant</button> : null}<button type="button" className="bouton secondaire petit" onClick={() => retirer(y)}>Supprimer</button></span></div>
           ))}
           {x.statut === 'approuve' ? (
             choisi === x.id ? (
@@ -193,8 +199,9 @@ export default function EspaceMedia() {
                 <div className="champ plein"><label htmlFor="af">Fichier vidéo ou audio (50 Mo maximum, sans compression)</label><input id="af" type="file" accept="video/*,audio/*" onChange={(e) => setFichierMedia((e.target.files && e.target.files[0]) || null)} /></div>
                 <div className="champ plein"><label htmlFor="av">Ou lien vidéo / audio (YouTube, fichier direct…)</label><input id="av" value={a.media_url} onChange={(e) => setA({ ...a, media_url: e.target.value })} /></div>
                 <div className="champ plein"><label htmlFor="as">Source de l’information (facultatif)</label><input id="as" value={a.source_url} onChange={(e) => setA({ ...a, source_url: e.target.value })} /></div>
+                <div className="champ plein"><label htmlFor="aq">Programmer la publication (facultatif, 90 jours maximum)</label><input id="aq" type="datetime-local" value={quand} onChange={(e) => setQuand(e.target.value)} style={{ minHeight: 42 }} /></div>
                 <ReglesPublication accepte={regles} onChange={setRegles} />
-        <div className="ligne plein"><button className="bouton petit" type="submit" disabled={envoiEnCours}>Publier</button><button type="button" className="bouton secondaire petit" onClick={() => setChoisi(null)}>Annuler</button></div>
+        <div className="ligne plein"><button className="bouton petit" type="submit" disabled={envoiEnCours}>{quand ? 'Programmer' : 'Publier'}</button><button type="button" className="bouton secondaire petit" onClick={() => setChoisi(null)}>Annuler</button></div>
               </form>
             ) : <button type="button" className="bouton petit" style={{ alignSelf: 'flex-start' }} onClick={() => setChoisi(x.id)}>Nouvel article</button>
           ) : null}

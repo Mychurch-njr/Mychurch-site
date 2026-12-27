@@ -23,7 +23,7 @@ function Article() {
   useEffect(() => {
     if (!supabase || !id) return;
     supabase.from('articles').select('*, organes_media(nom, type, de_confiance, site_url)').eq('id', id).eq('statut', 'publie').maybeSingle()
-      .then(({ data }) => setA(data || null), () => setA(null));
+      .then(({ data }) => { setA(data || null); if (data) supabase.rpc('compter_vue_article', { p_article: id }).then(() => {}, () => {}); }, () => setA(null));
     statsArticles([id]).then((x) => setStats(x[id] || null), () => setStats(null));
   }, [id]);
 

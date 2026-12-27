@@ -58,6 +58,7 @@ function PageMedia() {
   useEffect(() => { if (ongletUrl === 'direct' || ongletUrl === 'avis') setOnglet(ongletUrl); }, [ongletUrl]);
   useEffect(() => {
     if (!supabase || !id) return;
+    supabase.rpc('activer_articles_programmes').then(() => {}, () => {});
     supabase.rpc('avis_resume', { p_media: id }).then(({ data }) => setResumeAvis((data && data[0]) || null), () => setResumeAvis(null));
   }, [id]);
   useEffect(() => {
