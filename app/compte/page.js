@@ -29,7 +29,7 @@ export default function Compte() {
     supabase.rpc('rappel_abonnement').then(({ data }) => setRappel(typeof data === 'number' ? data : null), () => {});
     supabase.rpc('purger_comptes_echus').then(() => {}, () => {});
     supabase.from('roles').select('niveau').eq('utilisateur', utilisateur.id).then(({ data }) => setRoles(data || []));
-    supabase.from('profils').select('prenom, nom, photo_url, couverture_url').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setProfil(data || null));
+    supabase.from('profils').select('prenom, nom, photo_url, couverture_url, naissance').eq('id', utilisateur.id).maybeSingle().then(({ data }) => setProfil(data || null));
   }, [utilisateur]);
 
   if (!supabase) return <div className="conteneur section"><NonConfigure /></div>;
@@ -38,6 +38,8 @@ export default function Compte() {
   async function deconnexion() { await supabase.auth.signOut(); router.replace('/'); }
   const typeCompte = (utilisateur.user_metadata && utilisateur.user_metadata.type_compte) || 'fidele';
   async function passerResponsable() { await supabase.auth.updateUser({ data: { type_compte: 'responsable' } }); }
+  const lim18 = new Date(); lim18.setFullYear(lim18.getFullYear() - 18);
+  const estAdo = !!(profil && profil.naissance && new Date(profil.naissance) > lim18);   // 13–17 ans : jamais Responsable
   const estResponsable = roles.some((r) => r.niveau === 'responsable');
   const estAdmin = roles.some((r) => r.niveau !== 'responsable');
   const estCentral = roles.some((r) => r.niveau === 'central');
@@ -99,8 +101,8 @@ export default function Compte() {
       {estResponsable ? (
         <div className="menu-liste"><Ligne href="/espace-responsable" icone="stats" texte={t('Espace responsable d’église')} couleur="#16348C" /><Ligne href="/abonnement" icone="etoile" texte={t('Abonnement responsable')} couleur="#16348C" /><Ligne href="/mise-en-avant" icone="etoile" texte={t('Mettre mon église en avant')} couleur="#F2A93B" /></div>
       ) : null}
-      {!estResponsable && typeCompte === 'responsable' ? <DemandeResponsable utilisateur={utilisateur} /> : null}
-      {!estResponsable && typeCompte !== 'responsable' ? (
+      {!estResponsable && !estAdo && typeCompte === 'responsable' ? <DemandeResponsable utilisateur={utilisateur} /> : null}
+      {!estResponsable && !estAdo && typeCompte !== 'responsable' ? (
         <div className="encadre ligne entre"><span><strong>{t('Vous êtes responsable d’une église ?')}</strong> {t('Passez en compte responsable pour gérer votre église.')}</span><button type="button" className="bouton petit" onClick={passerResponsable}>{t('Compte responsable')}</button></div>
       ) : null}
       {estResponsable ? <p className="discret" style={{ margin: 0 }}><Link href="/proposer">{t('Proposer une autre église')}</Link></p> : null}

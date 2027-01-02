@@ -20,8 +20,19 @@ function traduire(msg = '') {
   if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes')) return 'Trop de tentatives. Patientez quelques minutes puis réessayez.';
   if (m.includes('password') && m.includes('characters')) return 'Le mot de passe doit faire au moins 8 caractères.';
   if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Les inscriptions sont désactivées pour le moment.';
+  if (m.includes('database error saving new user') || m.includes('age_minimum')) return 'Inscription impossible : MYCHURCH Kongo est ouvert à partir de 13 ans (vérifiez la date de naissance).';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Connexion internet indisponible. Réessayez.';
   return msg || 'Une erreur est survenue. Réessayez.';
+}
+
+// 13 ans minimum ; renvoie un message d'erreur ou ''
+function verifierAge(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return 'Indiquez votre date de naissance.';
+  const n = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(n.getTime()) || n.getFullYear() < 1900) return 'Date de naissance invalide.';
+  const limite = new Date(); limite.setHours(0, 0, 0, 0); limite.setFullYear(limite.getFullYear() - 13);
+  if (n > limite) return 'MYCHURCH Kongo est ouvert à partir de 13 ans.';
+  return '';
 }
 
 function Formulaire() {
@@ -30,8 +41,9 @@ function Formulaire() {
   const retour = useSearchParams().get('retour') || '/compte';
   const { utilisateur, charge } = useUtilisateur();
   const [mode, setMode] = useState('connexion'); // connexion | inscription | lien | oublie
+  const [prenom, setPrenom] = useState('');
   const [nom, setNom] = useState('');
-  const [typeCompte, setTypeCompte] = useState('fidele');
+  const [naissance, setNaissance] = useState('');
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
   const [mdp2, setMdp2] = useState('');
@@ -56,7 +68,9 @@ function Formulaire() {
     if (!/^\S+@\S+\.\S+$/.test(adresse)) { setErreur('Saisissez une adresse e-mail valide.'); return; }
     if ((mode === 'connexion' || mode === 'inscription') && mdp.length < 8) { setErreur('Le mot de passe doit faire au moins 8 caractères.'); return; }
     if (mode === 'inscription') {
-      if (!nom.trim()) { setErreur('Indiquez votre nom.'); return; }
+      if (prenom.trim().length < 2 || nom.trim().length < 2) { setErreur('Indiquez votre prénom et votre nom (vrai nom).'); return; }
+      const ageErr = verifierAge(naissance);
+      if (ageErr) { setErreur(ageErr); return; }
       if (mdp !== mdp2) { setErreur('Les deux mots de passe ne sont pas identiques.'); return; }
     }
     if (CLE_TURNSTILE && !jeton) { setErreur('Patientez un instant : la vérification anti-robot n’est pas terminée.'); return; }
@@ -66,7 +80,7 @@ function Formulaire() {
     let res;
     try {
       if (mode === 'connexion') res = await supabase.auth.signInWithPassword({ email: adresse, password: mdp, options: { captchaToken } });
-      else if (mode === 'inscription') res = await supabase.auth.signUp({ email: adresse, password: mdp, options: { captchaToken, data: { nom: nom.trim(), type_compte: typeCompte }, emailRedirectTo: `${origine}/compte` } });
+      else if (mode === 'inscription') res = await supabase.auth.signUp({ email: adresse, password: mdp, options: { captchaToken, data: { prenom: prenom.trim(), nom: nom.trim(), naissance, full_name: `${prenom.trim()} ${nom.trim()}` }, emailRedirectTo: `${origine}/demarrer` } });
       else if (mode === 'oublie') res = await supabase.auth.resetPasswordForEmail(adresse, { redirectTo: `${origine}/connexion/nouveau-mot-de-passe`, captchaToken });
       else res = await supabase.auth.signInWithOtp({ email: adresse, options: { captchaToken, emailRedirectTo: `${origine}/compte` } });
     } catch (err) {
@@ -84,7 +98,7 @@ function Formulaire() {
     if (mode === 'inscription') {
       // E-mail déjà utilisé : Supabase renvoie un utilisateur sans identité
       if (res.data.user && res.data.user.identities && res.data.user.identities.length === 0) { setErreur('Un compte existe déjà avec cet e-mail. Connectez-vous.'); return; }
-      if (res.data.session) { router.replace(retour); return; }
+      if (res.data.session) { router.replace('/demarrer'); return; }
       setMessage('Compte créé. Ouvrez le message de confirmation envoyé à votre adresse e-mail (pensez à regarder les courriers indésirables), puis revenez vous connecter.');
       setRenvoi(true);
       return;
@@ -120,19 +134,18 @@ function Formulaire() {
       <h1 style={{ fontSize: 26 }}>{tr(titres[mode])}</h1>
 
       {mode === 'inscription' ? (
-        <fieldset className="champ" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend style={{ fontWeight: 600, marginBottom: 6 }}>{tr('Je suis…')}</legend>
-          <div className="puces" role="radiogroup" aria-label={tr('Type de compte')}>
-            <button type="button" role="radio" aria-checked={typeCompte === 'fidele'} className="puce" aria-pressed={typeCompte === 'fidele'} onClick={() => setTypeCompte('fidele')}>{tr('Fidèle')}</button>
-            <button type="button" role="radio" aria-checked={typeCompte === 'responsable'} className="puce" aria-pressed={typeCompte === 'responsable'} onClick={() => setTypeCompte('responsable')}>{tr('Responsable d’église')}</button>
+        <>
+          <div className="champ"><label htmlFor="prenom">{tr('Prénom')}</label>
+            <input id="prenom" autoComplete="given-name" value={prenom} onChange={(e) => setPrenom(e.target.value)} maxLength={60} required />
           </div>
-          {typeCompte === 'responsable' ? <span className="discret" style={{ fontSize: 13 }}>{tr('Après l’inscription, vous demanderez l’accès à votre église depuis votre compte ; l’équipe MYCHURCH Kongo vérifie la demande.')}</span> : null}
-        </fieldset>
-      ) : null}
-      {mode === 'inscription' ? (
-        <div className="champ"><label htmlFor="nom">{tr('Votre nom')}</label>
-          <input id="nom" autoComplete="name" value={nom} onChange={(e) => setNom(e.target.value)} required />
-        </div>
+          <div className="champ"><label htmlFor="nom">{tr('Nom')}</label>
+            <input id="nom" autoComplete="family-name" value={nom} onChange={(e) => setNom(e.target.value)} maxLength={60} required />
+          </div>
+          <div className="champ"><label htmlFor="naissance">{tr('Date de naissance')}</label>
+            <input id="naissance" type="date" autoComplete="bday" value={naissance} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setNaissance(e.target.value)} required />
+            <span className="discret" style={{ fontSize: 13 }}>{tr('Utilisez votre vrai nom. MYCHURCH Kongo est ouvert à partir de 13 ans ; les 13 à 17 ans ont un compte protégé.')}</span>
+          </div>
+        </>
       ) : null}
       <div className="champ"><label htmlFor="email">{tr('Adresse e-mail')}</label>
         <input id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required />
